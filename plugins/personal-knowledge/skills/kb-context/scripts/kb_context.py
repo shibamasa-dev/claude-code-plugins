@@ -140,11 +140,17 @@ def parse_iso_date(value: str | None) -> date | None:
 
 
 def iter_md_files(root: Path):
-    """Live .md files of the KB. Archive/ is skipped: that is what keeps an archived document out of the index."""
+    """Live .md files of the KB. Archive/ is skipped: that is what keeps an archived document out of the index.
+    A symlink (to a file or through a folder) that resolves outside the KB is skipped too, so nothing outside
+    the KB is read, written or sent for embedding. `root` is already resolved."""
     for path in sorted(root.rglob("*.md")):
         if not path.is_file():
             continue
         if path.relative_to(root).parts[0] == ARCHIVE_DIR_NAME:
+            continue
+        try:
+            path.resolve().relative_to(root)
+        except ValueError:
             continue
         yield path
 

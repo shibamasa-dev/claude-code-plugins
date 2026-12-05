@@ -124,6 +124,6 @@ Existing keys and the body are kept as they are, and a second run changes nothin
 ## Writes and safety
 
 - The index, the backups and the exclude file live in the plugin's data directory under `kb-context/`; `kb_sqlite_path` moves the index. Search, status, hygiene-due, embed and reindex write nothing else.
-- Only `inject-frontmatter`, `mark-reviewed` and `archive` write to the KB, and only the frontmatter (`archive` also adds one row to `INDEX.md`). Each file is copied to `kb-context/backup/<kb id>/<path>` before its first write; an existing backup is never overwritten, so it keeps the original.
+- Only `inject-frontmatter`, `mark-reviewed` and `archive` write to the KB, and only the frontmatter (`archive` also adds one row to `INDEX.md`). Each file is copied to `kb-context/backup/<kb id>/<path>` before its first write; an existing backup is never overwritten, so it keeps the original. A symlink that resolves outside `kb_dir` is skipped by every command, so nothing outside the KB is read, written or sent to Google.
 - Writing to the KB needs write access to `kb_dir`. With Claude Code's Bash sandbox on, a KB outside the allowed folders fails with "Operation not permitted": tell the user, and let them allow the folder or run it outside the sandbox.
 - When `kb_dir` changes, the next `reindex` starts the index over; `mark-reviewed` and `archive` refuse until it has run.

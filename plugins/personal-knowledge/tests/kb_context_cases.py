@@ -430,6 +430,26 @@ def case_inject_frontmatter():
         e.close()
 
 
+def case_symlink_outside_kb_skipped():
+    e = Env([("Notes/inside.md", "# Inside\n\nquarterly roadmap\n")])
+    try:
+        outside_dir = os.path.join(e.root, "outside")
+        os.makedirs(outside_dir)
+        outside = os.path.join(outside_dir, "secret.md")
+        with open(outside, "w", encoding="utf-8") as f:
+            f.write("# Secret\n\nquarterly roadmap outside\n")
+        os.symlink(outside, os.path.join(e.kb, "Notes", "link.md"))
+        os.symlink(outside_dir, os.path.join(e.kb, "Linked"))
+        e.run("inject-frontmatter")
+        with open(outside, encoding="utf-8") as f:
+            untouched = f.read() == "# Secret\n\nquarterly roadmap outside\n"
+        _, idx, _ = e.run("reindex")
+        _, out, _ = e.run("search", "quarterly roadmap")
+        return ((untouched, idx["updated"], paths(out)), (True, 1, ["Notes/inside.md"]))
+    finally:
+        e.close()
+
+
 def case_mark_reviewed():
     e = Env()
     try:
@@ -789,6 +809,7 @@ CASES = [
     ("an NFD exclude pattern matches an NFD file name", case_nfd_exclude_pattern),
     ("excluded files are still found by search", case_exclusion_keeps_search),
     ("inject-frontmatter: dry run, date prefix, missing keys only, idempotent", case_inject_frontmatter),
+    ("a .md symlink or folder link resolving outside the KB is neither written nor indexed", case_symlink_outside_kb_skipped),
     ("mark-reviewed resets the clock, keeps the body, backs up once", case_mark_reviewed),
     ("mark-reviewed refuses a file under Archive/", case_mark_reviewed_refuses_archive),
     ("archive moves, hides from search, survives reindex, adds an escaped history row on top", case_archive_moves_and_hides),
