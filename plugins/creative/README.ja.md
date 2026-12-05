@@ -59,7 +59,7 @@ SQLite では接続ごとに `img_norm(text)`（NFKC のあと小文字化）を
 
 ### 画像の履歴への経路
 
-- **`sqlite`**: 同梱の MCP サーバーで、SQLite のファイルに繋ぐ
+- **`sqlite`**: 同梱の MCP サーバーで、SQLite のファイルに繋ぐ。あとでファイルが無くなったら（移動・削除）、空のファイルを新しく作らずに止まる。今の場所を `sqlite_path` に設定し直す
 - **`postgres`**: 同梱の MCP サーバーで、`database_url` に繋ぐ。あとで `database_url` が空になっても SQLite は開かずに止まる。`route` が `sqlite` なのに `database_url` が入っているときも、両者が揃うまで止まる
 - **`connector`**: 自分の Postgres に SQL を流せる claude.ai のコネクタ（Supabase のコネクタなど）。スキーマの変更は `migrations/postgres/` のファイルをコネクタのマイグレーション用ツールで当てる。Claude はコネクタを名前ではなく、できることで探す
 

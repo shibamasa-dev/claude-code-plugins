@@ -45,6 +45,25 @@ out=$(CREATIVE_HISTORY_ROUTE=sqlite CREATIVE_HISTORY_DATABASE_URL='postgresql://
 row 'route=sqlite with a database_url is an error until the two agree' "$(yesno grep -q "^ERROR: .*route is 'sqlite' but database_url is set" <<<"$out")" 'yes'
 out=$(CREATIVE_HISTORY_ROUTE=direct sql "SELECT 1")
 row 'a route that names no store is an error' "$(yesno grep -q "^ERROR: .*route is 'direct'" <<<"$out")" 'yes'
+# A saved sqlite route whose file has gone (moved, unmounted) stops instead of starting a new, empty history
+gone=$(mktemp -d "${TMPDIR:-/tmp}/creative-gone.XXXXXX")
+out=$(CREATIVE_HISTORY_ROUTE=sqlite CREATIVE_HISTORY_SQLITE_PATH="$gone/history.sqlite3" sql "SELECT 1")
+row 'route=sqlite with the history file missing is an error' "$(yesno grep -q '^ERROR' <<<"$out")" 'yes'
+row '... and creates no new history' "$(find "$gone" -type f | wc -l | tr -d ' ')" '0'
+CREATIVE_HISTORY_SQLITE_PATH="$gone/history.sqlite3" sql "SELECT 1" >/dev/null   # first use with no route saved creates it
+out=$(CREATIVE_HISTORY_ROUTE=sqlite CREATIVE_HISTORY_SQLITE_PATH="$gone/history.sqlite3" sql "SELECT 1")
+row 'route=sqlite opens the history once it exists' "$(yesno grep -q '"rows"' <<<"$out")" 'yes'
+rm -rf "$gone"
+# ATTACH would create a database file at any path; the server refuses it
+attach_to=$(mktemp -d "${TMPDIR:-/tmp}/creative-attach.XXXXXX")
+out=$(sql "ATTACH DATABASE '$attach_to/elsewhere.db' AS other")
+row 'ATTACH DATABASE is refused' "$(yesno grep -q '^ERROR' <<<"$out")" 'yes'
+row '... and creates no file' "$(find "$attach_to" -type f | wc -l | tr -d ' ')" '0'
+# VACUUM INTO writes a copy through the same ATTACH step, so the same refusal covers it
+out=$(sql "VACUUM INTO '$attach_to/copy.db'")
+row 'VACUUM INTO is refused' "$(yesno grep -q '^ERROR' <<<"$out")" 'yes'
+row '... and creates no file' "$(find "$attach_to" -type f | wc -l | tr -d ' ')" '0'
+rm -rf "$attach_to"
 
 sql "SELECT 1" >/dev/null
 CREATIVE_HISTORY_SQLITE_PATH="$CLAUDE_PLUGIN_DATA/elsewhere/my.db" sql "SELECT 1" >/dev/null

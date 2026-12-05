@@ -74,6 +74,11 @@ def setting(name: str) -> str:
     return "" if v.startswith("${") else v
 
 
+def _no_attach(action, *_):
+    # ATTACH (and VACUUM INTO, which attaches its target) would create a database file at any path
+    return sqlite3.SQLITE_DENY if action in (sqlite3.SQLITE_ATTACH, sqlite3.SQLITE_DETACH) else sqlite3.SQLITE_OK
+
+
 class SQLite:
     dialect = "sqlite"
 
@@ -82,6 +87,7 @@ class SQLite:
         self.where = str(path)
         self.conn = sqlite3.connect(str(path), isolation_level=None, timeout=10)  # autocommit; scripts BEGIN themselves
         self.conn.create_function("norm", 1, norm, deterministic=True)
+        self.conn.set_authorizer(_no_attach)
         self.conn.execute("PRAGMA foreign_keys = ON")
 
     def query(self, sql: str):

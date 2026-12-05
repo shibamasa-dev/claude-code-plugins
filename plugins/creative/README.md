@@ -59,7 +59,7 @@ Set them in `/plugin`, or with `echo '{"image_routes":"codex,gemini"}' | claude 
 
 ### Image history routes
 
-- **`sqlite`**: the bundled MCP server, against the SQLite file
+- **`sqlite`**: the bundled MCP server, against the SQLite file. If the file is later gone (moved or deleted), the server stops instead of creating a new, empty one; point `sqlite_path` at where it is now
 - **`postgres`**: the bundled MCP server, against `database_url`. If `database_url` is later empty, the server stops instead of opening SQLite; if `route` is `sqlite` and `database_url` is set, it stops until the two agree
 - **`connector`**: a claude.ai connector that runs SQL against your Postgres, such as the Supabase connector. Schema changes go through its migration tool with the files in `migrations/postgres/`. Claude finds the connector by what it can do, not by its name
 
