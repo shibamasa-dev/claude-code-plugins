@@ -59,7 +59,7 @@ Set them in `/plugin`, or with `echo '{"image_routes":"codex,gemini"}' | claude 
 
 ### Image history routes
 
-- **`sqlite`**: the bundled MCP server, against the SQLite file
+- **`sqlite`**: the bundled MCP server, against the SQLite file. If the file is later gone (moved or deleted), the server stops instead of creating a new, empty one; point `sqlite_path` at where it is now
 - **`postgres`**: the bundled MCP server, against `database_url`. If `database_url` is later empty, the server stops instead of opening SQLite; if `route` is `sqlite` and `database_url` is set, it stops until the two agree
 - **`connector`**: a claude.ai connector that runs SQL against your Postgres, such as the Supabase connector. Schema changes go through its migration tool with the files in `migrations/postgres/`. Claude finds the connector by what it can do, not by its name
 
@@ -86,6 +86,10 @@ claude plugin uninstall creative@shibamasa-plugins --keep-data
 ```
 
 A file at a `sqlite_path` outside that directory and a database behind `database_url` or a connector are never touched. The motion-video files and generated images above are outside it, so uninstalling removes none of them.
+
+## Limitations
+
+- On SQLite the history server refuses `ATTACH DATABASE`, `VACUUM INTO` and plain `VACUUM` (which attaches a temporary database). To compact the file, run `VACUUM` from another client such as the `sqlite3` shell
 
 ## Requirements
 

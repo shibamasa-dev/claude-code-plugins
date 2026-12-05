@@ -59,3 +59,13 @@ out=$(INVENTORY_DATABASE_URL='${user_config.database_url}' python3 "$CALL" --too
 row 'an unexpanded ${user_config.database_url} counts as unset' "$(yesno grep -q '"backend": "sqlite"' <<<"$out")" 'yes'
 out=$(INVENTORY_DATABASE_URL='postgresql://127.0.0.1:1/none' sql "SELECT 1")
 row 'a database_url that fails is an error, not a fallback to SQLite' "$(yesno grep -q '^ERROR' <<<"$out")" 'yes'
+# ATTACH would create a database file at any path; the server refuses it
+attach_to=$(mktemp -d "${TMPDIR:-/tmp}/inventory-attach.XXXXXX")
+out=$(sql "ATTACH DATABASE '$attach_to/elsewhere.db' AS other")
+row 'ATTACH DATABASE is refused' "$(yesno grep -q '^ERROR' <<<"$out")" 'yes'
+row '... and creates no file' "$(find "$attach_to" -type f | wc -l | tr -d ' ')" '0'
+# VACUUM INTO writes a copy through the same ATTACH step, so the same refusal covers it
+out=$(sql "VACUUM INTO '$attach_to/copy.db'")
+row 'VACUUM INTO is refused' "$(yesno grep -q '^ERROR' <<<"$out")" 'yes'
+row '... and creates no file' "$(find "$attach_to" -type f | wc -l | tr -d ' ')" '0'
+rm -rf "$attach_to"
