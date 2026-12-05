@@ -88,6 +88,7 @@ claude plugin uninstall inventory@shibamasa-plugins --keep-data
 - `attrs ->> 'key'` には SQLite 3.38 以上が要る
 - Postgres のマイグレーションは `norm(text)` と `inv_` のオブジェクトを `search_path` の先頭のスキーマ（Supabase では `public`）に作り、同名の `norm(text)` が既にあれば置き換える
 - `execute_sql` 1 回につき SQL は 1 文。バインドパラメータは無い（コネクタと同じ）
+- SQLite ではサーバーが `ATTACH DATABASE`・`VACUUM INTO`・ただの `VACUUM`（一時データベースを ATTACH する）を拒む。ファイルを詰めたいときは `sqlite3` シェルなど別のクライアントから `VACUUM` を実行する
 
 ## 前提
 

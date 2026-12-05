@@ -83,6 +83,11 @@ def setting(name: str) -> str:
     return "" if v.startswith("${") else v
 
 
+def _no_attach(action, *_):
+    # ATTACH (and VACUUM INTO, which attaches its target) would create a database file at any path
+    return sqlite3.SQLITE_DENY if action in (sqlite3.SQLITE_ATTACH, sqlite3.SQLITE_DETACH) else sqlite3.SQLITE_OK
+
+
 class SQLite:
     dialect = "sqlite"
 
@@ -91,6 +96,7 @@ class SQLite:
         self.where = str(path)
         self.conn = sqlite3.connect(str(path), isolation_level=None, timeout=10)  # autocommit; scripts BEGIN themselves
         self.conn.create_function("img_norm", 1, norm, deterministic=True)
+        self.conn.set_authorizer(_no_attach)
         self.conn.execute("PRAGMA foreign_keys = ON")
 
     def query(self, sql: str):
@@ -192,6 +198,12 @@ def open_backend():
         path = Path(data) / "image-history" / "history.sqlite3"
     else:
         raise RuntimeError("no database: set sqlite_path or database_url (CLAUDE_PLUGIN_DATA is not set either)")
+    if route == "sqlite" and not path.is_file():
+        # The history was created when the route was saved. A missing file means it moved or was deleted, and a new
+        # empty one here would quietly start a second history
+        raise RuntimeError(f"route is 'sqlite' but the history file {path} does not exist. Stop and tell the user: "
+                           "it may have moved (set sqlite_path to where it is now). Only if they want a new, "
+                           "empty history, clear route and start again.")
     return SQLite(path)
 
 

@@ -88,6 +88,7 @@ To find the rows to refresh, compare each row's `updated_at` with the `updated_a
 - `attrs ->> 'key'` needs SQLite 3.38 or later
 - The Postgres migration creates `norm(text)` and the `inv_` objects in the first schema on `search_path` (`public` on Supabase) and replaces a function already named `norm(text)` there
 - One SQL statement per `execute_sql` call. No bind parameters, the same as a connector
+- On SQLite the server refuses `ATTACH DATABASE`, `VACUUM INTO` and plain `VACUUM` (which attaches a temporary database). To compact the file, run `VACUUM` from another client such as the `sqlite3` shell
 
 ## Requirements
 
