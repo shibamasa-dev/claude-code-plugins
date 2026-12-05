@@ -5,7 +5,7 @@ Changelog of the creative plugin (named docs up to 0.1.4). Format: [Keep a Chang
 ## [0.8.1] - 2026-12-05
 
 ### Fixed
-- The history server refuses `ATTACH DATABASE` and `VACUUM INTO`, which could create a SQLite file at any path (#165).
+- The history server refuses `ATTACH DATABASE` and `VACUUM INTO`, which could create a SQLite file at any path (#165). Plain `VACUUM` is refused too, because it attaches a temporary database.
 - With `route` saved as `sqlite` and no file at the SQLite path (moved or deleted), the history server stops and names `sqlite_path` instead of starting a new, empty history. Only first use, with no route saved, creates the file (#165).
 
 ## [0.8.0] - 2026-11-23

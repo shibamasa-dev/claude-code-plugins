@@ -87,6 +87,10 @@ claude plugin uninstall creative@shibamasa-plugins --keep-data
 
 データディレクトリの外に置いた `sqlite_path` のファイルと、`database_url` やコネクタの先のデータベースは触らない。上の motion-video のファイルと生成した画像もデータディレクトリの外なので、アンインストールしても消えない。
 
+## 制限
+
+- SQLite では履歴のサーバーが `ATTACH DATABASE`・`VACUUM INTO`・ただの `VACUUM`（一時データベースを ATTACH する）を拒む。ファイルを詰めたいときは `sqlite3` シェルなど別のクライアントから `VACUUM` を実行する
+
 ## 前提
 
 - `image-generation-prompt` は使う経路: サインイン済みの Codex CLI（`codex`）か、環境変数の API キー（`GEMINI_API_KEY`・`OPENAI_API_KEY`・`FAL_KEY`）

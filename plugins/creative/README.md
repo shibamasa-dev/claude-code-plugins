@@ -87,6 +87,10 @@ claude plugin uninstall creative@shibamasa-plugins --keep-data
 
 A file at a `sqlite_path` outside that directory and a database behind `database_url` or a connector are never touched. The motion-video files and generated images above are outside it, so uninstalling removes none of them.
 
+## Limitations
+
+- On SQLite the history server refuses `ATTACH DATABASE`, `VACUUM INTO` and plain `VACUUM` (which attaches a temporary database). To compact the file, run `VACUUM` from another client such as the `sqlite3` shell
+
 ## Requirements
 
 - `image-generation-prompt`: the route you use: the Codex CLI signed in (`codex`), or an API key in the environment (`GEMINI_API_KEY`, `OPENAI_API_KEY`, `FAL_KEY`)
