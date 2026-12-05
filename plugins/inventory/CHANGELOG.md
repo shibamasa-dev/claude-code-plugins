@@ -5,7 +5,7 @@ Changes to the inventory plugin. The format follows [Keep a Changelog](https://k
 ## [0.1.2] - 2026-12-05
 
 ### Fixed
-- The SQL runner refuses `ATTACH DATABASE` and `VACUUM INTO`, which could create a SQLite file at any path (#165). Plain `VACUUM` is refused too, because it attaches a temporary database.
+- On SQLite, the SQL runner refuses `ATTACH DATABASE` and `VACUUM INTO`, which could create a SQLite file at any path (#165). Plain `VACUUM` is refused too, because it attaches a temporary database. Postgres is unchanged.
 
 ## [0.1.1] - 2026-11-21
 
