@@ -94,6 +94,7 @@ claude plugin uninstall personal-knowledge@shibamasa-plugins --keep-data
 - 1 回に読むのは 1 プロファイル。
 - サービスはホストとその親ドメインで照合する（`www.amazon.co.jp` は `amazon.co.jp` に当たる）。パスでは見ないので、同じホストにある 2 つのサービスは区別できない。
 - relationship-ledger: コネクタの経路では、名刺の登録は複数の文をつないだ 1 つの文字列になり、Postgres はそれを 1 トランザクションとして実行する。これは `psql` で確かめたもので、本物のコネクタでは確かめていない。コネクタのツールが別の実行の仕方をする可能性はある。ハンドルの重複判定は `lower()` を使い、SQLite では ASCII だけを畳む。upsert を使うので SQLite 3.24 以上が要る。JSON の `->>` 演算子は使わない。`ledger` サーバーは Claude が送った文をそのまま実行する。SQLite では `ATTACH` を拒むので、台帳の外のファイルを開く文は通らない。Postgres では `ledger_database_url` のロールが届く範囲を決めるので、スーパーユーザーでないロールを使うこと。
+- relationship-ledger: SQLite では `ledger` サーバーが `VACUUM INTO` とただの `VACUUM`（一時データベースを ATTACH する）も拒む。ファイルを詰めたいときは `sqlite3` シェルなど別のクライアントから `VACUUM` を実行する。
 - 範囲は URL ごとの最終訪問時刻で決まる。URL の `visit_count` と滞在時間は Chrome に残る累計で、範囲内の分だけではない。
 - kb-context: 扱うのは Markdown（`.md`）だけ。1 メモ 1 ベクトルなので、長いメモは先頭からベクトルにする。索引が trigram なので、3 文字未満の語は無視され、そうした語だけの検索は何も返さない。意味検索は Gemini の REST API の代役で確かめたもので、本物のサービスでは確かめていない。`archive` が `INDEX.md` に足す行は 2 列の `| 日付 | 変更 |` の表を前提にしている。
 - コピーは Chrome が書き込み中かもしれない時点で取る。コピーの時点で Chrome がまだ確定していなかった訪問は、それより新しい訪問がコピーに入っていると取りこぼす。
