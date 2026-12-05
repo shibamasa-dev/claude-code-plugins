@@ -43,13 +43,13 @@ def fm(last_reviewed, review_after, status="active"):
 
 # Fictional KB: (relative path, text)
 KB_FILES = [
-    ("Finance/expense-policy.md", fm(STALE, STALE_AFTER) + "# Expense policy\n\nHow to file travel expenses and attach receipts.\n"),
-    ("Finance/Receipts/acme-supplies/2026-01-invoice.md", fm(STALE, STALE_AFTER) + "# Invoice January\n\nOffice chairs from a fictional vendor.\n"),
-    ("Finance/Receipts/README.md", fm(STALE, STALE_AFTER) + "# Receipts folder rules\n\nWhere receipts are filed.\n"),
-    ("Strategy/old-plan.md", fm(STALE, STALE_AFTER) + "# Old growth plan\n\nThe plan to open a second shop in a fictional town.\n"),
-    ("Ops/onboarding.md", fm(FRESH, FRESH_AFTER) + "# Onboarding checklist\n\nAccounts and laptops for new hires.\n"),
-    ("HR/社会保険の手続き.md", fm(FRESH, FRESH_AFTER) + "# 社会保険の手続き\n\n社会保険の加入と喪失の手続きをまとめる。\n"),
-    ("INDEX.md", "# Index\n\nFolders and what they hold.\n\n## Changelog\n\n| Date | Change |\n|---|---|\n| 2026-01-01 | First version |\n\n## Folders\n\n| Folder | Holds |\n|---|---|\n| Finance | money |\n"),
+    ("Admin/expense-policy.md", fm(STALE, STALE_AFTER) + "# Expense policy\n\nHow to file travel expenses and attach receipts.\n"),
+    ("Admin/Receipts/acme-supplies/2026-01-invoice.md", fm(STALE, STALE_AFTER) + "# Invoice January\n\nOffice chairs from a fictional vendor.\n"),
+    ("Admin/Receipts/README.md", fm(STALE, STALE_AFTER) + "# Receipts folder rules\n\nWhere receipts are filed.\n"),
+    ("Plans/old-plan.md", fm(STALE, STALE_AFTER) + "# Old growth plan\n\nThe plan to open a second shop in a fictional town.\n"),
+    ("Handbook/onboarding.md", fm(FRESH, FRESH_AFTER) + "# Onboarding checklist\n\nAccounts and laptops for new hires.\n"),
+    ("Team/社会保険の手続き.md", fm(FRESH, FRESH_AFTER) + "# 社会保険の手続き\n\n社会保険の加入と喪失の手続きをまとめる。\n"),
+    ("INDEX.md", "# Index\n\nFolders and what they hold.\n\n## Changelog\n\n| Date | Change |\n|---|---|\n| 2026-01-01 | First version |\n\n## Folders\n\n| Folder | Holds |\n|---|---|\n| Admin | money |\n"),
 ]
 
 
@@ -151,7 +151,7 @@ def paths(out):
 
 
 # Deterministic vectors: the target doc and the disjoint query share a direction; nothing else does
-TARGET = "Ops/onboarding.md"
+TARGET = "Handbook/onboarding.md"
 DISJOINT_QUERY = "welcoming someone who just joined"
 
 
@@ -185,7 +185,7 @@ def case_keyword_without_key():
         rc, out, _ = e.run("search", "travel expenses")
         return ((rc, paths(out), out["semantic"]["enabled"], "GEMINI_API_KEY" in out["semantic"]["reason"],
                  out["results"][0]["via"]),
-                (0, ["Finance/expense-policy.md"], False, True, ["fts"]))
+                (0, ["Admin/expense-policy.md"], False, True, ["fts"]))
     finally:
         e.close()
 
@@ -205,7 +205,7 @@ def case_japanese_query():
     try:
         e.run("reindex")
         _, out, _ = e.run("search", "社会保険", "--no-semantic")
-        return paths(out), ["HR/社会保険の手続き.md"]
+        return paths(out), ["Team/社会保険の手続き.md"]
     finally:
         e.close()
 
@@ -224,9 +224,33 @@ def case_dept_filter():
     e = Env()
     try:
         e.run("reindex")
-        _, out, _ = e.run("search", "receipts", "--dept", "Finance", "--no-semantic")
-        _, other, _ = e.run("search", "receipts", "--dept", "Ops", "--no-semantic")
-        return (all(p.startswith("Finance/") for p in paths(out)) and len(paths(out)) > 0, paths(other)), (True, [])
+        _, out, _ = e.run("search", "receipts", "--dept", "Admin", "--no-semantic")
+        _, other, _ = e.run("search", "receipts", "--dept", "Handbook", "--no-semantic")
+        return (all(p.startswith("Admin/") for p in paths(out)) and len(paths(out)) > 0, paths(other)), (True, [])
+    finally:
+        e.close()
+
+
+def case_short_words():
+    e = Env()
+    try:
+        e.run("reindex")
+        _, mixed, _ = e.run("search", "travel ab", "--no-semantic")
+        _, short, _ = e.run("search", "ab cd", "--no-semantic")
+        return (paths(mixed), paths(short)), (["Admin/expense-policy.md"], [])
+    finally:
+        e.close()
+
+
+def case_writes_stay_in_kb_and_data():
+    e = Env()
+    try:
+        e.run("reindex")
+        for args in (("inject-frontmatter",), ("mark-reviewed", "Handbook/onboarding.md"), ("archive", "Plans/old-plan.md")):
+            e.run(*args)
+        data = os.path.join("plugins-data", DATA_NAME) + os.sep
+        outside = {f for f in files_under(e.root) if not f.startswith(("kb" + os.sep, data))}
+        return outside, set()
     finally:
         e.close()
 
@@ -324,8 +348,8 @@ def case_hygiene_due_lists_stale_only():
         e.run("reindex")
         _, out, _ = e.run("hygiene-due")
         # INDEX.md has no frontmatter, so its clock is its mtime (today): not due
-        return set(paths(out)), {"Finance/expense-policy.md", "Finance/Receipts/acme-supplies/2026-01-invoice.md",
-                                 "Finance/Receipts/README.md", "Strategy/old-plan.md"}
+        return set(paths(out)), {"Admin/expense-policy.md", "Admin/Receipts/acme-supplies/2026-01-invoice.md",
+                                 "Admin/Receipts/README.md", "Plans/old-plan.md"}
     finally:
         e.close()
 
@@ -340,11 +364,11 @@ def case_exclude_receipts():
     e = Env()
     try:
         e.run("reindex")
-        write_excludes(e, "# permanent records\n\nFinance/Receipts/*/*\n")
+        write_excludes(e, "# permanent records\n\nAdmin/Receipts/*/*\n")
         _, out, _ = e.run("hygiene-due")
         _, st, _ = e.run("status")
         got = set(paths(out))
-        return (("Finance/Receipts/acme-supplies/2026-01-invoice.md" in got, "Finance/Receipts/README.md" in got,
+        return (("Admin/Receipts/acme-supplies/2026-01-invoice.md" in got, "Admin/Receipts/README.md" in got,
                  st["hygiene_excluded"], st["hygiene_due"] == len(got)),
                 (False, True, 1, True))
     finally:
@@ -352,12 +376,12 @@ def case_exclude_receipts():
 
 
 def case_limit_after_exclusion():
-    files = [(f"Finance/Receipts/v/{i}.md", fm("2020-01-0%d" % (i + 1), "2020-06-01") + f"# r{i}\n\nreceipt\n") for i in range(3)]
+    files = [(f"Admin/Receipts/v/{i}.md", fm("2020-01-0%d" % (i + 1), "2020-06-01") + f"# r{i}\n\nreceipt\n") for i in range(3)]
     e = Env(files + [("Docs/a.md", fm("2021-01-01", "2021-06-01") + "# a\n\nstale doc a\n"),
                      ("Docs/b.md", fm("2021-02-01", "2021-07-01") + "# b\n\nstale doc b\n")])
     try:
         e.run("reindex")
-        write_excludes(e, "Finance/Receipts/*/*\n")
+        write_excludes(e, "Admin/Receipts/*/*\n")
         _, out, _ = e.run("hygiene-due", "--limit", "2")
         return paths(out), ["Docs/a.md", "Docs/b.md"]
     finally:
@@ -379,9 +403,9 @@ def case_exclusion_keeps_search():
     e = Env()
     try:
         e.run("reindex")
-        write_excludes(e, "Finance/Receipts/*/*\n")
+        write_excludes(e, "Admin/Receipts/*/*\n")
         _, out, _ = e.run("search", "Office chairs", "--no-semantic")
-        return paths(out), ["Finance/Receipts/acme-supplies/2026-01-invoice.md"]
+        return paths(out), ["Admin/Receipts/acme-supplies/2026-01-invoice.md"]
     finally:
         e.close()
 
@@ -410,11 +434,11 @@ def case_mark_reviewed():
     e = Env()
     try:
         e.run("reindex")
-        rc, out, _ = e.run("mark-reviewed", "Strategy/old-plan.md")
+        rc, out, _ = e.run("mark-reviewed", "Plans/old-plan.md")
         _, due, _ = e.run("hygiene-due")
-        text = e.read("Strategy/old-plan.md")
+        text = e.read("Plans/old-plan.md")
         backups = [f for f in files_under(os.path.join(e.state, "backup")) if f.endswith("old-plan.md")]
-        return ((rc, f"last_reviewed: {FRESH}" in text, "Strategy/old-plan.md" in paths(due), len(backups),
+        return ((rc, f"last_reviewed: {FRESH}" in text, "Plans/old-plan.md" in paths(due), len(backups),
                  text.endswith("# Old growth plan\n\nThe plan to open a second shop in a fictional town.\n")),
                 (0, True, False, 1, True))
     finally:
@@ -422,9 +446,9 @@ def case_mark_reviewed():
 
 
 def case_mark_reviewed_refuses_archive():
-    e = Env([("Archive/Strategy/x.md", "# x\n")])
+    e = Env([("Archive/Plans/x.md", "# x\n")])
     try:
-        rc, _, err = e.run("mark-reviewed", "Archive/Strategy/x.md")
+        rc, _, err = e.run("mark-reviewed", "Archive/Plans/x.md")
         return (rc, "Archive/" in err), (1, True)
     finally:
         e.close()
@@ -434,17 +458,17 @@ def case_archive_moves_and_hides():
     e = Env()
     try:
         e.run("reindex")
-        rc, out, _ = e.run("archive", "Strategy/old-plan.md", "--reason", "replaced | by the new plan")
+        rc, out, _ = e.run("archive", "Plans/old-plan.md", "--reason", "replaced | by the new plan")
         _, found, _ = e.run("search", "second shop", "--no-semantic")
         e.run("reindex")
         _, again, _ = e.run("search", "second shop", "--no-semantic")
-        moved = e.read("Archive/Strategy/old-plan.md")
+        moved = e.read("Archive/Plans/old-plan.md")
         index = e.read("INDEX.md").splitlines()
         sep = index.index("|---|---|")
-        return ((rc, out["moved"], os.path.exists(os.path.join(e.kb, "Strategy/old-plan.md")),
-                 "archived_from: Strategy/old-plan.md" in moved and "status: archived" in moved,
+        return ((rc, out["moved"], os.path.exists(os.path.join(e.kb, "Plans/old-plan.md")),
+                 "archived_from: Plans/old-plan.md" in moved and "status: archived" in moved,
                  "The plan to open a second shop" in moved, paths(found), paths(again),
-                 index[sep + 1] == f"| {FRESH} | Moved Strategy/old-plan.md to Archive/Strategy/old-plan.md "
+                 index[sep + 1] == f"| {FRESH} | Moved Plans/old-plan.md to Archive/Plans/old-plan.md "
                                    "(replaced \\| by the new plan; kb-context archive) |",
                  index[sep + 2]),
                 (0, True, False, True, True, [], [], True, "| 2026-01-01 | First version |"))
@@ -456,9 +480,9 @@ def case_archive_rerun_is_noop():
     e = Env()
     try:
         e.run("reindex")
-        e.run("archive", "Strategy/old-plan.md")
+        e.run("archive", "Plans/old-plan.md")
         index1 = e.read("INDEX.md")
-        rc, out, _ = e.run("archive", "Strategy/old-plan.md")
+        rc, out, _ = e.run("archive", "Plans/old-plan.md")
         return ((rc, out["moved"], out["already_moved"], out["index_note"], e.read("INDEX.md") == index1),
                 (0, False, True, "already recorded", True))
     finally:
@@ -470,29 +494,29 @@ def case_archive_dry_run():
     try:
         e.run("reindex")
         before = tree_state(e.kb)
-        rc, out, _ = e.run("archive", "Strategy/old-plan.md", "--dry-run")
+        rc, out, _ = e.run("archive", "Plans/old-plan.md", "--dry-run")
         return (rc, out["would_move"], tree_state(e.kb) == before), (0, True, True)
     finally:
         e.close()
 
 
 def case_archive_refusals():
-    e = Env(KB_FILES + [("Strategy/notes.txt", "plain\n"), ("Archive/Ops/onboarding.md", "# old copy\n")])
+    e = Env(KB_FILES + [("Plans/notes.txt", "plain\n"), ("Archive/Handbook/onboarding.md", "# old copy\n")])
     try:
         e.run("reindex")
-        codes = [e.run("archive", p)[0] for p in ("INDEX.md", "Archive/Ops/onboarding.md", "../outside.md",
-                                                   "Strategy/notes.txt", "Ops/onboarding.md", "Strategy/missing.md")]
+        codes = [e.run("archive", p)[0] for p in ("INDEX.md", "Archive/Handbook/onboarding.md", "../outside.md",
+                                                   "Plans/notes.txt", "Handbook/onboarding.md", "Plans/missing.md")]
         return codes, [1, 1, 1, 1, 1, 1]
     finally:
         e.close()
 
 
 def case_archive_nfd_filename():
-    name = unicodedata.normalize("NFD", "Strategy/バックアップ計画.md")
+    name = unicodedata.normalize("NFD", "Plans/バックアップ計画.md")
     e = Env([(name, fm(STALE, STALE_AFTER) + "# バックアップ計画\n\n古いバックアップ計画の記録。\n")])
     try:
         e.run("reindex")
-        rc, out, _ = e.run("archive", unicodedata.normalize("NFC", "Strategy/バックアップ計画.md"))
+        rc, out, _ = e.run("archive", unicodedata.normalize("NFC", "Plans/バックアップ計画.md"))
         _, found, _ = e.run("search", "バックアップ計画", "--no-semantic")
         return (rc, out["removed_doc_rows"], paths(found)), (0, 1, [])
     finally:
@@ -500,12 +524,12 @@ def case_archive_nfd_filename():
 
 
 def case_index_row_not_in_later_table():
-    e = Env([("Strategy/old.md", "# old\n"),
+    e = Env([("Plans/old.md", "# old\n"),
              ("INDEX.md", "# Index\n\n## Changelog\n\nNo table yet.\n\n## Folders\n\n| Folder | Holds |\n|---|---|\n| A | a |\n")])
     try:
         e.run("reindex")
         before = e.read("INDEX.md")
-        _, out, _ = e.run("archive", "Strategy/old.md")
+        _, out, _ = e.run("archive", "Plans/old.md")
         return (out["moved"], out["index_updated"], e.read("INDEX.md") == before), (True, False, True)
     finally:
         e.close()
@@ -516,15 +540,15 @@ def case_kb_dir_change_rebuilds():
     try:
         e.run("reindex")
         other = os.path.join(e.root, "kb2")
-        os.makedirs(os.path.join(other, "Strategy"))
-        with open(os.path.join(other, "Strategy", "old-plan.md"), "w", encoding="utf-8") as f:
+        os.makedirs(os.path.join(other, "Plans"))
+        with open(os.path.join(other, "Plans", "old-plan.md"), "w", encoding="utf-8") as f:
             f.write("# Another KB plan\n\nCompletely different text about gardening.\n")
-        os.utime(os.path.join(other, "Strategy", "old-plan.md"), (0, 0))  # older than the indexed file
-        rc_arch, _, _ = e.run("archive", "Strategy/old-plan.md", kb_dir=other)
+        os.utime(os.path.join(other, "Plans", "old-plan.md"), (0, 0))  # older than the indexed file
+        rc_arch, _, _ = e.run("archive", "Plans/old-plan.md", kb_dir=other)
         _, out, _ = e.run("reindex", "--incremental", kb_dir=other)
         _, found, _ = e.run("search", "gardening", "--no-semantic", kb_dir=other)
         _, gone, _ = e.run("search", "second shop", "--no-semantic", kb_dir=other)
-        return (rc_arch, out["mode"], out["total_indexed"], paths(found), paths(gone)), (1, "full", 1, ["Strategy/old-plan.md"], [])
+        return (rc_arch, out["mode"], out["total_indexed"], paths(found), paths(gone)), (1, "full", 1, ["Plans/old-plan.md"], [])
     finally:
         e.close()
 
@@ -534,7 +558,7 @@ def case_ascii_locale():
     try:
         e.run("reindex")
         rc, out, _ = e.run("search", "社会保険", "--no-semantic", LANG="C", LC_ALL="C", PYTHONIOENCODING="ascii")
-        return (rc, paths(out)), (0, ["HR/社会保険の手続き.md"])
+        return (rc, paths(out)), (0, ["Team/社会保険の手続き.md"])
     finally:
         e.close()
 
@@ -575,9 +599,9 @@ def case_semantic_dept_filter():
     try:
         with in_process(e, FakeBackend()):
             call(e, "reindex")
-            _, ops = call(e, "search", DISJOINT_QUERY, "--dept", "Ops", "--limit", "1")
-            _, fin = call(e, "search", DISJOINT_QUERY, "--dept", "Finance")
-        return (paths(ops), all(p.startswith("Finance/") for p in paths(fin))), ([TARGET], True)
+            _, ops = call(e, "search", DISJOINT_QUERY, "--dept", "Handbook", "--limit", "1")
+            _, fin = call(e, "search", DISJOINT_QUERY, "--dept", "Admin")
+        return (paths(ops), all(p.startswith("Admin/") for p in paths(fin))), ([TARGET], True)
     finally:
         e.close()
 
@@ -590,7 +614,7 @@ def case_embed_incremental():
             call(e, "reindex")
             first = backend.doc_calls
             _, again = call(e, "embed")
-            e.write("Ops/onboarding.md", fm(FRESH, FRESH_AFTER) + "# Onboarding checklist\n\nNow with a badge step.\n")
+            e.write("Handbook/onboarding.md", fm(FRESH, FRESH_AFTER) + "# Onboarding checklist\n\nNow with a badge step.\n")
             call(e, "reindex", "--incremental")
         return (first, again["embedded"], again["skipped"], backend.doc_calls - first), (len(KB_FILES), 0, len(KB_FILES), 1)
     finally:
@@ -619,7 +643,7 @@ def case_query_failure_falls_back():
         with in_process(e, FailingQueryBackend()):
             rc, out = call(e, "search", "travel expenses")
         return ((rc, out["semantic"]["enabled"], "429" in out["semantic"]["reason"], paths(out)),
-                (0, False, True, ["Finance/expense-policy.md"]))
+                (0, False, True, ["Admin/expense-policy.md"]))
     finally:
         e.close()
 
@@ -629,9 +653,9 @@ def case_archive_drops_vector():
     try:
         with in_process(e, FakeBackend()):
             call(e, "reindex")
-            _, out = call(e, "archive", "Ops/onboarding.md")
+            _, out = call(e, "archive", "Handbook/onboarding.md")
         conn = sqlite3.connect(e.db)
-        left = conn.execute("select count(*) from embeddings where ref_id = 'Ops/onboarding.md'").fetchone()[0]
+        left = conn.execute("select count(*) from embeddings where ref_id = 'Handbook/onboarding.md'").fetchone()[0]
         conn.close()
         return (out["removed_vectors"], left), (1, 0)
     finally:
@@ -734,6 +758,8 @@ CASES = [
     ("punctuation in a query is text, not FTS syntax", case_punctuation_query),
     ("--dept limits results to that folder", case_dept_filter),
     ("a query under 3 characters exits 1", case_short_query),
+    ("a short word is ignored next to a longer one; only short words find nothing", case_short_words),
+    ("inject-frontmatter/mark-reviewed/archive write only in the KB and the data dir", case_writes_stay_in_kb_and_data),
     ("search on an empty index says to run reindex", case_empty_index_note),
     ("reindex/search/status/hygiene-due/embed write only the index under the data dir", case_fresh_run_writes_only_data),
     ("running without -B writes no bytecode of kb_semantic anywhere", case_skill_dir_unchanged),

@@ -77,12 +77,17 @@ def plugin_data() -> str | None:
     return data if name == PLUGIN or name.startswith(PLUGIN + "-") else None
 
 
+_noted: list = []
+
+
 def data_root() -> Path:
     data = plugin_data()
     if data:
         return Path(data)
     fallback = Path(os.path.expanduser(os.path.join("~", ".claude", "state", PLUGIN)))
-    print(f"note: CLAUDE_PLUGIN_DATA is not this plugin's data directory; using {fallback}", file=sys.stderr)
+    if not _noted:
+        print(f"note: CLAUDE_PLUGIN_DATA is not this plugin's data directory; using {fallback}", file=sys.stderr)
+        _noted.append(True)
     return fallback
 
 
@@ -261,7 +266,25 @@ def resolve_kb_path(raw: str, root: Path) -> Path:
         target.relative_to(root)
     except ValueError:
         raise SystemExit(f"path is outside kb_dir: {target}")
-    return target
+    return on_disk_form(target, root)
+
+
+def on_disk_form(target: Path, root: Path) -> Path:
+    """The existing file whose name matches target up to Unicode normalization.
+
+    The index prints NFC paths. macOS finds an NFD file by its NFC name, but Linux file systems do not, so a path
+    copied from search output would be "not found" there. Walk the parts and pick the entry whose NFC form matches.
+    """
+    if target.exists():
+        return target
+    cur = root
+    for part in target.relative_to(root).parts:
+        nxt = cur / part
+        if not nxt.exists() and cur.is_dir():
+            want = unicodedata.normalize("NFC", part)
+            nxt = next((c for c in cur.iterdir() if unicodedata.normalize("NFC", c.name) == want), nxt)
+        cur = nxt
+    return cur
 
 
 def backup_once(path: Path, root: Path) -> Path | None:

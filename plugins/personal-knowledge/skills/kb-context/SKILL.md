@@ -40,16 +40,16 @@ If `search` returns `note: the index is empty`, run `kb reindex` first (the firs
 
 ```bash
 kb search "expense policy"
-kb search "travel reimbursement" --dept Finance --limit 5
+kb search "travel reimbursement" --dept Admin --limit 5
 kb hygiene-due --limit 3
-kb mark-reviewed "Finance/expense-policy.md"
-kb archive "Strategy/old-plan.md" --dry-run
-kb archive "Strategy/old-plan.md" --reason "superseded by the 2027 plan"
+kb mark-reviewed "Admin/expense-policy.md"
+kb archive "Plans/old-plan.md" --dry-run
+kb archive "Plans/old-plan.md" --reason "superseded by the 2027 plan"
 kb reindex --incremental
 kb status
 ```
 
-`--dept` is a top-level folder of the KB (files at the root are in `(root)`). A query needs at least 3 characters, because the index uses a trigram tokenizer; each word of the query is matched as text and all words must appear, and a word shorter than 3 characters matches nothing.
+`--dept` is a top-level folder of the KB (files at the root are in `(root)`). A query needs at least 3 characters, because the index uses a trigram tokenizer; each word of the query is matched as text (no search operators) and all words must appear. A word shorter than 3 characters is ignored next to longer ones, and a query made only of such words finds nothing.
 
 ## Hybrid search
 
@@ -60,8 +60,8 @@ kb status
   "query": "how money moves through the company",
   "semantic": { "enabled": true, "reason": null, "hits": 10 },
   "results": [
-    { "path": "Finance/cash-flow.md", "title": "Cash flow", "score": 0.72, "via": ["semantic"] },
-    { "path": "Context/overview.md", "title": "Overview", "rank": -5.3, "via": ["fts", "semantic"] }
+    { "path": "Admin/cash-flow.md", "title": "Cash flow", "score": 0.72, "via": ["semantic"] },
+    { "path": "Notes/overview.md", "title": "Overview", "rank": -5.3, "via": ["fts", "semantic"] }
   ]
 }
 ```
@@ -85,29 +85,29 @@ Some documents are permanent records (receipts, signed contracts, minutes) that 
 
 ```text
 # one glob per line, relative to the KB root; lines starting with # are comments
-Finance/Receipts/*/*
+Admin/Receipts/*/*
 ```
 
 - It affects `hygiene-due` and `status` only. Excluded files stay in the index and in search.
 - `status` reports how many were excluded as `hygiene_excluded`.
-- `*` also matches `/`: `Finance/Receipts/*/*` matches files two or more levels below `Receipts/` (files in vendor folders), not `Finance/Receipts/README.md`.
+- `*` also matches `/`: `Admin/Receipts/*/*` matches files two or more levels below `Receipts/` (files in vendor folders), not `Admin/Receipts/README.md`.
 - Patterns are normalized to NFC, so a pattern copied from an NFD file listing still matches.
 
 ## archive
 
 ```bash
-kb archive "Strategy/old-plan.md" --dry-run                                 # always look at the plan first
-kb archive "Strategy/old-plan.md" --reason "superseded by the 2027 plan"
+kb archive "Plans/old-plan.md" --dry-run                                 # always look at the plan first
+kb archive "Plans/old-plan.md" --reason "superseded by the 2027 plan"
 ```
 
 One run does three things:
 
-1. **Move**: `Strategy/old-plan.md` → `Archive/Strategy/old-plan.md` (the folder structure is kept), with `status: archived`, `archived_from` and `archived_at` added to its frontmatter.
+1. **Move**: `Plans/old-plan.md` → `Archive/Plans/old-plan.md` (the folder structure is kept), with `status: archived`, `archived_from` and `archived_at` added to its frontmatter.
 2. **Record**: when the KB has an `INDEX.md` with a `## Changelog`, `## Change log`, `## History`, `## Update history` or `## 更新履歴` heading followed by a table, one row goes at the top of that table (newest first): `| <date> | Moved <path> to <dest> (<reason>; kb-context archive) |`. With no such file or table it records nothing and says so in `index_note`; it never creates one.
 3. **Remove from the index**: the document's index row and vector are deleted. That is what takes it out of search (search does not look at `status`), and `reindex` skips `Archive/`, so it does not come back.
 
 - It moves, it never deletes. To restore: move the file back to its old path, then `kb reindex --incremental`. The original is also in the backup folder (`backup_dir` in the output) and the old path is in `archived_from`.
-- Running it twice is safe: once the file has moved, the index cleanup and the history row are applied again only if missing, so a run that stopped halfway can simply be rerun.
+- Running it twice is safe: once the file has moved, the index cleanup runs again and the history row is added only if that day's row is missing, so a run that stopped halfway can simply be rerun (a rerun on a later day adds a second row).
 - Refused: `INDEX.md` itself, anything already under `Archive/`, paths outside the KB, files other than `.md`, and a destination that already exists.
 - `--dry-run` only stats the files and is instant; the real run reads `INDEX.md`, which can take minutes on a cold cloud-synced folder.
 
