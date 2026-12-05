@@ -34,7 +34,7 @@ If `search` returns `note: the index is empty`, run `kb reindex` first (the firs
 | `search <query> [--dept D] [--limit N] [--no-semantic]` | Keyword + semantic search, fused by rank | no (index only) |
 | `embed [--reembed]` | Embeds indexed documents whose content changed | no |
 | `hygiene-due [--limit N]` | Documents past their review date, oldest first, minus the excluded patterns | no |
-| `mark-reviewed <path>` | Still valid: sets `last_reviewed` to today and `review_after` to 180 days later | that file |
+| `mark-reviewed <path>` | Still valid (a `.md` file): sets `last_reviewed` to today and `review_after` to 180 days later | that file |
 | `archive <path> [--reason R] [--dry-run]` | Stale: moves it to `Archive/`, records the move in `INDEX.md`, removes it from the index | that file and `INDEX.md` |
 | `status` | Index counts, last reindex, semantic coverage, hygiene counts | no |
 
@@ -66,6 +66,7 @@ kb status
 }
 ```
 
+- `kb_root` is the folder the index was built from. When it differs from `kb_dir`, `kb_mismatch` says so: the results belong to the old folder, so tell the user and run `kb reindex`.
 - `via` says where each row came from. `score` is the semantic cosine; `rank` is the FTS bm25 (more negative is stronger).
 - **Always read `semantic.enabled`.** When it is `false`, `reason` says why (no `GEMINI_API_KEY`, a quota error, `no stored embeddings (run 'embed')`) and the results are keyword-only. Don't report that as "semantic search found nothing".
 - `--no-semantic` searches by keyword only and calls no API.
@@ -116,14 +117,14 @@ One run does three things:
 `inject-frontmatter` adds these keys to each .md that lacks them (run it with `--dry-run` first and show the user the count):
 
 - `last_reviewed`: the date at the start of the file name (`YYYYMMDD_` or `YYYYMMDD-`) if there is one, else the file's modification date
-- `review_after`: `last_reviewed` + 180 days
+- `review_after`: `last_reviewed` + 180 days, counted from the note's own `last_reviewed` when it already has a valid one
 - `status`: `active`
 
-Existing keys and the body are kept as they are, and a second run changes nothing.
+Existing keys and the body are kept as they are (line endings included, CRLF too), and a second run changes nothing. `hygiene-due` compares `review_after` with today, so a `review_after` the user moved later by hand wins over `last_reviewed`.
 
 ## Writes and safety
 
 - The index, the backups and the exclude file live in the plugin's data directory under `kb-context/`; `kb_sqlite_path` moves the index. Search, status, hygiene-due, embed and reindex write nothing else.
-- Only `inject-frontmatter`, `mark-reviewed` and `archive` write to the KB, and only the frontmatter (`archive` also adds one row to `INDEX.md`). Each file is copied to `kb-context/backup/<kb id>/<path>` before its first write; an existing backup is never overwritten, so it keeps the original. A symlink that resolves outside `kb_dir` is skipped by every command, so nothing outside the KB is read, written or sent to Google.
+- Only `inject-frontmatter`, `mark-reviewed` and `archive` write to the KB, and only the frontmatter (`archive` also adds one row to `INDEX.md`). Each file is copied to `kb-context/backup/<kb id>/<path>` before its first write; an existing backup is never overwritten, so it keeps the original. Symlinks that lead outside `kb_dir`: `reindex` and `inject-frontmatter` skip such a `.md` file or folder, `mark-reviewed` and `archive` refuse such a path (and an `Archive/` that leads outside), and `archive` adds no history row when `INDEX.md` is such a link. Nothing outside the KB is read, written or sent to Google.
 - Writing to the KB needs write access to `kb_dir`. With Claude Code's Bash sandbox on, a KB outside the allowed folders fails with "Operation not permitted": tell the user, and let them allow the folder or run it outside the sandbox.
 - When `kb_dir` changes, the next `reindex` starts the index over; `mark-reviewed` and `archive` refuse until it has run.

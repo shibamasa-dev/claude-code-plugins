@@ -9,7 +9,8 @@ Changes to the personal-knowledge plugin. The format follows [Keep a Changelog](
 - Options `kb_dir` (the knowledge base folder) and `kb_sqlite_path` (the index file; default `kb-context/kb-index.sqlite3` in the plugin data directory). The index is derived data, so it is SQLite only, with no Postgres route
 - Semantic search reads `GEMINI_API_KEY` from the environment and calls the Gemini REST API with the standard library (no SDK to install). Without the key, or when the API fails, search answers from the keyword index and says why in `semantic.reason`; a 429 reports its `quotaId` and `retryDelay`
 - Documents to leave out of the freshness review (permanent records) are glob patterns in `kb-context/hygiene_exclude.txt` in the plugin data directory
-- Changing `kb_dir` makes the next `reindex` start the index over; `mark-reviewed` and `archive` refuse until then, and backups are kept per knowledge base
+- Changing `kb_dir` makes the next `reindex` start the index over; `mark-reviewed` and `archive` refuse until then, and backups are kept per knowledge base. The first write binds an empty index to its knowledge base, and `search` names the indexed folder (`kb_root`) and flags a different `kb_dir` in `kb_mismatch`
+- Nothing outside `kb_dir` is touched through a symlink: scans skip `.md` files and folders that lead outside, `mark-reviewed` and `archive` refuse such paths and an `Archive/` that leads outside, and `archive` leaves an outside `INDEX.md` alone. Frontmatter edits keep the body's bytes, CRLF line endings included; a missing `review_after` counts from the note's own `last_reviewed`, and a `review_after` set later by hand wins. A vector of an older text is dropped when the note changes
 
 ## [0.2.0] - 2026-11-28
 

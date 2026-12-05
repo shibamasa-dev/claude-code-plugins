@@ -113,6 +113,14 @@ def kb_root(raw: str | None) -> Path:
     return path.resolve()
 
 
+def configured_kb_root(raw: str | None) -> str | None:
+    """kb_dir as the index stores it, or None when unset or not a folder (search works without one)."""
+    if unset(raw):
+        return None
+    path = Path(os.path.expanduser(raw.strip()))
+    return str(path.resolve()) if path.is_dir() else None
+
+
 def kb_id(root: Path) -> str:
     """Short stable name for a KB root, so two KBs never share backups."""
     return hashlib.sha256(str(root).encode("utf-8")).hexdigest()[:12]
@@ -148,11 +156,18 @@ def iter_md_files(root: Path):
             continue
         if path.relative_to(root).parts[0] == ARCHIVE_DIR_NAME:
             continue
-        try:
-            path.resolve().relative_to(root)
-        except ValueError:
+        if not resolves_inside(path, root):
             continue
         yield path
+
+
+def resolves_inside(path: Path, root: Path) -> bool:
+    """Whether path, with every symlink in it followed (the last part may not exist yet), stays inside root."""
+    try:
+        path.resolve().relative_to(root)
+    except ValueError:
+        return False
+    return True
 
 
 def dept_of(path: Path, root: Path) -> str:
@@ -211,8 +226,11 @@ def parse_frontmatter(text: str) -> dict[str, Any] | None:
     return None
 
 
-def managed_values(path: Path) -> dict[str, str]:
-    lr = last_reviewed_for(path)
+def managed_values(path: Path, keys: dict[str, str] | None = None) -> dict[str, str]:
+    """Defaults for the managed keys. A valid last_reviewed already in the frontmatter (`keys`) is the base of
+    review_after, so a note edited today keeps the deadline its own date gives."""
+    existing = (keys or {}).get("last_reviewed")
+    lr = existing if existing and parse_iso_date(existing) else last_reviewed_for(path)
     lr_date = parse_iso_date(lr) or today()
     return {
         "last_reviewed": lr,
@@ -223,8 +241,8 @@ def managed_values(path: Path) -> dict[str, str]:
 
 def build_injection(path: Path, text: str) -> tuple[str | None, list[str]]:
     """Text with the missing managed keys added, and the keys added. (None, []) when nothing is missing."""
-    values = managed_values(path)
     fm = parse_frontmatter(text)
+    values = managed_values(path, fm["keys"] if fm else None)
     if fm is None:
         nl = "\r\n" if "\r\n" in text[:512] else "\n"
         block = f"---{nl}" + "".join(f"{k}: {values[k]}{nl}" for k in MANAGED_KEYS) + f"---{nl}"
@@ -272,7 +290,11 @@ def resolve_kb_path(raw: str, root: Path) -> Path:
         target.relative_to(root)
     except ValueError:
         raise SystemExit(f"path is outside kb_dir: {target}")
-    return on_disk_form(target, root)
+    found = on_disk_form(target, root)
+    # The entry picked by name may itself be a link out of the KB (where NFC and NFD names differ)
+    if not resolves_inside(found, root):
+        raise SystemExit(f"path is outside kb_dir: {found.resolve()}")
+    return found
 
 
 def on_disk_form(target: Path, root: Path) -> Path:
@@ -351,6 +373,8 @@ def update_index_for_archive(root: Path, rel: str, dest_rel: str, reason: str) -
     index_path = root / INDEX_FILENAME
     if not index_path.exists():
         return {"updated": False, "reason": f"{INDEX_FILENAME} not found"}
+    if not resolves_inside(index_path, root):
+        return {"updated": False, "reason": f"{INDEX_FILENAME} is a link outside kb_dir; not read or written"}
     text = read_text(index_path)
     if text is None:
         return {"updated": False, "reason": f"cannot read {INDEX_FILENAME} as utf-8"}
@@ -362,7 +386,7 @@ def update_index_for_archive(root: Path, rel: str, dest_rel: str, reason: str) -
             return {"updated": False, "reason": "already recorded"}
         return {"updated": False, "reason": "no history table (a '## Changelog' or '## History' heading with a table)"}
     backup_once(index_path, root)
-    index_path.write_text(new_text, encoding="utf-8")
+    write_text(index_path, new_text)
     return {"updated": True, "reason": None}
 
 
@@ -383,10 +407,17 @@ def extract_title(body: str, path: Path) -> str:
 
 
 def read_text(path: Path) -> str | None:
+    """The file as written: newline="" keeps CRLF, so a frontmatter edit leaves the body's bytes as they were."""
     try:
-        return path.read_text(encoding="utf-8")
+        with open(path, encoding="utf-8", newline="") as f:
+            return f.read()
     except (UnicodeDecodeError, OSError):
         return None
+
+
+def write_text(path: Path, text: str) -> None:
+    with open(path, "w", encoding="utf-8", newline="") as f:
+        f.write(text)
 
 
 # ---------------------------------------------------------------------------
@@ -435,13 +466,18 @@ def require_same_kb(conn: sqlite3.Connection, root: Path) -> None:
     indexed = get_meta(conn, "kb_root")
     if indexed and indexed != str(root):
         raise SystemExit(f"the index was built from another kb_dir ({indexed}); run 'reindex' first")
+    if not indexed:
+        set_meta(conn, "kb_root", str(root))  # the first write binds the index, committed with that write
 
 
 def index_row_for(path: Path, root: Path) -> dict[str, Any]:
+    # mtime first: if the file changes while it is read, the stored mtime is older than the file, so the next
+    # incremental reindex reads it again
+    mtime = path.stat().st_mtime
     text = read_text(path) or ""
     fm = parse_frontmatter(text)
     keys = fm["keys"] if fm else {}
-    values = managed_values(path)
+    values = managed_values(path, keys)
     body = strip_frontmatter_for_index(text)
     return {
         "path": rel_str(path, root),
@@ -450,12 +486,16 @@ def index_row_for(path: Path, root: Path) -> dict[str, Any]:
         "last_reviewed": keys.get("last_reviewed", values["last_reviewed"]),
         "review_after": keys.get("review_after", values["review_after"]),
         "status": keys.get("status", values["status"]),
-        "mtime": path.stat().st_mtime,
+        "mtime": mtime,
         "body": body,
     }
 
 
 def upsert_doc(conn: sqlite3.Connection, row: dict[str, Any]) -> None:
+    # A vector of an older text would rank this path by content it no longer has; drop it until 'embed' redoes it
+    digest = semantic.content_hash(semantic.document_text(row["title"], row["body"]))
+    conn.execute("delete from embeddings where ref_kind = ? and ref_id = ? and content_hash != ?",
+                 (REF_KIND, row["path"], digest))
     conn.execute("delete from docs where path = ?", (row["path"],))
     conn.execute(
         "insert into docs(path,dept,title,last_reviewed,review_after,status,mtime,body) "
@@ -578,7 +618,7 @@ def hygiene_due_rows(conn: sqlite3.Connection, patterns: list[str]) -> tuple[lis
         "select path, dept, title, last_reviewed, review_after, status from docs "
         "where status != 'archived' "
         "  and ((review_after is not null and review_after <= ?) "
-        "       or (last_reviewed is not null and last_reviewed <= ?)) "
+        "       or (review_after is null and last_reviewed is not null and last_reviewed <= ?)) "
         "order by last_reviewed asc, review_after asc"
     )
     rows = [dict(r) for r in conn.execute(sql, (iso(t), iso(t - timedelta(days=REVIEW_INTERVAL_DAYS))))]
@@ -610,7 +650,7 @@ def cmd_inject_frontmatter(args: argparse.Namespace) -> int:
             samples.append({"path": rel_str(path, root), "added_keys": added})
         if not args.dry_run:
             backup_once(path, root)
-            path.write_text(new_text, encoding="utf-8")
+            write_text(path, new_text)
     emit({"kb_root": str(root), "dry_run": args.dry_run, "injected": injected, "skipped": skipped,
           "errors": errors, "backup_dir": str(backup_dir(root)), "sample": samples})
     return 0
@@ -678,9 +718,14 @@ def cmd_search(args: argparse.Namespace) -> int:
         else:
             results = [{**row, "via": ["fts"]} for row in fts_rows]
         indexed = conn.execute("select count(*) c from docs").fetchone()["c"]
-    out: dict[str, Any] = {"query": query, "semantic": sem_meta, "results": results}
+        indexed_root = get_meta(conn, "kb_root")
+    out: dict[str, Any] = {"query": query, "kb_root": indexed_root, "semantic": sem_meta, "results": results}
     if not indexed:
         out["note"] = "the index is empty: run 'reindex' first"
+    configured = configured_kb_root(args.kb_dir)
+    if indexed_root and configured and configured != indexed_root:
+        out["kb_mismatch"] = (f"these results come from the index of {indexed_root}, not kb_dir {configured}: "
+                              "run 'reindex' to index the configured folder")
     emit(out)
     return 0
 
@@ -711,6 +756,8 @@ def cmd_mark_reviewed(args: argparse.Namespace) -> int:
     if not target.is_file():
         raise SystemExit(f"file not found: {target}")
     rel = rel_str(target, root)
+    if target.suffix.lower() != ".md":
+        raise SystemExit(f"not a markdown file: {rel}")
     if Path(rel).parts[0] == ARCHIVE_DIR_NAME:
         # Indexing it again would bring an archived document back into search; move it out of Archive/ instead
         raise SystemExit(f"cannot mark-reviewed under {ARCHIVE_DIR_NAME}/: {rel} "
@@ -727,7 +774,7 @@ def cmd_mark_reviewed(args: argparse.Namespace) -> int:
                    "status": "active"}
         new_text = apply_frontmatter_updates(target, text, updates)
         backup_once(target, root)
-        target.write_text(new_text, encoding="utf-8")
+        write_text(target, new_text)
         upsert_doc(conn, index_row_for(target, root))
         conn.commit()
     emit({"path": rel, "applied": updates, "backup_dir": str(backup_dir(root))})
@@ -751,6 +798,9 @@ def cmd_archive(args: argparse.Namespace) -> int:
         raise SystemExit(f"not a markdown file: {rel}")
 
     dest = on_disk_form(root / ARCHIVE_DIR_NAME / rel, root)
+    if not resolves_inside(dest, root):
+        raise SystemExit(f"archive destination resolves outside kb_dir: {dest.resolve()} "
+                         f"({ARCHIVE_DIR_NAME}/ or a folder in it is a link)")
     dest_rel = rel_str(dest, root)
     src_exists = target.exists()
     dest_exists = dest.exists()
@@ -775,9 +825,8 @@ def cmd_archive(args: argparse.Namespace) -> int:
             if text is None:
                 raise SystemExit(f"cannot read as utf-8: {target}")
             backup_once(target, root)
-            target.write_text(apply_frontmatter_updates(
-                target, text, {"status": "archived", "archived_from": rel, "archived_at": iso(today())}),
-                encoding="utf-8")
+            write_text(target, apply_frontmatter_updates(
+                target, text, {"status": "archived", "archived_from": rel, "archived_at": iso(today())}))
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.move(str(target), str(dest))
             moved = True

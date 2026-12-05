@@ -245,12 +245,13 @@ def case_short_words():
 def case_writes_stay_in_kb_and_data():
     e = Env()
     try:
-        e.run("reindex")
-        for args in (("inject-frontmatter",), ("mark-reviewed", "Handbook/onboarding.md"), ("archive", "Plans/old-plan.md")):
-            e.run(*args)
+        # Each command must succeed, or "nothing written outside" proves nothing
+        failed = [(a[0], err) for a in (("reindex",), ("inject-frontmatter",), ("mark-reviewed", "Handbook/onboarding.md"),
+                                        ("archive", "Plans/old-plan.md"))
+                  for rc, _, err in [e.run(*a)] if rc != 0]
         data = os.path.join("plugins-data", DATA_NAME) + os.sep
         outside = {f for f in files_under(e.root) if not f.startswith(("kb" + os.sep, data))}
-        return outside, set()
+        return (failed, outside), ([], set())
     finally:
         e.close()
 
@@ -277,11 +278,12 @@ def case_fresh_run_writes_only_data():
     e = Env()
     try:
         before_kb = tree_state(e.kb)
-        for args in (("reindex",), ("search", "expense"), ("status",), ("hygiene-due",), ("embed",)):
-            e.run(*args)
+        failed = [(a[0], err) for a in (("reindex",), ("search", "expense"), ("status",), ("hygiene-due",), ("embed",))
+                  for rc, _, err in [e.run(*a)] if rc != 0]
         outside = {f for f in files_under(e.root)
                    if not f.startswith(("kb" + os.sep, os.path.join("plugins-data", DATA_NAME, "kb-context") + os.sep))}
-        return (outside, tree_state(e.kb) == before_kb, files_under(e.state)), (set(), True, {"kb-index.sqlite3"})
+        return ((failed, outside, tree_state(e.kb) == before_kb, files_under(e.state)),
+                ([], set(), True, {"kb-index.sqlite3"}))
     finally:
         e.close()
 
@@ -290,12 +292,11 @@ def case_skill_dir_unchanged():
     e = Env()
     try:
         before = files_under(SKILL)
-        e.run("reindex", bytecode_flag=False)
-        e.run("search", "expense", bytecode_flag=False)
+        rcs = [e.run("reindex", bytecode_flag=False)[0], e.run("search", "expense", bytecode_flag=False)[0]]
         # The stock macOS python3 puts bytecode under ~/Library/Caches/com.apple.python (here the temp HOME), not
         # next to the source, so look there too
         cached = [f for f in files_under(e.root) if "kb_semantic" in f]
-        return (sorted(files_under(SKILL) - before), cached), ([], [])
+        return (rcs, sorted(files_under(SKILL) - before), cached), ([0, 0], [], [])
     finally:
         e.close()
 
@@ -787,6 +788,172 @@ def case_no_key_backend():
             os.environ["GEMINI_API_KEY"] = saved
 
 
+def case_crlf_body_kept():
+    body = "# Windows note\r\n\r\nLine one.\r\nLine two.\r\n"
+    e = Env([("Notes/win.md", "---\r\ntitle: Win\r\n---\r\n" + body)])
+    try:
+        rc1, _, _ = e.run("inject-frontmatter")
+        with open(os.path.join(e.kb, "Notes/win.md"), "rb") as f:
+            after_inject = f.read()
+        rc2, _, _ = e.run("reindex")
+        rc3, _, _ = e.run("mark-reviewed", "Notes/win.md")
+        with open(os.path.join(e.kb, "Notes/win.md"), "rb") as f:
+            after_mark = f.read()
+        _, st, _ = e.run("status")
+        return ((rc1, rc2, rc3, after_inject.endswith(body.encode()), after_mark.endswith(body.encode()),
+                 b"\r\nstatus: active\r\n" in after_mark, b"\n" not in after_mark.replace(b"\r\n", b""),
+                 st["hygiene_due"]),
+                (0, 0, 0, True, True, True, True, 0))
+    finally:
+        e.close()
+
+
+def case_review_after_from_existing_last_reviewed():
+    e = Env([("Notes/old.md", "---\nlast_reviewed: 2020-01-01\n---\n# Old\n\nEdited today.\n"),
+             ("Notes/later.md", fm(STALE, FRESH_AFTER) + "# Later\n\nReview postponed by hand.\n")])
+    try:
+        e.run("inject-frontmatter")
+        old = e.read("Notes/old.md")
+        e.run("reindex")
+        _, due, _ = e.run("hygiene-due", "--limit", "10")
+        return (("review_after: 2020-06-29\n" in old), paths(due)), (True, ["Notes/old.md"])
+    finally:
+        e.close()
+
+
+def case_review_after_default_in_index():
+    # A note with last_reviewed only and no inject: the index derives review_after from it, not from the mtime
+    e = Env([("Notes/old.md", "---\nlast_reviewed: 2020-01-01\n---\n# Old\n\nEdited today.\n")])
+    try:
+        e.run("reindex")
+        _, due, _ = e.run("hygiene-due")
+        return [(r["path"], r["review_after"]) for r in due], [("Notes/old.md", "2020-06-29")]
+    finally:
+        e.close()
+
+
+def case_nfd_link_outside_refused():
+    # Where NFC and NFD names differ (Linux), the NFD entry picked for an NFC path must still be inside the KB
+    import pathlib
+    nfc = unicodedata.normalize("NFC", "Plans/バックアップ計画.md")
+    e = Env([("Plans/keep.md", "# keep\n")])
+    outside = os.path.join(e.root, "outside.md")
+    with open(outside, "w", encoding="utf-8") as f:
+        f.write("# outside\n")
+    os.symlink(outside, os.path.join(e.kb, unicodedata.normalize("NFD", nfc)))
+    root = pathlib.Path(e.kb).resolve()
+    saved, saved_resolve = pathlib.Path.exists, pathlib.Path.resolve
+    pathlib.Path.exists = lambda self: saved(self) and unicodedata.normalize("NFD", str(self)) == str(self)
+    # and the NFC name does not resolve to the NFD entry either
+    pathlib.Path.resolve = lambda self, strict=False: self if str(self) == str(root / nfc) else saved_resolve(self, strict)
+    try:
+        try:
+            kb.resolve_kb_path(nfc, root)
+            refused = False
+        except SystemExit:
+            refused = True
+        return refused, True
+    finally:
+        pathlib.Path.exists, pathlib.Path.resolve = saved, saved_resolve
+        e.close()
+
+
+def case_first_write_binds_kb():
+    e = Env()
+    other = Env([("Notes/b.md", "# B\n\nanother knowledge base\n")])
+    try:
+        rc1, _, _ = e.run("mark-reviewed", "Handbook/onboarding.md")
+        rc2, _, err = e.run("mark-reviewed", "Notes/b.md", kb_dir=other.kb, db=e.db)
+        return (rc1, rc2, "reindex" in err), (0, 1, True)
+    finally:
+        e.close()
+        other.close()
+
+
+def case_mark_reviewed_refuses_non_md():
+    e = Env()
+    try:
+        e.write("Admin/notes.txt", "plain text\n")
+        rc, _, _ = e.run("mark-reviewed", "Admin/notes.txt")
+        return (rc, e.read("Admin/notes.txt")), (1, "plain text\n")
+    finally:
+        e.close()
+
+
+def case_archive_link_outside_refused():
+    e = Env()
+    try:
+        outside = os.path.join(e.root, "outside-archive")
+        os.makedirs(outside)
+        os.symlink(outside, os.path.join(e.kb, "Archive"))
+        before = e.read("Plans/old-plan.md")
+        e.run("reindex")
+        rc_dry, _, _ = e.run("archive", "Plans/old-plan.md", "--dry-run")
+        rc, _, _ = e.run("archive", "Plans/old-plan.md")
+        return (rc_dry, rc, e.read("Plans/old-plan.md") == before, files_under(outside)), (1, 1, True, set())
+    finally:
+        e.close()
+
+
+def case_index_link_outside_untouched():
+    e = Env([f for f in KB_FILES if f[0] != "INDEX.md"])
+    try:
+        outside = os.path.join(e.root, "INDEX.md")
+        text = dict(KB_FILES)["INDEX.md"]
+        with open(outside, "w", encoding="utf-8") as f:
+            f.write(text)
+        os.symlink(outside, os.path.join(e.kb, "INDEX.md"))
+        e.run("reindex")
+        rc, out, _ = e.run("archive", "Plans/old-plan.md")
+        with open(outside, encoding="utf-8") as f:
+            same = f.read() == text
+        backed = [f for f in files_under(e.state) if f.endswith("INDEX.md")]
+        return (rc, out["index_updated"], same, backed), (0, False, True, [])
+    finally:
+        e.close()
+
+
+def case_changed_body_drops_old_vector():
+    e = Env()
+    try:
+        with in_process(e, FakeBackend()):
+            call(e, "reindex")
+            e.write(TARGET, fm(FRESH, FRESH_AFTER) + "# Laptop returns\n\nHow to hand back a laptop.\n")
+            call(e, "reindex", "--incremental", "--no-embed")
+            _, out = call(e, "search", DISJOINT_QUERY)
+        return [r["path"] for r in out["results"] if "semantic" in r["via"] and r["path"] == TARGET], []
+    finally:
+        e.close()
+
+
+def case_search_names_the_indexed_kb():
+    e = Env()
+    other = Env([("Notes/b.md", "# B\n\ntravel expenses elsewhere\n")])
+    try:
+        e.run("reindex")
+        _, same, _ = e.run("search", "travel expenses", "--no-semantic")
+        _, out, _ = e.run("search", "travel expenses", "--no-semantic", kb_dir=other.kb, db=e.db)
+        return ((same["kb_root"] == os.path.realpath(e.kb), "kb_mismatch" in same,
+                 out["kb_root"] == os.path.realpath(e.kb), "reindex" in out.get("kb_mismatch", ""))
+                , (True, False, True, True))
+    finally:
+        e.close()
+        other.close()
+
+
+def case_dept_before_limit():
+    e = Env()
+    try:
+        e.run("reindex")
+        # "and" matches notes in several folders; with --limit 1 the dept filter must apply before the cut
+        _, top, _ = e.run("search", "and", "--limit", "1", "--no-semantic")
+        _, out, _ = e.run("search", "and", "--dept", "Admin", "--limit", "1", "--no-semantic")
+        assert not paths(top)[0].startswith("Admin/"), "pick a query whose top hit is outside Admin"
+        return [p.split("/")[0] for p in paths(out)], ["Admin"]
+    finally:
+        e.close()
+
+
 CASES = [
     ("keyword search works with GEMINI_API_KEY unset and says why semantic is off", case_keyword_without_key),
     ("--no-semantic reports it as the reason", case_no_semantic_flag),
@@ -832,6 +999,17 @@ CASES = [
     ("REST: a 429 is counted with quotaId and retryDelay, never the key", case_rest_429_details),
     ("REST: a timeout disables semantic with a reason", case_rest_timeout),
     ("no GEMINI_API_KEY means the backend is unavailable", case_no_key_backend),
+    ("CRLF notes keep their body bytes and parse as active", case_crlf_body_kept),
+    ("inject derives review_after from an existing last_reviewed; a later review_after wins", case_review_after_from_existing_last_reviewed),
+    ("the index derives a missing review_after from last_reviewed", case_review_after_default_in_index),
+    ("an NFD link picked for an NFC path is refused when it resolves outside the KB", case_nfd_link_outside_refused),
+    ("the first write binds the index to its KB", case_first_write_binds_kb),
+    ("mark-reviewed refuses a non-markdown file", case_mark_reviewed_refuses_non_md),
+    ("archive refuses an Archive/ link outside the KB, dry run too", case_archive_link_outside_refused),
+    ("archive leaves an INDEX.md link outside the KB unread and unwritten", case_index_link_outside_untouched),
+    ("a changed body drops the old vector until it is embedded again", case_changed_body_drops_old_vector),
+    ("search names the indexed KB and flags a different kb_dir", case_search_names_the_indexed_kb),
+    ("--dept applies before --limit in keyword search", case_dept_before_limit),
 ]
 
 
