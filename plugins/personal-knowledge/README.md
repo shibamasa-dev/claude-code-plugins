@@ -56,7 +56,7 @@ The knowledge base is yours: only `inject-frontmatter`, `mark-reviewed` and `arc
 | `ledger_route` | empty | Saved by Claude on first use: `sqlite`, `postgres` or `connector`. When the saved store's setting is missing (`postgres` without `ledger_database_url`, or `sqlite` with one), every call fails instead of opening another store |
 | `ledger_connector_id` | empty | Saved by Claude with `ledger_route=connector`: the `<server>` in the connector's `mcp__<server>__execute_sql` |
 | `ledger_connector_project_id` | empty | Saved by Claude with `ledger_route=connector`: the project ID the connector's SQL tool needs, if any |
-| `kb_dir` | empty | The knowledge base folder kb-context indexes (`~` is expanded). Until it is set, `reindex`, `inject-frontmatter`, `mark-reviewed` and `archive` stop and ask for it |
+| `kb_dir` | empty | The knowledge base folder kb-context indexes (`~` is expanded; the path must not contain a single quote `'`, because the skill passes it in single quotes). Until it is set, `reindex`, `inject-frontmatter`, `mark-reviewed` and `archive` stop and ask for it |
 | `kb_sqlite_path` | empty | kb-context's index file (`~` is expanded; a relative path is relative to the plugin data directory). Empty means `kb-context/kb-index.sqlite3` in the plugin data directory. The index is SQLite only: it is rebuilt from the knowledge base, so it has no Postgres route |
 
 kb-context's semantic search needs the environment variable `GEMINI_API_KEY` (a Gemini API key) in the shell that starts Claude Code. Without it, search is keyword-only and says so.

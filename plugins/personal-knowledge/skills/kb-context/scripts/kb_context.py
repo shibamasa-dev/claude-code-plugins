@@ -744,7 +744,7 @@ def cmd_archive(args: argparse.Namespace) -> int:
     if target.suffix.lower() != ".md" or target.is_dir():
         raise SystemExit(f"not a markdown file: {rel}")
 
-    dest = root / ARCHIVE_DIR_NAME / rel
+    dest = on_disk_form(root / ARCHIVE_DIR_NAME / rel, root)
     dest_rel = rel_str(dest, root)
     src_exists = target.exists()
     dest_exists = dest.exists()

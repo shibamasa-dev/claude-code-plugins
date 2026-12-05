@@ -523,6 +523,22 @@ def case_archive_nfd_filename():
         e.close()
 
 
+def case_on_disk_form_nfd_fallback():
+    # macOS finds an NFD file by its NFC name; pretend it doesn't (as on Linux) to reach the fallback
+    import pathlib
+    nfc = unicodedata.normalize("NFC", "Plans/バックアップ計画.md")
+    e = Env([(unicodedata.normalize("NFD", nfc), "# x\n")])
+    saved = pathlib.Path.exists
+    pathlib.Path.exists = lambda self: saved(self) and unicodedata.normalize("NFD", str(self)) == str(self)
+    try:
+        root = pathlib.Path(e.kb).resolve()
+        found = kb.on_disk_form(root / nfc, root)
+        return found.name == unicodedata.normalize("NFD", "バックアップ計画.md"), True
+    finally:
+        pathlib.Path.exists = saved
+        e.close()
+
+
 def case_index_row_not_in_later_table():
     e = Env([("Plans/old.md", "# old\n"),
              ("INDEX.md", "# Index\n\n## Changelog\n\nNo table yet.\n\n## Folders\n\n| Folder | Holds |\n|---|---|\n| A | a |\n")])
@@ -780,6 +796,7 @@ CASES = [
     ("archive --dry-run changes nothing", case_archive_dry_run),
     ("archive refuses INDEX.md, Archive/, outside, non-md, occupied destination, missing file", case_archive_refusals),
     ("archive drops the index row of an NFD Japanese file name", case_archive_nfd_filename),
+    ("an NFC path finds the NFD file where the file system does not fold them", case_on_disk_form_nfd_fallback),
     ("archive never puts its row into a later table", case_index_row_not_in_later_table),
     ("a changed kb_dir rebuilds the index and blocks archive until then", case_kb_dir_change_rebuilds),
     ("Japanese output prints under an ASCII locale", case_ascii_locale),

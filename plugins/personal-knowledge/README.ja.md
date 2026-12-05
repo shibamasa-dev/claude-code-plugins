@@ -56,7 +56,7 @@ SQL は Claude が書く。プラグインが持つのはスキーマ（`migrati
 | `ledger_route` | 空 | 初回に Claude が保存する: `sqlite`・`postgres`・`connector`。保存した置き場所の設定が欠けているとき（`ledger_database_url` の無い `postgres`、ある `sqlite`）は、別の置き場所を開かずに毎回エラーにする |
 | `ledger_connector_id` | 空 | `ledger_route=connector` のとき Claude が保存する: コネクタの `mcp__<server>__execute_sql` の `<server>` |
 | `ledger_connector_project_id` | 空 | `ledger_route=connector` のとき Claude が保存する: コネクタの SQL ツールが要るプロジェクト ID（要るときだけ） |
-| `kb_dir` | 空 | kb-context が索引を作るナレッジベースのフォルダ（`~` は展開する）。設定するまで `reindex`・`inject-frontmatter`・`mark-reviewed`・`archive` は止まって設定を求める |
+| `kb_dir` | 空 | kb-context が索引を作るナレッジベースのフォルダ（`~` は展開する。スキルはシングルクォートで囲んで渡すので、パスに `'` を含めない）。設定するまで `reindex`・`inject-frontmatter`・`mark-reviewed`・`archive` は止まって設定を求める |
 | `kb_sqlite_path` | 空 | kb-context の索引ファイル（`~` は展開する。相対パスはプラグインのデータディレクトリから）。空ならプラグインのデータディレクトリの `kb-context/kb-index.sqlite3`。索引はナレッジベースから作り直せるので SQLite だけで、Postgres の経路は無い |
 
 kb-context の意味検索には、Claude Code を起動したシェルの環境変数 `GEMINI_API_KEY`（Gemini の API キー）が要る。無ければキーワード検索だけになり、そう伝える。
