@@ -2,6 +2,15 @@
 
 Changes to the personal-knowledge plugin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the `version` in plugin.json.
 
+## [0.3.0] - 2026-12-05
+
+### Added
+- `kb-context` skill: index, search and freshness tracking for a folder of Markdown notes. `reindex` builds a SQLite FTS5 (trigram) index, `search` fuses keyword hits with Gemini `gemini-embedding-2` semantic hits by reciprocal rank fusion and marks each row's source in `via`, `hygiene-due` lists documents past `review_after` (180 days after `last_reviewed`), `mark-reviewed` resets the clock, `archive` moves a stale document to `Archive/`, removes it from the index and adds a row to the history table of the KB's `INDEX.md` when there is one, and `inject-frontmatter` adds the freshness keys. Only those three commands write to the knowledge base, only its frontmatter (plus that `INDEX.md` row), each file backed up once before its first write
+- Options `kb_dir` (the knowledge base folder) and `kb_sqlite_path` (the index file; default `kb-context/kb-index.sqlite3` in the plugin data directory). The index is derived data, so it is SQLite only, with no Postgres route
+- Semantic search reads `GEMINI_API_KEY` from the environment and calls the Gemini REST API with the standard library (no SDK to install). Without the key, or when the API fails, search answers from the keyword index and says why in `semantic.reason`; a 429 reports its `quotaId` and `retryDelay`
+- Documents to leave out of the freshness review (permanent records) are glob patterns in `kb-context/hygiene_exclude.txt` in the plugin data directory
+- Changing `kb_dir` makes the next `reindex` start the index over; `mark-reviewed` and `archive` refuse until then, and backups are kept per knowledge base
+
 ## [0.2.0] - 2026-11-28
 
 ### Added

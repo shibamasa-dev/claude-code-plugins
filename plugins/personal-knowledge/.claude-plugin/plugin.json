@@ -1,7 +1,7 @@
 {
   "name": "personal-knowledge",
-  "version": "0.2.0",
-  "description": "Skills that keep a personal data store on your machine: get-chrome-history reads the Chrome browsing history added since the last run, sorts it by known service and summarizes your interests; relationship-ledger keeps a private ledger of the people you know or met (business cards, where you met, SNS accounts, sourced notes, status labels) in SQLite by default, or Postgres/Supabase directly or through a claude.ai connector",
+  "version": "0.3.0",
+  "description": "Skills that keep a personal data store on your machine: get-chrome-history reads the Chrome browsing history added since the last run, sorts it by known service and summarizes your interests; relationship-ledger keeps a private ledger of the people you know or met (business cards, where you met, SNS accounts, sourced notes, status labels) in SQLite by default, or Postgres/Supabase directly or through a claude.ai connector; kb-context searches a folder of Markdown notes with keyword (SQLite FTS5) plus optional Gemini semantic search and lists the notes past their review date",
   "author": {
     "name": "shibamasa-dev"
   },
@@ -16,7 +16,10 @@
     "contacts",
     "sqlite",
     "postgres",
-    "local-first"
+    "local-first",
+    "knowledge-base",
+    "markdown",
+    "search"
   ],
   "userConfig": {
     "chrome_profile": {
@@ -58,6 +61,20 @@
       "type": "string",
       "title": "Relationship ledger connector project ID (saved by Claude)",
       "description": "With ledger_route=connector: the project_id (or similar target ID) the connector's SQL tool needs. Empty if it needs none",
+      "required": false,
+      "default": ""
+    },
+    "kb_dir": {
+      "type": "string",
+      "title": "Knowledge base folder",
+      "description": "Folder of Markdown files kb-context indexes and searches (~ is expanded). Empty means kb-context asks you to set it before indexing; search, status and hygiene-due still read an existing index",
+      "required": false,
+      "default": ""
+    },
+    "kb_sqlite_path": {
+      "type": "string",
+      "title": "Knowledge base index file",
+      "description": "Path of kb-context's SQLite index (~ is expanded; a relative path is relative to the plugin data directory). Empty means kb-context/kb-index.sqlite3 in the plugin data directory, which is deleted when you uninstall the plugin from the last scope unless you pass --keep-data. The index is rebuilt from the knowledge base with reindex",
       "required": false,
       "default": ""
     }
