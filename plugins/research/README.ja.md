@@ -21,7 +21,7 @@ research-x を使うなら、プラグインの設定で `accounts`（投稿す�
 | スキル | 使いどころ |
 |---|---|
 | `research-x` | 「research-x 回して」「X のリリース告知を拾って」。Claude はまず必ず dry-run を走らせ、流す予定の中身を見せる。Slack に投稿するのは頼まれたときだけ。実体は `skills/research-x/scripts/research_x.py`（Python・標準ライブラリだけ） |
-| `read-x-article` | x.com か twitter.com の status URL を貼って「読んで」「要約して」。「保存して」と言えば `save_dir` に Markdown で書く。指示だけのスキルで、スクリプトは無い |
+| `read-x-article` | x.com か twitter.com の status URL を貼って「読んで」「要約して」。「保存して」と言えば `save_dir` に Markdown で書く。取得は小さな Python スクリプト（`skills/read-x-article/scripts/fetch_x.py`）で行う |
 
 ## research-x の動き
 
@@ -38,9 +38,9 @@ research-x を使うなら、プラグインの設定で `accounts`（投稿す�
 
 ## read-x-article の動き
 
-1. URL からハンドルと status ID を取り出し、`https://api.fxtwitter.com/<ハンドル>/status/<ID>` を WebFetch で開く。x.com の URL は 402 が返るので直接は開かない。
-2. 通常ポストと長文ポストは `tweet.text` を読む。X Article は `tweet.article.content.blocks[]`（Draft.js のブロック）をつないで Markdown にする。`preview_text` は冒頭だけ。
-3. fxtwitter で本文が取れなければ tool.lu の写しを探す。無ければ取れた分を報告して終わる。
+1. `skills/read-x-article/scripts/fetch_x.py <URL>` を実行する。スクリプトは `https://api.fxtwitter.com/<ハンドル>/status/<ID>` を直接呼び、タイトル・著者・日付・元の URL・本文全体・画像 URL を全部、Markdown で出す。x.com の URL は 402 が返るので開かない。
+2. 通常ポストと長文ポストの本文は `tweet.text`。X Article は `tweet.article.content.blocks[]`（Draft.js のブロック）を全部順に出し、コードブロック・リンク・メンション・埋め込みポスト・画像も解決する。`preview_text` は冒頭だけ。
+3. ポストが無い・消されていれば、そう伝えて終わる。スクリプトが fxtwitter に届かないとき（ネットワーク・サンドボックス）は、同じ API の URL を WebFetch で開く。fxtwitter で本文が取れなければ tool.lu の写しを探す。無ければ取れた分を報告して終わる。
 4. タイトル・著者・日付と短い要約を、話しかけた言語で報告する。保存を頼まれていなければここで終わる。
 5. 保存は、頼まれたとき、かつ `save_dir` があるときだけ。1 件 1 ファイル `<YYYYMMDD>_Article_<ハンドル>_<Short_Title>.md` に、元の URL・全文・画像 URL を全部書く。`save_dir` に `INDEX.md` があれば、そのファイルの今の書き方で 1 行足す。索引を新しく作ることも、既存のファイルを上書きすることもない。
 
@@ -91,7 +91,8 @@ read-x-article が書くのは保存を頼まれたときだけで、書く先�
 - 要約はモデルが書く。research-x が確かめるのはアカウントと日時で、中身ではない。
 - スキルは設定値をシングルクォートで囲んでコマンドに入れる。`'` を含む設定（`tone` か `topic_filter` くらい）は `'\''` とエスケープする必要がある。スキルは Claude にそうさせるが、値をそのまま写すとコマンドが壊れる。
 - read-x-article はポストの URL を第三者のサービスである fxtwitter（`api.fxtwitter.com`）に送り、だめなら tool.lu で探す。どちらも止まっていたり、そのポストを持っていなかったりする。tool.lu には X Article の写しが無いことが多い。
-- read-x-article は WebFetch で読む。WebFetch はページをモデルに渡すので、とても長い X Article は短くなって返ることがある。保存した写しに頼る前に、本文の終わりまで入っているか確かめる。
+- サンドボックス内の Bash では、スクリプトから `api.fxtwitter.com` への接続が止められたり、長い X Article で応答が途中で切れたりすることがある。そのときスクリプトは 3 で終わり、read-x-article は WebFetch に切り替える。サンドボックスのネットワーク設定で `api.fxtwitter.com` を許しても足りないことがある。
+- スクリプトが fxtwitter に届かないとき、read-x-article は WebFetch に切り替える。WebFetch はページをモデルに渡すので、そのときとても長い X Article は短くなって返ることがある。保存した写しに頼る前に、本文の終わりまで入っているか確かめる。
 - 本物のサービスではまだ確かめていない。確かめたのは記録した応答と合成した応答だけ。未確認なのは、本物のチャンネルへの投稿、metadata の往復（`chat.postMessage` で書いた `run_started_at`・`since`・`last` を、`include_all_metadata` 付きの `conversations.history` で読み戻せるか）、英語のプロンプトを今の xAI のモデルに投げたときの結果。
 
 ### 初回の確かめ方
@@ -103,7 +104,7 @@ read-x-article が書くのは保存を頼まれたときだけで、書く先�
 ## 前提
 
 - research-x: Python 3.9 以上（標準ライブラリだけ）、xAI の API キー。投稿するなら Slack の bot token
-- read-x-article: Claude Code の WebFetch と WebSearch。キーは要らない
+- read-x-article: Python 3.9 以上（標準ライブラリだけ）と、Bash から `api.fxtwitter.com` に届くネットワーク。代わりの経路に Claude Code の WebFetch と WebSearch。キーは要らない
 
 ## テスト
 
@@ -111,4 +112,4 @@ read-x-article が書くのは保存を頼まれたときだけで、書く先�
 bash plugins/research/tests/run-all.sh
 ```
 
-オフラインで回る。xAI と Slack は `tests/fixtures/` の記録した応答で置き換える。対象は research-x。read-x-article は指示だけのスキルで、テストするスクリプトが無い。
+オフラインで回る。xAI と Slack は `tests/fixtures/` の記録した応答で置き換える。対象は research-x と read-x-article の `fetch_x.py`。fxtwitter のフィクスチャは実際の応答の形のまま、著者と本文を架空のものに置き換えてある。

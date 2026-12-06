@@ -2,6 +2,16 @@
 
 Changes to the research plugin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the `version` in plugin.json.
 
+## [0.3.0] - 2026-12-06
+
+### Added
+- `read-x-article` fetches with a script, `skills/read-x-article/scripts/fetch_x.py` (standard library only, Python 3.9). It calls the fxtwitter API directly and prints Markdown: title, author, date, source URL, the full body and every image URL. For an X Article it prints every block in order and resolves code blocks, dividers, links, mentions, embedded posts and images, so a long article is no longer shortened by WebFetch
+- The script exits 1 only when fxtwitter answers that the post does not exist or was deleted, 2 for a URL that is not an X status URL and 3 when the fetch itself fails (network, a cut-short read, a response that is not JSON or not shaped like a post, any other fxtwitter error). The skill falls back to WebFetch only on 3
+- The skill passes the script only the username and status ID taken from the URL, in single quotes, so text pasted by the user never reaches the shell as is
+
+### Changed
+- The WebFetch fallback in the skill now lists the `LINK`, `DIVIDER` and `TWEMOJI` entities of an X Article, and links a range once when `data.urls` covers the same `LINK`
+
 ## [0.2.0] - 2026-11-27
 
 ### Added

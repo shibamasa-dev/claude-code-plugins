@@ -1,0 +1,129 @@
+{
+ "code": 200,
+ "message": "OK",
+ "tweet": {
+  "url": "https://x.com/example_dev/status/1930000000000000001",
+  "id": "1930000000000000001",
+  "text": "Quill 2.0 is out: incremental sync, a new grep command and Windows support. ノートの同期が速くなりました。",
+  "raw_text": {
+   "text": "Quill 2.0 is out: incremental sync, a new grep command and Windows support. ノートの同期が速くなりました。 https://t.co/exAmple002",
+   "display_text_range": [
+    0,
+    91
+   ],
+   "facets": [
+    {
+     "type": "media",
+     "indices": [
+      92,
+      115
+     ],
+     "id": "1930000000000000011",
+     "display": "pic.x.com/exAmple002",
+     "original": "https://t.co/exAmple002",
+     "replacement": "https://x.com/example_dev/status/1930000000000000001/photo/1"
+    },
+    {
+     "type": "media",
+     "indices": [
+      92,
+      115
+     ],
+     "id": "1930000000000000012",
+     "display": "pic.x.com/exAmple002",
+     "original": "https://t.co/exAmple002",
+     "replacement": "https://x.com/example_dev/status/1930000000000000001/photo/2"
+    }
+   ]
+  },
+  "author": {
+   "screen_name": "example_dev",
+   "url": "https://x.com/example_dev",
+   "id": "1000000001",
+   "followers": 1200,
+   "following": 80,
+   "likes": 300,
+   "media_count": 40,
+   "name": "Example Dev",
+   "description": "Fictional account used in tests.",
+   "raw_description": {
+    "text": "Fictional account used in tests.",
+    "facets": []
+   },
+   "location": "",
+   "banner_url": "https://pbs.twimg.com/profile_banners/1000000001/1700000000",
+   "avatar_url": "https://pbs.twimg.com/profile_images/1700000000000000000/exampleA_200x200.jpg",
+   "joined": "Mon Jan 01 00:00:00 +0000 2018",
+   "protected": false,
+   "website": {
+    "url": "https://example.dev/",
+    "display_url": "example.dev"
+   },
+   "verification": {
+    "verified": false,
+    "verified_at": null,
+    "type": null
+   },
+   "avatar_color": null
+  },
+  "replies": 4,
+  "retweets": 7,
+  "likes": 52,
+  "bookmarks": 19,
+  "quotes": 1,
+  "created_at": "Mon Jun 01 12:00:00 +0000 2026",
+  "created_timestamp": 1780315200,
+  "possibly_sensitive": false,
+  "views": 3400,
+  "is_note_tweet": false,
+  "community_note": null,
+  "lang": "en",
+  "replying_to": null,
+  "replying_to_status": null,
+  "media": {
+   "all": [
+    {
+     "type": "photo",
+     "id": "1930000000000000011",
+     "url": "https://pbs.twimg.com/media/ExAmplePhoto1.jpg?name=orig",
+     "width": 1600,
+     "height": 900
+    },
+    {
+     "type": "photo",
+     "id": "1930000000000000012",
+     "url": "https://pbs.twimg.com/media/ExAmplePhoto2.jpg?name=orig",
+     "width": 900,
+     "height": 1600
+    }
+   ],
+   "photos": [
+    {
+     "type": "photo",
+     "id": "1930000000000000011",
+     "url": "https://pbs.twimg.com/media/ExAmplePhoto1.jpg?name=orig",
+     "width": 1600,
+     "height": 900
+    },
+    {
+     "type": "photo",
+     "id": "1930000000000000012",
+     "url": "https://pbs.twimg.com/media/ExAmplePhoto2.jpg?name=orig",
+     "width": 900,
+     "height": 1600
+    }
+   ],
+   "mosaic": {
+    "type": "mosaic_photo",
+    "formats": {
+     "jpeg": "https://mosaic.fxtwitter.com/jpeg/1930000000000000001/ExAmplePhoto1/ExAmplePhoto2",
+     "webp": "https://mosaic.fxtwitter.com/webp/1930000000000000001/ExAmplePhoto1/ExAmplePhoto2"
+    }
+   }
+  },
+  "twitter_card": "summary_large_image",
+  "color": null,
+  "provider": "twitter",
+  "reposted_by": null
+ }
+}
