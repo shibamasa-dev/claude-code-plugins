@@ -56,7 +56,7 @@ Run it inside the repo's working tree. For each key, the first one found from th
 
 ```bash
 git fetch origin <base>
-git diff --numstat origin/<base>...HEAD | bash ${CLAUDE_PLUGIN_ROOT}/skills/pr-review-triage/scripts/classify.sh
+git diff --numstat refs/remotes/origin/<base>...HEAD | bash ${CLAUDE_PLUGIN_ROOT}/skills/pr-review-triage/scripts/classify.sh
 ```
 
 The input is the local diff (no `gh`; cloud sessions also have a local clone). Line 1 is `light` / `heavy`; the following lines are reasons. The decision is deterministic: the same diff gives the same result.
@@ -90,7 +90,7 @@ After creating the PR:
 
 ## 3. light — Claude reviews and only CI is awaited
 
-1. Start the built-in `code-review` skill with the PR number (e.g. `code-review <PR number>`; pass `review-notes:` as focus if present). Not `coderabbit:code-review` (that one uses CodeRabbit's quota). Don't add `--comment` (we don't write in threads). Where `code-review` is unavailable, give `git diff origin/<base>...HEAD` to a general-purpose subagent to review
+1. Start the built-in `code-review` skill with the PR number (e.g. `code-review <PR number>`; pass `review-notes:` as focus if present). Not `coderabbit:code-review` (that one uses CodeRabbit's quota). Don't add `--comment` (we don't write in threads). Where `code-review` is unavailable, give `git diff refs/remotes/origin/<base>...HEAD` to a general-purpose subagent to review
 2. Write the result in the **PR body** under a `## Review (Claude)` section as a response table (finding / severity / verdict / action / basis). **Even with zero findings, keep the section and write "No findings"** (so later readers don't misread it as "not reviewed"). Older PR bodies may have `## レビュー（Claude）` instead, which counts too. Update the body with the connector's `update_pull_request`
 3. Fix the findings you accept and push (a Pre-existing finding is not fixed here: give it a row under `## Out-of-scope notes`). Then reread the fix diff and record the checked commit, as in 6. Don't ask the tools (see below when tools are also listed in `review-light:`)
 4. **Wait only for CI**: in the cloud, `subscribe_pr_activity`; locally, run "Wait only for CI" from [references/monitor-snippet.md](references/monitor-snippet.md) in a Monitor. Finishing without waiting gets stopped by dev-flow-gate's Stop check. If it exits with `NO_CHECKS` because no check was ever attached, do not count CI as green; report "this repo (this commit) has no checks". If it exits with `FETCH_GAVE_UP` after repeated fetch failures, report CI as "unverified" and do not move on to the merge decision until a re-fetch gives a result

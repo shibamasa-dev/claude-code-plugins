@@ -85,10 +85,11 @@ def _default_branch(cwd):
     name = _remote_default(cwd)
     if name:
         return name
-    r = _git(["symbolic-ref", "--quiet", "--short", "refs/remotes/origin/HEAD"], cwd, timeout=5)
+    # Without --short: a tag or branch named origin/<name> makes the short form ambiguous (remotes/origin/<name>)
+    r = _git(["symbolic-ref", "--quiet", "refs/remotes/origin/HEAD"], cwd, timeout=5)
     name = r.stdout.strip() if r.returncode == 0 else ""
-    if name.startswith("origin/"):
-        return name[len("origin/"):]
+    if name.startswith("refs/remotes/origin/"):
+        return name[len("refs/remotes/origin/"):]
     for cand in ("main", "master"):
         if _git(["rev-parse", "--verify", "--quiet", f"refs/remotes/origin/{cand}"], cwd, timeout=5).returncode == 0:
             return cand
@@ -99,7 +100,7 @@ def _repo_state(cwd, branch):
     """Return (behind, dirty_files). None if it can't be determined."""
     # fetch is best-effort (offline just passes through = stays out of the way)
     _git(["fetch", "--quiet", "origin", "--", branch], cwd)
-    r = _git(["rev-list", "--count", f"HEAD..origin/{branch}"], cwd)
+    r = _git(["rev-list", "--count", f"HEAD..refs/remotes/origin/{branch}"], cwd)
     if r.returncode != 0:
         return None
     try:
@@ -251,7 +252,7 @@ def rule_post_merge_pull_mcp(tool_input: dict):
         if not branch or branch == "HEAD":
             return None
         _git(["fetch", "--quiet", "origin", "--", branch], cwd)
-        if _git(["merge-base", "--is-ancestor", sha, f"origin/{branch}"], cwd).returncode != 0:
+        if _git(["merge-base", "--is-ancestor", sha, f"refs/remotes/origin/{branch}"], cwd).returncode != 0:
             return None  # the merge target is not the local branch
     except (subprocess.TimeoutExpired, OSError):
         return None
