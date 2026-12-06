@@ -1,6 +1,7 @@
 #!/bin/bash
 # Checks that scripts/to_pdf.sh keeps a hostile HTML file in its box, and prints one verdict row per check:
 # - a script in the page does not run (the page text stays as written)
+# - a meta refresh does not move to another local file
 # - nothing in the page reaches the network: images, a stylesheet and a frame point at a local HTTP server
 #   (by IP and by "localhost") that logs every request, and the log must stay empty
 # - Chrome gets a throwaway --user-data-dir inside to_pdf.sh's work directory, and nothing is left behind
@@ -82,6 +83,13 @@ case "$text" in *"ORIGINAL TEXT"*) r=kept ;; *) r=missing ;; esac
 printf '  page text as written (script did not run) -> %s (expect kept)\n' "$r"
 case "$text" in *"CHANGED BY SCRIPT"*) r=ran ;; *) r=none ;; esac
 printf '  text written by the script -> %s (expect none)\n' "$r"
+
+# A meta refresh to another local file must not replace the page
+echo '<!doctype html><p>OTHER LOCAL FILE</p>' > "$work/other.html"
+printf '<!doctype html><html><head><meta http-equiv="refresh" content="0;url=file://%s/other.html"></head><body><p>ORIGINAL PAGE</p></body></html>\n' "$work" > "$work/refresh.html"
+TMPDIR="$work/tmp" bash "$TO_PDF" "$work/refresh.html" "$work/refresh.pdf" >/dev/null 2>&1
+case "$(pdftotext "$work/refresh.pdf" - 2>/dev/null)" in *"ORIGINAL PAGE"*) r=stayed ;; *"OTHER LOCAL FILE"*) r=moved ;; *) r=failed ;; esac
+printf '  meta refresh to another local file -> %s (expect stayed)\n' "$r"
 
 sleep 0.5   # let a late request land in the log before counting
 n=0; [ -f "$work/hits.log" ] && { n=$(wc -l < "$work/hits.log" | tr -d ' '); sed 's/^/     request: /' "$work/hits.log"; }
