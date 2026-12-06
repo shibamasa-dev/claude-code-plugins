@@ -9,7 +9,8 @@ Exit codes:
   0  printed the post
   1  fxtwitter answered that the post does not exist or was deleted
   2  the argument is not an X status URL
-  3  the fetch itself failed (network, timeout, a cut-short or non-JSON response); the caller may try another source
+  3  the fetch itself failed (network, timeout, a cut-short or non-JSON response, any other fxtwitter error);
+     the caller may try another source
 
 Standard library only; runs on Python 3.9. FETCH_X_API_BASE overrides https://api.fxtwitter.com.
 """
@@ -54,11 +55,14 @@ def decode(body):
         # fxtwitter serves some missing posts as its HTML page with status 200, but a block page or an
         # interstitial looks the same, so this is not proof that the post is gone
         raise Failure(EXIT_FETCH, "fxtwitter did not return JSON")
-    tweet = data.get("tweet") if isinstance(data, dict) else None
-    if not tweet:
-        raise Failure(EXIT_NOT_FOUND, "post not found or deleted (fxtwitter: %s)"
-                      % (data.get("message") if isinstance(data, dict) else "empty response"))
-    return tweet
+    if not isinstance(data, dict):
+        raise Failure(EXIT_FETCH, "fxtwitter returned unexpected JSON")
+    if data.get("tweet"):
+        return data["tweet"]
+    if data.get("code") == 404:  # fxtwitter's answer for a missing or deleted post
+        raise Failure(EXIT_NOT_FOUND, "post not found or deleted (fxtwitter: %s)" % data.get("message"))
+    # any other answer without a post (an upstream error, an empty object) says nothing about the post
+    raise Failure(EXIT_FETCH, "fxtwitter returned no post (code %s: %s)" % (data.get("code"), data.get("message")))
 
 
 def fetch(user, status_id):

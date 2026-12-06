@@ -182,6 +182,16 @@ class Failures(unittest.TestCase):
     def test_not_found_json_exits_1(self):
         self.assertOneLine(*from_file("fxtwitter_not_found.json"), want=1)
 
+    def test_json_error_without_not_found_exits_3(self):
+        # only fxtwitter's explicit 404 means the post is gone; an upstream error must leave the fallback open
+        for body in ('{"code":500,"message":"API_FAIL","tweet":null}', "{}"):
+            with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
+                f.write(body)
+            try:
+                self.assertOneLine(*run("--response-file", f.name, URL), want=3)
+            finally:
+                os.unlink(f.name)
+
     def test_html_page_instead_of_json_exits_3(self):
         # fxtwitter serves some missing posts as status 200 and its HTML page; so does a block page
         with tempfile.NamedTemporaryFile("w", suffix=".html", delete=False) as f:

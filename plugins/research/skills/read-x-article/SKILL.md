@@ -40,7 +40,7 @@ Pass the URL as the user gave it (`https://x.com/{username}/status/{tweet_id}` o
 | 0 | Markdown on stdout: title, `Source`, `Author`, `Posted`, `Kind`, the full body, then `## Images` with every image URL | Step 4 |
 | 1 | fxtwitter answered that the post does not exist or was deleted | Tell the user and stop. Don't fall back |
 | 2 | Not an X status URL | Ask the user for the post's URL |
-| 3 | The fetch failed (network, timeout, a sandbox that blocks or cuts the connection to `api.fxtwitter.com`, a response that is not JSON) | Step 2 |
+| 3 | The fetch failed (network, timeout, a sandbox that blocks or cuts the connection to `api.fxtwitter.com`, a response that is not JSON, an fxtwitter error other than not found) | Step 2 |
 
 For an X Article the script prints every block of the body in order, with code blocks, links, mentions, embedded posts and images resolved. If the body it printed is empty, go to step 3.
 
