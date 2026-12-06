@@ -31,9 +31,10 @@ srv=""
 trap '[ -n "$srv" ] && { kill "$srv"; wait "$srv"; } 2>/dev/null; rm -rf "$work"' EXIT
 mkdir "$work/tmp"
 
-# A local HTTP server on a free port that logs every request path
-python3 -I - "$work" <<'PY' &
-import http.server, os, sys
+# A local HTTP server on a free port that logs every request path. socketserver.TCPServer rather than
+# http.server.HTTPServer, whose server_bind looks up the host name (slow on some CI runners)
+python3 -I - "$work" <<'PY' 2>"$work/server.err" &
+import http.server, os, socketserver, sys
 work = sys.argv[1]
 class H(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
@@ -43,16 +44,16 @@ class H(http.server.BaseHTTPRequestHandler):
         self.end_headers()
     def log_message(self, *a):
         pass
-s = http.server.HTTPServer(("127.0.0.1", 0), H)
+s = socketserver.TCPServer(("127.0.0.1", 0), H)
 with open(os.path.join(work, "port.tmp"), "w") as f:
     f.write(str(s.server_address[1]))
 os.rename(os.path.join(work, "port.tmp"), os.path.join(work, "port"))
 s.serve_forever()
 PY
 srv=$!
-for _ in $(seq 1 40); do [ -f "$work/port" ] && break; sleep 0.25; done
+for _ in $(seq 1 120); do [ -f "$work/port" ] && break; kill -0 "$srv" 2>/dev/null || break; sleep 0.25; done
 port=$(cat "$work/port" 2>/dev/null)
-[ -n "$port" ] || { echo "  local HTTP server -> none (expect started)"; exit 1; }
+[ -n "$port" ] || { echo "  local HTTP server -> none (expect started)"; sed 's/^/     | /' "$work/server.err"; exit 1; }
 
 cat > "$work/hostile.html" <<EOF
 <!doctype html>
