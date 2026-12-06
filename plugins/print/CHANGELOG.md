@@ -11,7 +11,7 @@ Changes to the print plugin. The format follows [Keep a Changelog](https://keepa
 - `--saved-options-file` reads a saved `lpoptions -p <printer>` output instead of asking CUPS (for tests)
 
 ### Security
-- `to_pdf.sh` no longer runs scripts or reaches the network: a Content-Security-Policy put first in the page allows only local files, data: URLs and inline styles, a `<meta http-equiv="refresh">` is disarmed so the page can't move to another file, and Chrome sends every request to a closed local port and resolves no host name
+- `to_pdf.sh` no longer runs scripts or reaches the network: a Content-Security-Policy put first in the page allows only local files, data: URLs and inline styles, a `<meta http-equiv="refresh">` is removed (found with an HTML parser) so the page can't move to another file, and Chrome sends every request to a closed local port and resolves no host name
 - Chrome runs on a throwaway `--user-data-dir` inside the work directory, removed on exit (Chrome is stopped first, also on Ctrl-C), so the user's own Chrome profile is never opened. The wait ends once Chrome reports the PDF written
 - The Python step runs as `python3 -I -`, so it imports nothing from the current directory or the user's site-packages
 

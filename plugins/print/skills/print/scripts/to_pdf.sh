@@ -3,7 +3,7 @@
 # Page numbers ("3 / 16") go at the bottom center through a CSS @page margin box.
 # Chrome's own header and footer (file name, date) are removed with --no-pdf-header-footer.
 # The file can come from anywhere, so the page runs no script and reaches no network: a Content-Security-Policy
-# put first in the page allows only local files and data: URLs and no script at all, a meta refresh is disarmed so
+# put first in the page allows only local files and data: URLs and no script at all, a meta refresh is removed so
 # the page can't move to another file, and Chrome sends every
 # network request to a closed local port and resolves no host name. Chrome runs on a throwaway profile under
 # the work directory, removed on exit, so the user's own Chrome profile is never opened.
@@ -54,6 +54,7 @@ SRC_HTML="$WORK/page.html"
 # -I: don't import modules from the current directory or the user's site-packages.
 python3 -I - "$IN" "$SRC_HTML" "$SIZE" "$NUMBERS" <<'PY'
 import html, os, pathlib, re, shutil, subprocess, sys
+from html.parser import HTMLParser
 
 src, dst, size, numbers = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4] == "1"
 ext = os.path.splitext(src)[1].lower()
@@ -103,8 +104,24 @@ else:
     out = ("<!doctype html><html><head><meta charset='utf-8'>%s%s%s</head>"
            "<body><pre>%s</pre></body></html>") % (CSP, BODY_CSS, inject, html.escape(text))
 
-# A policy can't stop a <meta http-equiv="refresh"> from moving to another page (a local file, say), so disarm it
-out = re.sub(r"""(<meta\b[^>]*?\bhttp-equiv\s*=\s*["']?)refresh""", r"\1x-refresh-removed", out, flags=re.I)
+# A policy can't stop a <meta http-equiv="refresh"> from moving to another page (a local file, say), so remove it.
+# Found with an HTML parser rather than a regex, so entity-encoded values and ">" inside a quoted attribute count.
+class RefreshFinder(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.tags = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "meta" and any(k == "http-equiv" and "refresh" in (v or "").strip().lower() for k, v in attrs):
+            self.tags.append(self.get_starttag_text())
+
+    handle_startendtag = handle_starttag
+
+finder = RefreshFinder()
+finder.feed(out)
+finder.close()
+for tag in set(finder.tags):
+    out = out.replace(tag, "")
 
 with open(dst, "w", encoding="utf-8") as f:
     f.write(out)

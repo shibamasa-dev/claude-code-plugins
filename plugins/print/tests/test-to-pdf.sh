@@ -84,12 +84,22 @@ printf '  page text as written (script did not run) -> %s (expect kept)\n' "$r"
 case "$text" in *"CHANGED BY SCRIPT"*) r=ran ;; *) r=none ;; esac
 printf '  text written by the script -> %s (expect none)\n' "$r"
 
-# A meta refresh to another local file must not replace the page
+# A meta refresh to another local file must not replace the page: plain, with an entity-encoded http-equiv value,
+# and with ">" inside a quoted attribute before http-equiv
 echo '<!doctype html><p>OTHER LOCAL FILE</p>' > "$work/other.html"
-printf '<!doctype html><html><head><meta http-equiv="refresh" content="0;url=file://%s/other.html"></head><body><p>ORIGINAL PAGE</p></body></html>\n' "$work" > "$work/refresh.html"
-TMPDIR="$work/tmp" bash "$TO_PDF" "$work/refresh.html" "$work/refresh.pdf" >/dev/null 2>&1
-case "$(pdftotext "$work/refresh.pdf" - 2>/dev/null)" in *"ORIGINAL PAGE"*) r=stayed ;; *"OTHER LOCAL FILE"*) r=moved ;; *) r=failed ;; esac
-printf '  meta refresh to another local file -> %s (expect stayed)\n' "$r"
+url="0;url=file://$work/other.html"
+i=0
+for meta in "<meta http-equiv=\"refresh\" content=\"$url\">" \
+            "<meta http-equiv=\"&#114;efresh\" content=\"$url\">" \
+            "<meta content=\"$url\" data-x=\"a>b\" http-equiv=refresh>"; do
+  i=$((i + 1))
+  printf '<!doctype html><html><head>%s</head><body><p>ORIGINAL PAGE</p></body></html>\n' "$meta" > "$work/refresh$i.html"
+  TMPDIR="$work/tmp" bash "$TO_PDF" "$work/refresh$i.html" "$work/refresh$i.pdf" >/dev/null 2>&1
+  case "$(pdftotext "$work/refresh$i.pdf" - 2>/dev/null)" in
+    *"ORIGINAL PAGE"*) r=stayed ;; *"OTHER LOCAL FILE"*) r=moved ;; *) r=failed ;;
+  esac
+  printf '  meta refresh to another local file, variant %d -> %s (expect stayed)\n' "$i" "$r"
+done
 
 sleep 0.5   # let a late request land in the log before counting
 n=0; [ -f "$work/hits.log" ] && { n=$(wc -l < "$work/hits.log" | tr -d ' '); sed 's/^/     request: /' "$work/hits.log"; }
