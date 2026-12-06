@@ -21,7 +21,7 @@ For research-x, set `accounts` (and `slack_channel` to post) in the plugin's set
 | Skill | Use it for |
 |---|---|
 | `research-x` | "Run research-x", "check X for release announcements". Claude always runs a dry run first and shows what would be posted. It posts to Slack only when you ask. The script is `skills/research-x/scripts/research_x.py` (Python, standard library only) |
-| `read-x-article` | Paste an x.com or twitter.com status URL and say "read this" or "summarize this". Say "save it" to write a Markdown copy into `save_dir`. Fetches with a small Python script (`scripts/fetch_x.py`) |
+| `read-x-article` | Paste an x.com or twitter.com status URL and say "read this" or "summarize this". Say "save it" to write a Markdown copy into `save_dir`. Fetches with a small Python script (`skills/read-x-article/scripts/fetch_x.py`) |
 
 ## How research-x works
 
@@ -38,7 +38,7 @@ It keeps no file or database. The channel history is the state, so runs from dif
 
 ## How read-x-article works
 
-1. It runs `scripts/fetch_x.py <URL>`, which calls `https://api.fxtwitter.com/<handle>/status/<id>` directly and prints Markdown: title, author, date, source URL, the full body and every image URL. It never opens the x.com URL, which returns 402.
+1. It runs `skills/read-x-article/scripts/fetch_x.py <URL>`, which calls `https://api.fxtwitter.com/<handle>/status/<id>` directly and prints Markdown: title, author, date, source URL, the full body and every image URL. It never opens the x.com URL, which returns 402.
 2. For a regular or long post the body is `tweet.text`. For an X Article the script prints every block of `tweet.article.content.blocks[]` (Draft.js blocks) in order, with code blocks, links, mentions, embedded posts and images resolved; `preview_text` is only the opening.
 3. If the post does not exist or was deleted, it says so and stops. If the script cannot reach fxtwitter (network, a sandbox), it opens the same API URL with WebFetch instead. If fxtwitter gives no body, it looks for a copy on tool.lu. If there is none, it reports what it got and stops.
 4. It reports the title, author, date and a short summary in your language. That is the end unless you asked it to save.

@@ -30,10 +30,10 @@ Out of scope: collecting a timeline, tallying replies, watching accounts. Use ot
 ## Step 1: Fetch with the script
 
 ```bash
-python3 "${CLAUDE_PLUGIN_ROOT}/skills/read-x-article/scripts/fetch_x.py" "<URL>"
+python3 "${CLAUDE_PLUGIN_ROOT}/skills/read-x-article/scripts/fetch_x.py" 'https://x.com/{username}/status/{tweet_id}'
 ```
 
-Pass the URL as the user gave it (`https://x.com/{username}/status/{tweet_id}` or `twitter.com`; a query string such as `?s=20` is fine). The script calls the fxtwitter API directly, so a long X Article comes back whole, which WebFetch does not guarantee. No API key is needed.
+Build the argument from the URL the user gave: take `{username}` (letters, digits and `_` only) and `{tweet_id}` (digits only) from `https://x.com/{username}/status/{tweet_id}` or `twitter.com`, drop the query string such as `?s=20`, and put the result in single quotes. Never paste the user's text into the command as is: a `$(...)` or a backtick in it would run in the shell. If the URL doesn't have that form, ask the user for the post's URL. The script calls the fxtwitter API directly, so a long X Article comes back whole, which WebFetch does not guarantee. No API key is needed.
 
 | Exit code | Meaning | Next |
 |---|---|---|

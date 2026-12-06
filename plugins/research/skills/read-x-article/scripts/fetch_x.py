@@ -72,9 +72,13 @@ def fetch(user, status_id):
         with urllib.request.urlopen(req, timeout=30) as res:
             return decode(res.read().decode("utf-8", "replace"))
     except urllib.error.HTTPError as e:
-        if e.code == 404:
-            return decode(e.read().decode("utf-8", "replace"))
-        raise Failure(EXIT_FETCH, "fxtwitter returned HTTP %d" % e.code)
+        if e.code != 404:
+            raise Failure(EXIT_FETCH, "fxtwitter returned HTTP %d" % e.code)
+        try:
+            body = e.read().decode("utf-8", "replace")
+        except (http.client.HTTPException, OSError) as err:
+            raise Failure(EXIT_FETCH, "could not read fxtwitter's 404 answer: %s" % err)
+        return decode(body)
     except (urllib.error.URLError, http.client.HTTPException, OSError) as e:
         raise Failure(EXIT_FETCH, "could not reach fxtwitter: %s" % getattr(e, "reason", e))
 
@@ -161,7 +165,10 @@ def article_body(article):
     prev = None
     for kind, text in parts:
         if kind == "code":
-            text = "```\n%s\n```" % "\n".join(text)
+            code = "\n".join(text)
+            runs = re.findall(r"`+", code)
+            fence = "`" * max([3] + [len(r) + 1 for r in runs])  # longer than any backtick run inside
+            text = "%s\n%s\n%s" % (fence, code, fence)
         if lines:
             same_list = kind == prev and kind in ("unordered-list-item", "ordered-list-item", "blockquote")
             lines.append("\n" if same_list else "\n\n")
@@ -218,7 +225,11 @@ def main(argv=None):
                 tweet = decode(f.read())
         else:
             tweet = fetch(user, status_id)
-        sys.stdout.write(render(tweet, args.url))
+        try:
+            out = render(tweet, args.url)
+        except (AttributeError, KeyError, TypeError, ValueError) as e:
+            raise Failure(EXIT_FETCH, "fxtwitter returned an unexpected response shape: %r" % e)
+        sys.stdout.write(out)
     except Failure as e:
         print("fetch_x: %s" % e, file=sys.stderr)
         return e.code

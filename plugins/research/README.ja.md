@@ -21,7 +21,7 @@ research-x を使うなら、プラグインの設定で `accounts`（投稿す�
 | スキル | 使いどころ |
 |---|---|
 | `research-x` | 「research-x 回して」「X のリリース告知を拾って」。Claude はまず必ず dry-run を走らせ、流す予定の中身を見せる。Slack に投稿するのは頼まれたときだけ。実体は `skills/research-x/scripts/research_x.py`（Python・標準ライブラリだけ） |
-| `read-x-article` | x.com か twitter.com の status URL を貼って「読んで」「要約して」。「保存して」と言えば `save_dir` に Markdown で書く。取得は小さな Python スクリプト（`scripts/fetch_x.py`）で行う |
+| `read-x-article` | x.com か twitter.com の status URL を貼って「読んで」「要約して」。「保存して」と言えば `save_dir` に Markdown で書く。取得は小さな Python スクリプト（`skills/read-x-article/scripts/fetch_x.py`）で行う |
 
 ## research-x の動き
 
@@ -38,7 +38,7 @@ research-x を使うなら、プラグインの設定で `accounts`（投稿す�
 
 ## read-x-article の動き
 
-1. `scripts/fetch_x.py <URL>` を実行する。スクリプトは `https://api.fxtwitter.com/<ハンドル>/status/<ID>` を直接呼び、タイトル・著者・日付・元の URL・本文全体・画像 URL を全部、Markdown で出す。x.com の URL は 402 が返るので開かない。
+1. `skills/read-x-article/scripts/fetch_x.py <URL>` を実行する。スクリプトは `https://api.fxtwitter.com/<ハンドル>/status/<ID>` を直接呼び、タイトル・著者・日付・元の URL・本文全体・画像 URL を全部、Markdown で出す。x.com の URL は 402 が返るので開かない。
 2. 通常ポストと長文ポストの本文は `tweet.text`。X Article は `tweet.article.content.blocks[]`（Draft.js のブロック）を全部順に出し、コードブロック・リンク・メンション・埋め込みポスト・画像も解決する。`preview_text` は冒頭だけ。
 3. ポストが無い・消されていれば、そう伝えて終わる。スクリプトが fxtwitter に届かないとき（ネットワーク・サンドボックス）は、同じ API の URL を WebFetch で開く。fxtwitter で本文が取れなければ tool.lu の写しを探す。無ければ取れた分を報告して終わる。
 4. タイトル・著者・日付と短い要約を、話しかけた言語で報告する。保存を頼まれていなければここで終わる。

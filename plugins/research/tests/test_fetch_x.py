@@ -161,6 +161,22 @@ class ArticleWithMedia(unittest.TestCase):
                                   "3.", "https://pbs.twimg.com/media/ExAmpleMedia2.jpg"])
 
 
+class CodeBlock(unittest.TestCase):
+    def test_fence_is_longer_than_backticks_inside(self):
+        # no real article sampled had code-block blocks; this uses Draft.js's plain block shape
+        body = ('{"code":200,"tweet":{"author":{},"article":{"title":"t","content":{"entityMap":[],"blocks":['
+                '{"type":"code-block","text":"before"},{"type":"code-block","text":"```"},'
+                '{"type":"code-block","text":"after"}]}}}}')
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
+            f.write(body)
+        try:
+            rc, out, err = run("--response-file", f.name, URL)
+        finally:
+            os.unlink(f.name)
+        self.assertEqual(rc, 0, err)
+        self.assertIn("\n````\nbefore\n```\nafter\n````\n", out)
+
+
 class RegularPost(unittest.TestCase):
     def test_prints_text_and_photos(self):
         rc, out, err = from_file("fxtwitter_post.json", "https://twitter.com/example_dev/status/1930000000000000001")
@@ -182,9 +198,10 @@ class Failures(unittest.TestCase):
     def test_not_found_json_exits_1(self):
         self.assertOneLine(*from_file("fxtwitter_not_found.json"), want=1)
 
-    def test_json_error_without_not_found_exits_3(self):
+    def test_json_error_or_malformed_post_exits_3(self):
         # only fxtwitter's explicit 404 means the post is gone; an upstream error must leave the fallback open
-        for body in ('{"code":500,"message":"API_FAIL","tweet":null}', "{}"):
+        for body in ('{"code":500,"message":"API_FAIL","tweet":null}', "{}", "[]", '{"code":200,"tweet":[1]}',
+                     '{"code":200,"tweet":{"article":{"content":{"blocks":[1]}}}}'):
             with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
                 f.write(body)
             try:
@@ -225,6 +242,10 @@ class Failures(unittest.TestCase):
 
     def test_http_404_exits_1(self):
         self.assertOneLine(*self.serve(404, (FIX / "fxtwitter_not_found.json").read_bytes()), want=1)
+
+    def test_cut_short_404_answer_exits_3(self):
+        body = (FIX / "fxtwitter_not_found.json").read_bytes()
+        self.assertOneLine(*self.serve(404, body[:10], length=len(body)), want=3)
 
     def test_cut_short_response_exits_3(self):
         body = (FIX / "fxtwitter_article_code.json").read_bytes()
