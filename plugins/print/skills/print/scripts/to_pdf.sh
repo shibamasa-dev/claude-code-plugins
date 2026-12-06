@@ -68,8 +68,6 @@ if numbers:
                       "font:9pt sans-serif;color:#444;}")
 inject = "<style>@page{%s}</style>" % "".join(page_rules) if page_rules else ""
 base = '<base href="%s/">' % pathlib.Path(os.path.dirname(os.path.abspath(src))).as_uri()
-# No script, no frame, no object, no network: only local files, data: URLs and inline styles.
-# A later policy in the document can only add restrictions, never lift these.
 # A policy can't stop <meta http-equiv="refresh"> from moving to another page (a local file, say), which has no
 # policy and could run scripts. Removing such tags can't be made safe (Python's parser and Chrome's can disagree, and
 # cutting a tag out can join its neighbours into a new one), so refuse the page instead. The check runs on the
@@ -85,6 +83,8 @@ def refuse_refresh(markup):
         sys.exit(5)
 
 
+# No script, no frame, no object, no network: only local files, data: URLs and inline styles.
+# A later policy in the document can only add restrictions, never lift these.
 CSP = ('<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'none\'; '
        "style-src file: data: 'unsafe-inline'; img-src file: data:; font-src file: data:; media-src file: data:\">")
 
