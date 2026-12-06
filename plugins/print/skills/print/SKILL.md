@@ -14,6 +14,7 @@ review_after: 2027-05-26
 3. **Don't hard-code keys or values.** Pick them from `lpoptions -p <printer> -l` (`scripts/print.py` does it). A value that isn't in the list is left out and reported under "Could not set".
 4. **Don't write a printer name or model into the skill.** The default printer comes from `lpstat -d`.
 5. **Don't cancel other people's jobs.** `cancel` only the job IDs you sent.
+6. **Saved printer defaults** (set with `lpoptions -p <printer> -o ...`): the plugin's defaults that differ from CUPS's own (black and white, duplex long edge, A4, plain paper) are always sent, and the preview marks any saved default they replace with `overrides saved KEY=VALUE`. Copies and pages per side are sent only when the user asks (`--copies`, `--number-up`), so a saved default for them applies and the preview counts it, marked `(saved default)`. Mention both marks when you tell the user.
 
 ## Steps
 
@@ -25,11 +26,13 @@ Use the file the user points at. For HTML or other files made in the conversatio
 |---|---|
 | PDF | As is. If it has no page numbers, they are added before printing (below) |
 | HTML | `scripts/to_pdf.sh` turns it into PDF with headless Chrome and puts "3 / 16" at the bottom center |
-| Markdown | Through HTML with pandoc if present; otherwise Chrome renders it with marked (from a CDN), then PDF. Offline, it stays preformatted text |
+| Markdown | Through HTML with pandoc if present; otherwise it stays preformatted text |
 | Text (.txt and so on) | Turned into a PDF of wrapped preformatted text |
 | Image | Sent as one page (no page number) |
 
 Without Chrome, HTML, Markdown and text can't be converted: stop and report it.
+
+The file may come from anywhere, so the conversion runs no script in the page and loads nothing from the network, and Chrome runs on a throwaway profile. Remote images and stylesheets are missing and diagrams drawn by JavaScript stay empty: keep them as local files next to the HTML, or render them first.
 
 When you write the HTML yourself, keep it from breaking: add `@page{size:A4}` and `@media print` (hide the table of contents, one column, `break-inside:avoid` on table rows and list items, wrap `pre`). An `@page` margin of 0 leaves no room for page numbers.
 
@@ -47,13 +50,13 @@ python3 "${CLAUDE_PLUGIN_ROOT}/skills/print/scripts/print.py" <file...> --dry-ru
 | `--color` | Color (default: black and white) |
 | `--simplex` / `--short-edge` | One-sided / duplex short-edge binding (default: duplex long edge) |
 | `--size A4` | Paper size (default: A4) |
-| `--copies N` | Copies (default: 1) |
-| `--2up` | 2 pages per side (`number-up=2`, `number-up-layout=lrtb`) |
+| `--copies N` | Copies (default: the printer's saved default, else 1; `-n` is sent only when given) |
+| `--number-up N` | Pages per side: 1, 2, 4, 6, 9 or 16 (`number-up=N`, plus `number-up-layout=lrtb` when N > 1). Default: the printer's saved default, else 1; sent only when given |
 | `--no-number` | Don't add page numbers |
 | `--dry-run` | Show only, don't send |
 | `--keep-pdf` | Keep the converted and numbered PDFs and print their directory (default: removed when the script ends) |
 
-What the user asked for wins over the defaults (black and white, duplex long edge, A4, plain paper, 1 page per side). Sheets are "ceil(ceil(pages ÷ pages per side) ÷ (2 if duplex)) × copies", added up per file. On a printer where duplex could not be set, sheets are counted one-sided.
+What the user asked for wins over the defaults (black and white, duplex long edge, A4, plain paper). Sheets are "ceil(ceil(pages ÷ pages per side) ÷ (2 if duplex)) × copies", added up per file, with the copies and pages per side CUPS will use (saved defaults included). On a printer where the asked duplex setting could not be set, sheets are counted from what CUPS uses instead: the saved default, else the printer's default (`*` in `lpoptions -l`), else one-sided; "Could not set" names it.
 
 Sample output (dry run against the saved options of a real EPSON inkjet; `EVAL_PRINTER` stands in for the queue name):
 

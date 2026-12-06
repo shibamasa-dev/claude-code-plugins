@@ -2,6 +2,22 @@
 
 Changes to the print plugin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the `version` in plugin.json.
 
+## [0.2.0] - 2026-12-06
+
+### Changed
+- Saved printer defaults (`lpoptions -p <printer> -o ...`) are read with `lpoptions -p <printer>` and shown in the preview. Copies and pages per side are sent only when asked (`--copies` now has no default), so a saved default for them applies and the sheet count uses it, marked `(saved default)`. The plugin's defaults that differ from CUPS's own (black and white, duplex long edge, A4, plain paper) are still always sent, and the preview marks a saved default they replace with `overrides saved KEY=VALUE`
+- When the asked duplex setting can't be set, sheets are counted from what CUPS uses instead (the saved default, else the printer's `*` default, else one-sided), and "Could not set" names it; before, they were always counted one-sided
+- `--2up` is replaced by `--number-up N` (1, 2, 4, 6, 9 or 16), so 1 page per side can be asked for over a saved default
+- `--saved-options-file` reads a saved `lpoptions -p <printer>` output instead of asking CUPS (for tests)
+
+### Security
+- `to_pdf.sh` no longer runs scripts or reaches the network: a Content-Security-Policy put first in the page allows only local files, data: URLs and inline styles, and Chrome sends every request to a closed local port and resolves no host name
+- Chrome runs on a throwaway `--user-data-dir` inside the work directory, removed on exit (Chrome is stopped first, also on Ctrl-C), so the user's own Chrome profile is never opened. The wait ends once Chrome reports the PDF written
+- The Python step runs as `python3 -I -`, so it imports nothing from the current directory or the user's site-packages
+
+### Removed
+- The Markdown fallback that rendered with marked from a CDN; without pandoc, Markdown prints as preformatted text
+
 ## [0.1.0] - 2026-11-26
 
 ### Added

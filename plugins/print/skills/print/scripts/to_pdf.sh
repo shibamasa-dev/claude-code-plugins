@@ -2,6 +2,10 @@
 # Turns HTML / Markdown / text into a PDF with headless Chrome.
 # Page numbers ("3 / 16") go at the bottom center through a CSS @page margin box.
 # Chrome's own header and footer (file name, date) are removed with --no-pdf-header-footer.
+# The file can come from anywhere, so the page runs no script and reaches no network: a Content-Security-Policy
+# put first in the page allows only local files and data: URLs and no script at all, and Chrome sends every
+# network request to a closed local port and resolves no host name. Chrome runs on a throwaway profile under
+# the work directory, removed on exit, so the user's own Chrome profile is never opened.
 #
 # Usage: to_pdf.sh <input .html|.htm|.md|.markdown|.txt> <output.pdf> [--size A4] [--no-page-numbers]
 # Exit codes: 0 success / 2 bad arguments / 3 no Chrome / 4 conversion failed
@@ -34,12 +38,20 @@ find_chrome() {
 CHROME_BIN="$(find_chrome)" || { echo "Chrome / Chromium not found, so HTML, Markdown and text cannot be turned into PDF. Stopping (set the CHROME environment variable to its path)" >&2; exit 3; }
 
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/print-to-pdf.XXXXXX")"
-trap 'rm -rf "$WORK"' EXIT
+CPID=""
+# Stop Chrome first (also on Ctrl-C), so nothing is still writing into the profile when it is removed
+cleanup() {
+  if [ -n "$CPID" ]; then kill "$CPID" 2>/dev/null || true; wait "$CPID" 2>/dev/null || true; fi
+  rm -rf "$WORK"
+}
+trap cleanup EXIT
+trap 'exit 130' INT TERM
 SRC_HTML="$WORK/page.html"
 
-# Turn the input into HTML and inject the @page rule for page numbers (and the paper size when --size is given).
-# HTML gets its own directory as <base>, so images and CSS on relative paths resolve.
-python3 - "$IN" "$SRC_HTML" "$SIZE" "$NUMBERS" <<'PY'
+# Turn the input into HTML and inject the policy, the @page rule for page numbers (and the paper size when --size
+# is given). HTML gets its own directory as <base>, so images and CSS on relative paths resolve.
+# -I: don't import modules from the current directory or the user's site-packages.
+python3 -I - "$IN" "$SRC_HTML" "$SIZE" "$NUMBERS" <<'PY'
 import html, os, pathlib, re, shutil, subprocess, sys
 
 src, dst, size, numbers = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4] == "1"
@@ -55,6 +67,10 @@ if numbers:
                       "font:9pt sans-serif;color:#444;}")
 inject = "<style>@page{%s}</style>" % "".join(page_rules) if page_rules else ""
 base = '<base href="%s/">' % pathlib.Path(os.path.dirname(os.path.abspath(src))).as_uri()
+# No script, no frame, no object, no network: only local files, data: URLs and inline styles.
+# A later policy in the document can only add restrictions, never lift these.
+CSP = ('<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'none\'; '
+       "style-src file: data: 'unsafe-inline'; img-src file: data:; font-src file: data:; media-src file: data:\">")
 
 BODY_CSS = ("<style>body{font-family:sans-serif;line-height:1.6;}"
             "pre{white-space:pre-wrap;word-break:break-word;}"
@@ -62,14 +78,12 @@ BODY_CSS = ("<style>body{font-family:sans-serif;line-height:1.6;}"
             "tr,li,pre,img{break-inside:avoid;}</style>")
 
 if ext in (".html", ".htm"):
-    head = base + inject
-    # Put it first in <head>, so the document's own @page rules (margins, size) come later and win
-    m = re.search(r"<head[^>]*>", text, re.I)
-    if m:
-        text = text[:m.end()] + head + text[m.end():]
-    else:
-        text = head + text
-    out = text
+    # Put it before anything else in the document (right after a doctype, which must stay first), so the policy
+    # covers every script and request, and the document's own @page rules (margins, size) come later and win.
+    # The parser moves these tags into <head> and ignores the document's own <head> tag after them.
+    head = "<meta charset='utf-8'>" + CSP + base + inject
+    m = re.match(r"\ufeff?\s*(<!doctype[^>]*>)?", text, re.I)
+    out = text[:m.end()] + head + text[m.end():]
 elif ext in (".md", ".markdown"):
     title = html.escape(os.path.basename(src))
     pandoc = shutil.which("pandoc")
@@ -80,19 +94,13 @@ elif ext in (".md", ".markdown"):
         if r.returncode == 0:
             body = r.stdout
     if body is None:
-        # Without pandoc, let marked (from a CDN) render it inside Chrome. If that can't load, it stays preformatted text
-        body = ('<pre id="md-src">%s</pre>'
-                '<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js" '
-                'integrity="sha384-/TQbtLCAerC3jgaim+N78RZSDYV7ryeoBCVqTuzRrFec2akfBkHS7ACQ3PQhvMVi" '
-                'crossorigin="anonymous"></script>'
-                '<script>if(window.marked){var s=document.getElementById("md-src");'
-                'var d=document.createElement("div");d.innerHTML=marked.parse(s.textContent);'
-                's.replaceWith(d);}</script>') % html.escape(text)
-    out = ("<!doctype html><html><head><meta charset='utf-8'><title>%s</title>%s%s%s</head>"
-           "<body>%s</body></html>") % (title, base, BODY_CSS, inject, body)
+        # Without pandoc it stays preformatted text (no script runs, so nothing can render it in the page)
+        body = "<pre>%s</pre>" % html.escape(text)
+    out = ("<!doctype html><html><head><meta charset='utf-8'>%s<title>%s</title>%s%s%s</head>"
+           "<body>%s</body></html>") % (CSP, title, base, BODY_CSS, inject, body)
 else:
-    out = ("<!doctype html><html><head><meta charset='utf-8'>%s%s</head>"
-           "<body><pre>%s</pre></body></html>") % (BODY_CSS, inject, html.escape(text))
+    out = ("<!doctype html><html><head><meta charset='utf-8'>%s%s%s</head>"
+           "<body><pre>%s</pre></body></html>") % (CSP, BODY_CSS, inject, html.escape(text))
 
 with open(dst, "w", encoding="utf-8") as f:
     f.write(out)
@@ -100,13 +108,24 @@ PY
 
 mkdir -p "$(dirname "$OUT")"
 rm -f "$OUT"
-# No --user-data-dir: with it, Chrome on macOS sometimes did not exit after writing the PDF (seen 2026-10-08).
-# Stop it after 90 seconds anyway (macOS has no timeout command)
+# Network off: every request goes to a closed port on this machine (<-loopback> sends localhost there too, which
+# Chrome otherwise never proxies) and no host name resolves. A throwaway profile, removed by cleanup.
+# Chrome sometimes does not exit after writing the PDF when given --user-data-dir (seen on macOS 2026-10-08), so
+# stop waiting once it reports the file written, and stop it after 90 seconds anyway (macOS has no timeout command)
+LOG="$WORK/chrome.log"
 "$CHROME_BIN" --headless=new --disable-gpu --no-pdf-header-footer --virtual-time-budget=15000 \
-  --print-to-pdf="$OUT" "file://$SRC_HTML" >/dev/null 2>&1 &
+  --user-data-dir="$WORK/profile" --no-first-run --no-default-browser-check --disable-extensions \
+  --disable-background-networking --disable-component-update --disable-sync --disable-breakpad \
+  --proxy-server=127.0.0.1:9 --proxy-bypass-list='<-loopback>' --host-resolver-rules='MAP * ~NOTFOUND' \
+  --print-to-pdf="$OUT" "file://$SRC_HTML" >"$LOG" 2>&1 &
 CPID=$!
-for _ in $(seq 1 180); do kill -0 "$CPID" 2>/dev/null || break; sleep 0.5; done
+for _ in $(seq 1 360); do
+  kill -0 "$CPID" 2>/dev/null || break
+  grep -q "bytes written to file" "$LOG" 2>/dev/null && { sleep 0.5; break; }
+  sleep 0.25
+done
 kill "$CPID" 2>/dev/null || true
 wait "$CPID" 2>/dev/null || true
+CPID=""
 [ -s "$OUT" ] || { echo "Could not convert to PDF: $IN" >&2; exit 4; }
 echo "$OUT"

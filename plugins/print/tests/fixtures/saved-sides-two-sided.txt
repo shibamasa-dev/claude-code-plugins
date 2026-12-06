@@ -1,0 +1,3 @@
+# Made up: saved-defaults-plain.txt after `lpoptions -p <queue> -o sides=two-sided-long-edge`, for a queue whose
+# lpoptions -l lists no duplex key (lpoptions-kgray-noduplex.txt). The saved sides goes with each job.
+copies=1 finishings=3 job-cancel-after=10800 job-hold-until=no-hold job-priority=50 job-sheets=none,none number-up=1 printer-is-shared=false sides=two-sided-long-edge

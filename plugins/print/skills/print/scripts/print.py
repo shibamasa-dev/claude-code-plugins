@@ -1,16 +1,21 @@
 #!/usr/bin/env python3
 """Print local files through CUPS (lp).
 
-Defaults: black and white, duplex (long edge), A4, plain paper, 1 page per side, 1 copy.
+Defaults: black and white, duplex (long edge), A4, plain paper. These are always sent, and the preview names any
+saved printer default they override. Copies and pages per side are sent only when asked; otherwise the printer's
+saved default applies (1 when nothing is saved) and the preview shows it.
 The -o keys and values lp accepts differ per printer, so they are picked from the output of
 `lpoptions -p <printer> -l`. A setting that cannot be picked is left out and reported as "Could not set".
+The saved defaults come from `lpoptions -p <printer>` (without -l).
 
 Usage:
   print.py <file...> [--printer P] [--color] [--simplex] [--short-edge] [--size A4]
-           [--copies N] [--2up] [--no-number] [--dry-run] [--lpoptions-file F]
+           [--copies N] [--number-up N] [--no-number] [--dry-run]
+           [--lpoptions-file F] [--saved-options-file F]
 
 --dry-run only prints the lp command line, page counts, sheet counts and whether pages are numbered; it sends nothing.
---lpoptions-file reads a saved `lpoptions -l` output instead of asking the printer (for tests and checking other models).
+--lpoptions-file reads a saved `lpoptions -p <printer> -l` output, and --saved-options-file a saved
+`lpoptions -p <printer>` output, instead of asking CUPS (for tests and checking other models).
 Written to run on python3.9 (the stock macOS python3).
 """
 import argparse
@@ -78,6 +83,54 @@ def parse_lpoptions(text):
             values.append(tok)
         opts[key] = {"label": label.strip(), "values": values, "default": default}
     return opts
+
+
+def parse_saved(text):
+    """Turn the `key=value key='quoted value' ...` output of `lpoptions -p <printer>` (the destination's saved
+    defaults, with the server's job defaults such as copies=1 number-up=1) into {key: value}.
+    Lines starting with # are skipped (notes in the test fixtures)."""
+    saved = {}
+    for line in text.splitlines():
+        if line.lstrip().startswith("#"):
+            continue
+        try:
+            toks = shlex.split(line)
+        except ValueError:
+            toks = line.split()
+        for tok in toks:
+            k, _, v = tok.partition("=")
+            saved[k] = v
+    return saved
+
+
+def saved_in(saved, keys):
+    """The first (key, value) of keys that has a saved default, or None."""
+    for k in keys:
+        if saved.get(k):
+            return (k, saved[k])
+    return None
+
+
+def saved_count(saved, key):
+    """A saved count (copies, number-up) as a positive int, or 1 when there is none."""
+    try:
+        n = int(saved.get(key, ""))
+    except ValueError:
+        return 1
+    return n if n >= 1 else 1
+
+
+def count_setting(asked, saved, key):
+    """(value, note) for copies or number-up: what was asked, else the saved default (1 when nothing is saved)."""
+    if asked is not None:
+        return asked, ""
+    n = saved_count(saved, key)
+    return n, " (saved default)" if n != 1 else ""
+
+
+def is_duplex(value):
+    v = value.lower()
+    return v.startswith("two-sided") or v in ("duplexnotumble", "duplextumble")
 
 
 def find_value(opts, key, pred):
@@ -268,6 +321,24 @@ def sheets_for(pages, per_side, duplex):
 
 # ---------- Main ----------
 
+FAMILIES = {  # the keys that carry the same setting, PPD first, then IPP
+    "color": ("ColorModel", "print-color-mode"),
+    "duplex": ("Duplex", "sides"),
+    "size": ("PageSize", "media"),
+    "paper": ("MediaType", "media-type"),
+}
+
+
+def read_cups(file_arg, cmd, what):
+    if file_arg:
+        with open(file_arg, encoding="utf-8") as f:
+            return f.read()
+    r = run(cmd)
+    if r.returncode != 0:
+        die("Cannot read the %s: %s" % (what, r.stderr.strip()))
+    return r.stdout
+
+
 def main():
     ap = argparse.ArgumentParser(description="Print through CUPS (lp). Defaults: black and white, duplex long edge, "
                                              "A4, plain paper")
@@ -278,15 +349,17 @@ def main():
     g.add_argument("--simplex", action="store_true", help="print one-sided")
     g.add_argument("--short-edge", action="store_true", help="duplex, short-edge binding")
     ap.add_argument("--size", default="A4")
-    ap.add_argument("--copies", type=int, default=1)
-    ap.add_argument("--2up", dest="two_up", action="store_true", help="2 pages per side")
+    ap.add_argument("--copies", type=int, help="copies (default: the printer's saved default, else 1)")
+    ap.add_argument("--number-up", type=int, choices=[1, 2, 4, 6, 9, 16],
+                    help="pages per side (default: the printer's saved default, else 1)")
     ap.add_argument("--no-number", action="store_true", help="do not add page numbers")
     ap.add_argument("--dry-run", action="store_true", help="show the settings and sheet count without sending")
-    ap.add_argument("--lpoptions-file", help="a saved output of lpoptions -l")
+    ap.add_argument("--lpoptions-file", help="a saved output of lpoptions -p <printer> -l")
+    ap.add_argument("--saved-options-file", help="a saved output of lpoptions -p <printer> (the saved defaults)")
     ap.add_argument("--keep-pdf", action="store_true",
                     help="keep the converted and numbered PDFs (prints their directory; remove it when done)")
     args = ap.parse_args()
-    if args.copies < 1:
+    if args.copies is not None and args.copies < 1:
         die("--copies must be 1 or more")
 
     for tool in ("pdfinfo",):
@@ -294,31 +367,53 @@ def main():
             die("%s not found (install poppler: brew install poppler / apt install poppler-utils)" % tool)
 
     printer = args.printer or default_printer()
-    if args.lpoptions_file:
-        with open(args.lpoptions_file, encoding="utf-8") as f:
-            opt_text = f.read()
-    else:
-        r = run(["lpoptions", "-p", printer, "-l"])
-        if r.returncode != 0:
-            die("Cannot read the options of printer %s: %s" % (printer, r.stderr.strip()))
-        opt_text = r.stdout
-    opts = parse_lpoptions(opt_text)
+    opts = parse_lpoptions(read_cups(args.lpoptions_file, ["lpoptions", "-p", printer, "-l"],
+                                     "options of printer %s" % printer))
+    saved = parse_saved(read_cups(args.saved_options_file, ["lpoptions", "-p", printer],
+                                  "saved defaults of printer %s" % printer))
 
     duplex_mode = "simplex" if args.simplex else ("short" if args.short_edge else "long")
+    color = pick_color(opts, args.color)
     wanted = [
-        ("color" if args.color else "black and white", pick_color(opts, args.color)),
+        ("color" if args.color else "black and white", color,
+         ((color[0],) if color else ()) + FAMILIES["color"]),
         ({"long": "duplex long edge", "short": "duplex short edge", "simplex": "one-sided"}[duplex_mode],
-         pick_duplex(opts, duplex_mode)),
-        (args.size, pick_size(opts, args.size)),
-        ("plain paper", pick_plain_paper(opts)),
+         pick_duplex(opts, duplex_mode), FAMILIES["duplex"]),
+        (args.size, pick_size(opts, args.size), FAMILIES["size"]),
+        ("plain paper", pick_plain_paper(opts), FAMILIES["paper"]),
     ]
-    chosen = [(name, kv) for name, kv in wanted if kv]
-    missing = [name for name, kv in wanted if not kv]
-    duplex_on = duplex_mode != "simplex" and wanted[1][1] is not None
+    # The plugin's defaults are always sent. When one replaces a different saved default, say so in the preview
+    chosen, missing = [], []
+    for name, kv, keys in wanted:
+        if kv:
+            s = saved_in(saved, keys)
+            note = " overrides saved %s=%s" % s if s and s != kv else ""
+            chosen.append((name, kv, note))
+        else:
+            missing.append(name)
+
+    # Duplex for the sheet count: what is sent; when nothing could be sent, what CUPS will use instead
+    # (the saved default, else the printer's default marked * in lpoptions -l, else one-sided)
+    if wanted[1][1]:
+        duplex_on = duplex_mode != "simplex"
+    else:
+        eff = saved_in(saved, FAMILIES["duplex"])
+        src = "saved default"
+        if not eff:
+            eff = next(((k, opts[k]["default"]) for k in FAMILIES["duplex"] if opts.get(k, {}).get("default")), None)
+            src = "printer default"
+        duplex_on = bool(eff) and is_duplex(eff[1])
+        i = missing.index(wanted[1][0])
+        missing[i] += (" (the %s %s=%s applies)" % ((src,) + eff) if eff
+                       else " (counted one-sided)")
+
+    # Copies and pages per side: sent only when asked, otherwise the saved default applies
+    copies = count_setting(args.copies, saved, "copies")
+    per_side = count_setting(args.number_up, saved, "number-up")
 
     workdir = tempfile.mkdtemp(prefix="print-skill.")
     try:
-        send(args, printer, chosen, missing, duplex_on, workdir)
+        send(args, printer, chosen, missing, duplex_on, copies, per_side, workdir)
     finally:
         if args.keep_pdf:
             print("Converted files kept in: %s (remove it when done)" % workdir)
@@ -326,7 +421,7 @@ def main():
             shutil.rmtree(workdir, ignore_errors=True)
 
 
-def send(args, printer, chosen, missing, duplex_on, workdir):
+def send(args, printer, chosen, missing, duplex_on, copies, per_side, workdir):
     # One directory per input, so inputs with the same name (a/report.md, b/report.md) don't overwrite each other
     items = []
     for i, p in enumerate(args.files, 1):
@@ -334,20 +429,22 @@ def send(args, printer, chosen, missing, duplex_on, workdir):
         os.mkdir(d)
         items.append(prepare(p, args, d))
 
-    per_side = 2 if args.two_up else 1
+    (n_copies, copies_src), (n_up, up_src) = copies, per_side
     lp = ["lp", "-d", printer]
-    if args.copies > 1:
+    if args.copies is not None:
         lp += ["-n", str(args.copies)]
-    for _, (k, v) in chosen:
+    for _, (k, v), _ in chosen:
         lp += ["-o", "%s=%s" % (k, v)]
-    if args.two_up:
-        lp += ["-o", "number-up=2", "-o", "number-up-layout=lrtb"]
+    if args.number_up is not None:
+        lp += ["-o", "number-up=%d" % args.number_up]
+        if args.number_up > 1:
+            lp += ["-o", "number-up-layout=lrtb"]
     lp += ["-o", "fit-to-page", "--"] + [it["file"] for it in items]
 
     total_pages = total_sheets = 0
     print("Printer: %s" % printer)
     for i, it in enumerate(items, 1):
-        sh = sheets_for(it["pages"], per_side, duplex_on) * args.copies
+        sh = sheets_for(it["pages"], n_up, duplex_on) * n_copies
         total_pages += it["pages"]
         total_sheets += sh
         conv = "" if it["file"] == it["src"] else " → %s" % it["file"]
@@ -355,9 +452,10 @@ def send(args, printer, chosen, missing, duplex_on, workdir):
         print("    Pages: %d / Page numbers: %s / Sheets: %d" % (it["pages"], it["numbers"], sh))
     nums = {it["numbers"].split(" (")[0] for it in items}
     print("Page numbers: %s" % ("yes" if nums == {"yes"} else "no" if nums == {"no"} else "some"))
-    print("Layout: %d page(s) per side" % per_side)
-    print("Settings: " + ", ".join("%s (%s=%s)" % (n, k, v) for n, (k, v) in chosen)
-          + ", %d page(s) per side, %d cop%s" % (per_side, args.copies, "y" if args.copies == 1 else "ies"))
+    print("Layout: %d page(s) per side%s" % (n_up, up_src))
+    print("Settings: " + ", ".join("%s (%s=%s%s)" % (n, k, v, note) for n, (k, v), note in chosen)
+          + ", %d page(s) per side%s, %d cop%s%s" % (n_up, up_src, n_copies, "y" if n_copies == 1 else "ies",
+                                                    copies_src))
     print("Could not set: %s" % (", ".join(missing) if missing else "none"))
     print("Total: %s → %s (%s)" % (plural(total_pages, "page"), plural(total_sheets, "sheet"),
                                    "duplex" if duplex_on else "one-sided"))
