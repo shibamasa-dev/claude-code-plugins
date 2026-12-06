@@ -40,6 +40,7 @@ Converted and numbered PDFs go to a new directory under the system temp director
 - Only the IPP key family and the `KGray` value are checked against made-up `lpoptions` outputs; the only real printer checked is an EPSON inkjet with its macOS driver.
 - Whether a PDF already has page numbers is a guess from the text at the top and bottom of the first, second and last page. Unusual formats (for example "— 3 —") count as unnumbered and may get a second number; pass `--no-number` then.
 - Markdown without pandoc prints as preformatted text.
+- An HTML or Markdown file that contains `http-equiv="refresh"` (even as text, or entity-encoded) is not converted, because a refresh could load another file outside the conversion's limits. Remove it and try again.
 - Nothing in the page can load from the network, so remote images and stylesheets are missing and diagrams drawn by JavaScript (Mermaid and the like) stay empty. Save them as local files or render them first.
 
 ## Requirements
@@ -56,4 +57,4 @@ Converted and numbered PDFs go to a new directory under the system temp director
 bash plugins/print/tests/run-all.sh
 ```
 
-Offline and paperless: every case runs `print.py --dry-run` against saved `lpoptions -l` outputs and saved-defaults files (`lpoptions -p <printer>`), and `lp`, `lpstat`, `lpoptions` and `cancel` are replaced on `PATH` by shims that record any call; the last two rows check there were none and that no `print-skill.*` work directory was left behind. The cases that need qpdf or Chrome are skipped (and not counted) when those are missing. `test-to-pdf.sh` converts an HTML file with a script, remote images, a remote stylesheet and a frame pointing at a local HTTP server, and checks that the script did not run, a meta refresh did not move to another local file, the server got no request, and Chrome's throwaway profile is gone.
+Offline and paperless: every case runs `print.py --dry-run` against saved `lpoptions -l` outputs and saved-defaults files (`lpoptions -p <printer>`), and `lp`, `lpstat`, `lpoptions` and `cancel` are replaced on `PATH` by shims that record any call; the last two rows check there were none and that no `print-skill.*` work directory was left behind. The cases that need qpdf or Chrome are skipped (and not counted) when those are missing. `test-to-pdf.sh` converts an HTML file with a script, remote images, a remote stylesheet and a frame pointing at a local HTTP server, and checks that the script did not run, a page with a meta refresh (written four ways) is refused, the server got no request, and Chrome's throwaway profile is gone.

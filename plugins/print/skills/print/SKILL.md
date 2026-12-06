@@ -32,7 +32,7 @@ Use the file the user points at. For HTML or other files made in the conversatio
 
 Without Chrome, HTML, Markdown and text can't be converted: stop and report it.
 
-The file may come from anywhere, so the conversion runs no script in the page and loads nothing from the network, and Chrome runs on a throwaway profile. Remote images and stylesheets are missing and diagrams drawn by JavaScript stay empty: keep them as local files next to the HTML, or render them first.
+The file may come from anywhere, so the conversion runs no script in the page and loads nothing from the network, and Chrome runs on a throwaway profile. Remote images and stylesheets are missing and diagrams drawn by JavaScript stay empty: keep them as local files next to the HTML, or render them first. A file that contains `http-equiv="refresh"` is refused ("Not converted: ..."): tell the user, and print it only after they remove it.
 
 When you write the HTML yourself, keep it from breaking: add `@page{size:A4}` and `@media print` (hide the table of contents, one column, `break-inside:avoid` on table rows and list items, wrap `pre`). An `@page` margin of 0 leaves no room for page numbers.
 

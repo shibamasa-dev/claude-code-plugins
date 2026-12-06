@@ -1,7 +1,7 @@
 #!/bin/bash
 # Checks that scripts/to_pdf.sh keeps a hostile HTML file in its box, and prints one verdict row per check:
 # - a script in the page does not run (the page text stays as written)
-# - a meta refresh does not move to another local file
+# - a page with a meta refresh (which could move to another local file) is refused, however it is written
 # - nothing in the page reaches the network: images, a stylesheet and a frame point at a local HTTP server
 #   (by IP and by "localhost") that logs every request, and the log must stay empty
 # - Chrome gets a throwaway --user-data-dir inside to_pdf.sh's work directory, and nothing is left behind
@@ -84,21 +84,24 @@ printf '  page text as written (script did not run) -> %s (expect kept)\n' "$r"
 case "$text" in *"CHANGED BY SCRIPT"*) r=ran ;; *) r=none ;; esac
 printf '  text written by the script -> %s (expect none)\n' "$r"
 
-# A meta refresh to another local file must not replace the page: plain, with an entity-encoded http-equiv value,
-# and with ">" inside a quoted attribute before http-equiv
+# A page with a meta refresh to another local file is refused (exit 5, no PDF): plain, with an entity-encoded
+# http-equiv value, with ">" inside a quoted attribute before http-equiv, and split around another refresh tag so
+# that cutting the inner tag out would join a new one
 echo '<!doctype html><p>OTHER LOCAL FILE</p>' > "$work/other.html"
 url="0;url=file://$work/other.html"
 i=0
 for meta in "<meta http-equiv=\"refresh\" content=\"$url\">" \
             "<meta http-equiv=\"&#114;efresh\" content=\"$url\">" \
-            "<meta content=\"$url\" data-x=\"a>b\" http-equiv=refresh>"; do
+            "<meta content=\"$url\" data-x=\"a>b\" http-equiv=refresh>" \
+            "<me<meta http-equiv=refresh content=x>ta http-equiv=\"refresh\" content=\"$url\">"; do
   i=$((i + 1))
   printf '<!doctype html><html><head>%s</head><body><p>ORIGINAL PAGE</p></body></html>\n' "$meta" > "$work/refresh$i.html"
   TMPDIR="$work/tmp" bash "$TO_PDF" "$work/refresh$i.html" "$work/refresh$i.pdf" >/dev/null 2>&1
+  rc=$?
   case "$(pdftotext "$work/refresh$i.pdf" - 2>/dev/null)" in
-    *"ORIGINAL PAGE"*) r=stayed ;; *"OTHER LOCAL FILE"*) r=moved ;; *) r=failed ;;
+    *"OTHER LOCAL FILE"*) r=moved ;; *"ORIGINAL PAGE"*) r=converted ;; *) [ "$rc" = 5 ] && r=refused || r="exit-$rc" ;;
   esac
-  printf '  meta refresh to another local file, variant %d -> %s (expect stayed)\n' "$i" "$r"
+  printf '  meta refresh to another local file, variant %d -> %s (expect refused)\n' "$i" "$r"
 done
 
 sleep 0.5   # let a late request land in the log before counting

@@ -3,13 +3,13 @@
 # Page numbers ("3 / 16") go at the bottom center through a CSS @page margin box.
 # Chrome's own header and footer (file name, date) are removed with --no-pdf-header-footer.
 # The file can come from anywhere, so the page runs no script and reaches no network: a Content-Security-Policy
-# put first in the page allows only local files and data: URLs and no script at all, a meta refresh is removed so
-# the page can't move to another file, and Chrome sends every
+# put first in the page allows only local files and data: URLs and no script at all, a page that may hold a meta
+# refresh (which could move to another file, outside the policy) is refused, and Chrome sends every
 # network request to a closed local port and resolves no host name. Chrome runs on a throwaway profile under
 # the work directory, removed on exit, so the user's own Chrome profile is never opened.
 #
 # Usage: to_pdf.sh <input .html|.htm|.md|.markdown|.txt> <output.pdf> [--size A4] [--no-page-numbers]
-# Exit codes: 0 success / 2 bad arguments / 3 no Chrome / 4 conversion failed
+# Exit codes: 0 success / 2 bad arguments / 3 no Chrome / 4 conversion failed / 5 refused (meta refresh)
 set -euo pipefail
 
 usage() { echo "Usage: $0 <input> <output.pdf> [--size A4] [--no-page-numbers]" >&2; exit 2; }
@@ -54,7 +54,6 @@ SRC_HTML="$WORK/page.html"
 # -I: don't import modules from the current directory or the user's site-packages.
 python3 -I - "$IN" "$SRC_HTML" "$SIZE" "$NUMBERS" <<'PY'
 import html, os, pathlib, re, shutil, subprocess, sys
-from html.parser import HTMLParser
 
 src, dst, size, numbers = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4] == "1"
 ext = os.path.splitext(src)[1].lower()
@@ -71,6 +70,21 @@ inject = "<style>@page{%s}</style>" % "".join(page_rules) if page_rules else ""
 base = '<base href="%s/">' % pathlib.Path(os.path.dirname(os.path.abspath(src))).as_uri()
 # No script, no frame, no object, no network: only local files, data: URLs and inline styles.
 # A later policy in the document can only add restrictions, never lift these.
+# A policy can't stop <meta http-equiv="refresh"> from moving to another page (a local file, say), which has no
+# policy and could run scripts. Removing such tags can't be made safe (Python's parser and Chrome's can disagree, and
+# cutting a tag out can join its neighbours into a new one), so refuse the page instead. The check runs on the
+# entity-decoded text and needs no <meta> around it, so it matches whatever Chrome could read as a refresh; it also
+# matches the phrase written as text, which is rare in a page to print.
+REFRESH = re.compile(r"""http-equiv\s*=\s*["']?\s*refresh""", re.I)
+
+
+def refuse_refresh(markup):
+    if REFRESH.search(html.unescape(markup)):
+        sys.stderr.write("Not converted: %s may hold a <meta http-equiv=\"refresh\">, which could load another file. "
+                         "Remove it (or the text http-equiv=\"refresh\") from the file and try again\n" % src)
+        sys.exit(5)
+
+
 CSP = ('<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'none\'; '
        "style-src file: data: 'unsafe-inline'; img-src file: data:; font-src file: data:; media-src file: data:\">")
 
@@ -80,6 +94,7 @@ BODY_CSS = ("<style>body{font-family:sans-serif;line-height:1.6;}"
             "tr,li,pre,img{break-inside:avoid;}</style>")
 
 if ext in (".html", ".htm"):
+    refuse_refresh(text)
     # Put it before anything else in the document (right after a doctype, which must stay first), so the policy
     # covers every script and request, and the document's own @page rules (margins, size) come later and win.
     # The parser moves these tags into <head> and ignores the document's own <head> tag after them.
@@ -95,6 +110,7 @@ elif ext in (".md", ".markdown"):
                            capture_output=True, text=True)
         if r.returncode == 0:
             body = r.stdout
+            refuse_refresh(body)  # pandoc passes raw HTML through
     if body is None:
         # Without pandoc it stays preformatted text (no script runs, so nothing can render it in the page)
         body = "<pre>%s</pre>" % html.escape(text)
@@ -103,25 +119,6 @@ elif ext in (".md", ".markdown"):
 else:
     out = ("<!doctype html><html><head><meta charset='utf-8'>%s%s%s</head>"
            "<body><pre>%s</pre></body></html>") % (CSP, BODY_CSS, inject, html.escape(text))
-
-# A policy can't stop a <meta http-equiv="refresh"> from moving to another page (a local file, say), so remove it.
-# Found with an HTML parser rather than a regex, so entity-encoded values and ">" inside a quoted attribute count.
-class RefreshFinder(HTMLParser):
-    def __init__(self):
-        super().__init__(convert_charrefs=True)
-        self.tags = []
-
-    def handle_starttag(self, tag, attrs):
-        if tag == "meta" and any(k == "http-equiv" and "refresh" in (v or "").strip().lower() for k, v in attrs):
-            self.tags.append(self.get_starttag_text())
-
-    handle_startendtag = handle_starttag
-
-finder = RefreshFinder()
-finder.feed(out)
-finder.close()
-for tag in set(finder.tags):
-    out = out.replace(tag, "")
 
 with open(dst, "w", encoding="utf-8") as f:
     f.write(out)
