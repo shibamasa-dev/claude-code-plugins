@@ -2,6 +2,11 @@
 
 Changes to the workflow plugin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are plugin.json's `version`.
 
+## [0.19.2] - 2026-12-06
+
+### Fixed
+- dev-flow and pr-review-triage give the git commands Claude runs with fully qualified refs (`git show refs/remotes/origin/<default branch>:…`, `git diff refs/remotes/origin/<base>...HEAD`), so a tag named `origin/<branch>` cannot stand in for the remote-tracking branch. The same goes for the `git log` example in commit_gate.py's header (#152).
+
 ## [0.19.1] - 2026-11-26
 
 ### Fixed

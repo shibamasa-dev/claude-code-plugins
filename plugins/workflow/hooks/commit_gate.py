@@ -12,7 +12,7 @@ Evidence of this session on an earlier tree is stale (stale is per session; anot
 Stamp: the commit message carries a `Verification:` trailer, which this hook checks against its own record:
   Verification: review — code-review            (kinds: review / verify; names: the verifiers that ran)
   Verification: none — <reason>                 (an explanation; allowed and logged as explained)
-Query unverified commits with `git log origin/<default> --grep='^Verification: none'`.
+Query unverified commits with `git log refs/remotes/origin/HEAD --grep='^Verification: none'`.
 
 Modes (`off` / `observe` / `enforce`): `.claude/verification.json` {"commitGate": ..., "verifiers": ...} on origin's
 default branch, else userConfig `commit_gate` / `commit_gate_verifiers`, else off. The repo file is read from

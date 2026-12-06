@@ -1,7 +1,7 @@
 #!/bin/bash
 # Core logic that sorts a PR diff into light / heavy (calls neither gh nor git; same input gives the same output).
 # Usage: classify.sh [<numstat file>]   (reads stdin when omitted)
-#   Input: lines in `git diff --numstat` format, <added>\t<deleted>\t<path> (for a PR, run `git diff --numstat origin/<base>...HEAD` locally)
+#   Input: lines in `git diff --numstat` format, <added>\t<deleted>\t<path> (for a PR, run `git diff --numstat refs/remotes/origin/<base>...HEAD` locally)
 #   Output: line 1 is light or heavy; following lines are reasons starting with "- "
 # The criteria and the reasoning behind the threshold are in SKILL.md. When in doubt, lean heavy (a miss costs more than one bot run)
 set -u

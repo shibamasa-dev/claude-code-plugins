@@ -828,10 +828,11 @@ def _default_branch(cwd, online=True, env=None):
     name = _remote_default(cwd, env) if online else None
     if name:
         return name
-    r = _git(["symbolic-ref", "--quiet", "--short", "refs/remotes/origin/HEAD"], cwd, timeout=5, env=env)
+    # Without --short: a tag or branch named origin/<name> makes the short form ambiguous (remotes/origin/<name>)
+    r = _git(["symbolic-ref", "--quiet", "refs/remotes/origin/HEAD"], cwd, timeout=5, env=env)
     name = r.stdout.strip() if r.returncode == 0 else ""
-    if name.startswith("origin/"):
-        return name[len("origin/"):]
+    if name.startswith("refs/remotes/origin/"):
+        return name[len("refs/remotes/origin/"):]
     for cand in ("main", "master"):
         if _git(["rev-parse", "--verify", "--quiet", f"refs/remotes/origin/{cand}"], cwd, timeout=5, env=env).returncode == 0:
             return cand
@@ -860,7 +861,7 @@ def rule_push_freshness(command: str):
             return None  # pushing the default branch itself is out of scope
         # fetch origin/<default branch> (network; offline/slow passes through = push needs the network anyway)
         _git(["fetch", "--quiet", "origin", "--", base], cwd)
-        r = _git(["rev-list", "--count", f"HEAD..origin/{base}"], cwd)
+        r = _git(["rev-list", "--count", f"HEAD..refs/remotes/origin/{base}"], cwd)
         if r.returncode != 0:
             return None
         behind = int(r.stdout.strip() or "0")
@@ -874,10 +875,10 @@ def rule_push_freshness(command: str):
         f"Pushing a branch still cut from an old {base} misses not only text conflicts but "
         "semantic drift (changed function signatures, etc.: the auto-merge succeeds but it breaks at run time). "
         "Before pushing, bring in the latest and confirm with tests that both sides work together:\n"
-        f"  (1) git merge origin/{base}   (resolve any conflicts)\n"
+        f"  (1) git merge refs/remotes/origin/{base}   (resolve any conflicts)\n"
         "  (2) run the project's full test suite/build and confirm it passes\n"
         "  (3) run the push again as is\n"
-        f"(If you work with rebase, git rebase origin/{base} instead of merge is fine.)\n"
+        f"(If you work with rebase, git rebase refs/remotes/origin/{base} instead of merge is fine.)\n"
         "**No environment variable or marker silences this gate.** It passes automatically once behind is 0.\n"
         "If you really need to push on an old base (a backport, etc.), the user should run it directly, "
         "not Claude."
@@ -921,7 +922,7 @@ def rule_main_commit_freshness(command: str):
             return None  # feature branches are checked by rule_push_freshness at push time
         # fetch is best-effort (offline passes through = doesn't get in the way of the commit)
         _git(["fetch", "--quiet", "origin", "--", branch], cwd)
-        r = _git(["rev-list", "--count", f"HEAD..origin/{branch}"], cwd)
+        r = _git(["rev-list", "--count", f"HEAD..refs/remotes/origin/{branch}"], cwd)
         if r.returncode != 0:
             return None
         behind = int(r.stdout.strip() or "0")
@@ -963,8 +964,9 @@ def _worktree_state(path: str):
         # main, that misses "already merged into local main" and denies (measured: 21 commits apart).
         resolved = False
         default = _default_branch(p, env=GIT_ENV)
-        bases = ([f"origin/{default}", default] if default not in (None, "main", "master") else []) \
-            + ["origin/main", "main", "origin/master", "master"]
+        # Remote-tracking branches fully qualified, so a tag named origin/<name> cannot stand in for them
+        bases = ([f"refs/remotes/origin/{default}", default] if default not in (None, "main", "master") else []) \
+            + ["refs/remotes/origin/main", "main", "refs/remotes/origin/master", "master"]
         for base in bases:
             r = _git(["rev-list", "--count", "HEAD", "^" + base], p, env=GIT_ENV)
             if r.returncode == 0:

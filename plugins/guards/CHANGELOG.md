@@ -2,6 +2,11 @@
 
 Changes to the guards plugin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the `version` in plugin.json.
 
+## [0.10.2] - 2026-12-06
+
+### Fixed
+- bash-guard and git-freshness read origin's branches fully qualified (`refs/remotes/origin/<name>`), so a tag named `origin/<name>` no longer stands in for the remote-tracking branch. Before, push-freshness and main-freshness counted commits behind the tag and let a stale push or commit through, worktree-guard judged merged-ness against it, and post-merge-pull did not pull after a connector merge. The local `origin/HEAD` is read without `--short`, which printed `remotes/origin/<name>` when such a tag existed, so the default branch fell back to `main` / `master`. The push-freshness deny message now says `git merge refs/remotes/origin/<default>` (#152).
+
 ## [0.10.1] - 2026-11-26
 
 ### Fixed

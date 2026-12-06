@@ -35,6 +35,10 @@ echo "  branch=$(git rev-parse --abbrev-ref HEAD) behind=$(git rev-list --count 
 printf '  %-46s -> %s   (expect deny)\n' 'plain push' "$(probe 'git push -u origin feat/x')"
 printf '  %-46s -> %s   (expect deny: a claim alone must not work)\n' 'push with the old marker' "$(probe 'PUSH_FRESHNESS_OK=1 git push -u origin feat/x')"
 printf '  %-46s -> %s   (expect deny: other env var names do not pass either)\n' 'push with arbitrary env vars' "$(probe 'SKIP_CHECK=1 FORCE=1 git push -u origin feat/x')"
+# A tag named origin/main on an old commit must not stand in for the remote-tracking branch
+git tag origin/main "$MAINB~1"
+printf '  %-46s -> %s   (expect deny)\n' 'tag origin/main on an old commit' "$(probe 'git push -u origin feat/x')"
+git tag -d origin/main >/dev/null
 
 echo
 echo '=== make behind = 0 (create a branch that is up to date) ==='
@@ -73,6 +77,10 @@ git merge -q --no-edit origin/develop
 printf '  %-46s -> %s  (expect allow)\n' 'push after merging origin/develop' "$(probe 'git push -u origin feat/d')"
 git checkout -q develop
 printf '  %-46s -> %s  (expect deny)\n' 'commit on a stale develop' "$(probe 'git commit -m x')"
+# A tag origin/develop on an old commit: origin/HEAD still names develop, and develop is compared with the remote-tracking branch
+git tag origin/develop HEAD~1
+printf '  %-46s -> %s  (expect deny)\n' 'same, with a tag origin/develop' "$(probe 'git commit -m x')"
+git tag -d origin/develop >/dev/null
 printf '  %-46s -> %s  (expect allow: the default branch is out of scope)\n' 'push develop' "$(probe 'git push origin develop')"
 
 rm -rf "$D"

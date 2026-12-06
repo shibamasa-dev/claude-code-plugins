@@ -32,6 +32,11 @@ row() { printf '  %-58s -> %-7s (expect %s)\n' "$1" "$2" "$3"; }
 advance
 row 'after gh pr merge, pull if main is behind' "$(res "$(run Bash '{"command":"gh pr merge 3 --squash"}')")" pulled
 row 'say nothing once caught up' "$(res "$(run Bash '{"command":"gh pr merge 3 --squash"}')")" silent
+# A tag named origin/main on the old local commit must not stand in for the remote-tracking branch
+git -C "$T/me" tag origin/main HEAD
+advance; sha=$(git -C "$T/up" rev-parse HEAD)
+row 'connector merge with a tag origin/main on an old commit' "$(res "$(run mcp__github__merge_pull_request '{"owner":"O","repo":"R","pullNumber":3}' "$(merged "$sha")")")" pulled
+git -C "$T/me" tag -d origin/main >/dev/null
 advance
 row 'connector merge (same repo, owner case ignored)' "$(res "$(run mcp__github__merge_pull_request '{"owner":"o","repo":"r","pullNumber":3}')")" pulled
 advance
@@ -85,5 +90,13 @@ git -C "$T/origin.git" symbolic-ref HEAD refs/heads/develop
 adv_dev >/dev/null
 row '  local origin/HEAD is still the old one (main)' "$(git -C "$T/me" symbolic-ref --short refs/remotes/origin/HEAD | sed 's#^origin/##')" main
 row 'target unknown: use the current origin default (develop)' "$(res "$(run Bash '{"command":"gh pr merge 10"}')")" pulled
+
+# origin unreachable: the local origin/HEAD (develop) is used even with a tag origin/develop on an old commit.
+# Local develop is behind the remote-tracking develop, and the pull fails offline, so it warns
+adv_dev >/dev/null; git -C "$T/me" fetch -q origin develop
+git -C "$T/me" symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/develop
+git -C "$T/me" tag origin/develop HEAD
+git -C "$T/me" remote set-url origin "file://$T/gone.git"
+row 'origin unreachable, tag origin/develop: compare with the remote branch' "$(res "$(run Bash '{"command":"gh pr merge 12"}')")" warned
 
 rm -rf "$T"
