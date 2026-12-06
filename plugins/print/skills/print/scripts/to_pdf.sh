@@ -99,7 +99,9 @@ if ext in (".html", ".htm"):
     # covers every script and request, and the document's own @page rules (margins, size) come later and win.
     # The parser moves these tags into <head> and ignores the document's own <head> tag after them.
     head = "<meta charset='utf-8'>" + CSP + base + inject
-    m = re.match(r"\ufeff?\s*(<!doctype[^>]*>)?", text, re.I)
+    # Only ASCII whitespace: the parser drops it, but other leading text (a no-break space) would start <body>
+    # before the policy, and Chrome ignores a policy outside <head>
+    m = re.match(r"\ufeff?[ \t\r\n\f]*(<!doctype[^>]*>)?", text, re.I)
     out = text[:m.end()] + head + text[m.end():]
 elif ext in (".md", ".markdown"):
     title = html.escape(os.path.basename(src))

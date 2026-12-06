@@ -14,7 +14,7 @@ review_after: 2027-05-26
 3. **Don't hard-code keys or values.** Pick them from `lpoptions -p <printer> -l` (`scripts/print.py` does it). A value that isn't in the list is left out and reported under "Could not set".
 4. **Don't write a printer name or model into the skill.** The default printer comes from `lpstat -d`.
 5. **Don't cancel other people's jobs.** `cancel` only the job IDs you sent.
-6. **Saved printer defaults** (set with `lpoptions -p <printer> -o ...`): the plugin's defaults that differ from CUPS's own (black and white, duplex long edge, A4, plain paper) are always sent, and the preview marks any saved default they replace with `overrides saved KEY=VALUE`. Copies and pages per side are sent only when the user asks (`--copies`, `--number-up`), so a saved default for them applies and the preview counts it, marked `(saved default)`. Mention both marks when you tell the user.
+6. **Saved printer defaults** (set with `lpoptions -p <printer> -o ...`): the plugin's defaults that differ from CUPS's own (black and white, duplex long edge, A4, plain paper) are always sent, and the preview marks any saved default they replace with `overrides saved KEY=VALUE`. Copies and pages per side are sent only when the user asks (`--copies`, `--number-up`), so a saved default for them applies and the preview counts it, marked `(saved default)` when it is more than 1. Mention both marks when you tell the user. If print.py stops because a key shows up twice in `lpoptions -p <printer>` (a quote in the printer's description can make that output unreadable), show the user that command's output.
 
 ## Steps
 
@@ -32,7 +32,7 @@ Use the file the user points at. For HTML or other files made in the conversatio
 
 Without Chrome, HTML, Markdown and text can't be converted: stop and report it.
 
-The file may come from anywhere, so the conversion runs no script in the page and loads nothing from the network, and Chrome runs on a throwaway profile. Remote images and stylesheets are missing and diagrams drawn by JavaScript stay empty: keep them as local files next to the HTML, or render them first. A file that contains `http-equiv="refresh"` is refused ("Not converted: ..."): tell the user, and print it only after they remove it.
+The file may come from anywhere, so the conversion runs no script in the page and loads nothing from the network, and Chrome runs on a throwaway profile. Remote images and stylesheets are missing and diagrams drawn by JavaScript stay empty: keep them as local files next to the HTML, or render them first. An HTML file, or Markdown converted with pandoc, that contains `http-equiv="refresh"` is refused ("Not converted: ..."): tell the user, and print it only after they remove it.
 
 When you write the HTML yourself, keep it from breaking: add `@page{size:A4}` and `@media print` (hide the table of contents, one column, `break-inside:avoid` on table rows and list items, wrap `pre`). An `@page` margin of 0 leaves no room for page numbers.
 
@@ -56,7 +56,7 @@ python3 "${CLAUDE_PLUGIN_ROOT}/skills/print/scripts/print.py" <file...> --dry-ru
 | `--dry-run` | Show only, don't send |
 | `--keep-pdf` | Keep the converted and numbered PDFs and print their directory (default: removed when the script ends) |
 
-What the user asked for wins over the defaults (black and white, duplex long edge, A4, plain paper). Sheets are "ceil(ceil(pages ÷ pages per side) ÷ (2 if duplex)) × copies", added up per file, with the copies and pages per side CUPS will use (saved defaults included). On a printer where the asked duplex setting could not be set, sheets are counted from what CUPS uses instead: the saved default, else the printer's default (`*` in `lpoptions -l`), else one-sided; "Could not set" names it.
+What the user asked for wins over the defaults (black and white, duplex long edge, A4, plain paper). Sheets are "ceil(ceil(pages ÷ pages per side) ÷ (2 if duplex)) × copies", added up per file, with the copies and pages per side CUPS will use (saved defaults included). On a printer where the asked duplex setting could not be set, sheets are counted from the printer's current default (`*` in `lpoptions -l`, saved defaults included); a printer that lists no duplex option at all is counted one-sided. "Could not set" says which.
 
 Sample output (dry run against the saved options of a real EPSON inkjet; `EVAL_PRINTER` stands in for the queue name):
 

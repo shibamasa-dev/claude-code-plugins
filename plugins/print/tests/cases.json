@@ -137,13 +137,49 @@
       "expect_not_contains": []
     },
     {
-      "id": "duplex-fallback-saved",
-      "description": "#154: --simplex on a queue with no duplex key but a saved sides=two-sided-long-edge: one-sided can't be set, so the saved duplex applies and the preview counts duplex (4 sheets, not 7)",
+      "id": "duplex-same-as-saved",
+      "description": "#154: a saved sides=two-sided-long-edge is the same as the Duplex=DuplexNoTumble sent, so the preview does not call it an override",
+      "args": ["fixtures/doc-7p-numbered.pdf"],
+      "lpoptions": "fixtures/lpoptions-epson-ep30va.txt",
+      "saved": "fixtures/saved-sides-two-sided.txt",
+      "expect_contains": ["-o Duplex=DuplexNoTumble", "→ 4 sheets (duplex)"],
+      "expect_not_contains": ["overrides saved"]
+    },
+    {
+      "id": "duplex-fallback-star-default",
+      "description": "#154: --simplex on a queue whose sides lists no one-sided value: it can't be set, so the printer's * default two-sided-long-edge applies and the preview counts duplex (4 sheets, not 7)",
       "args": ["fixtures/doc-7p-numbered.pdf", "--simplex"],
+      "lpoptions": "fixtures/lpoptions-duplex-only.txt",
+      "expect_contains": ["Could not set: one-sided (the printer's default sides=two-sided-long-edge applies)", "→ 4 sheets (duplex)"],
+      "expect_not_contains": ["-o sides="]
+    },
+    {
+      "id": "duplex-fallback-no-key",
+      "description": "#154: a queue with no duplex key and a saved sides=two-sided-long-edge: nothing says the printer can print both sides, so the preview counts one-sided (7 sheets)",
+      "args": ["fixtures/doc-7p-numbered.pdf"],
       "lpoptions": "fixtures/lpoptions-kgray-noduplex.txt",
       "saved": "fixtures/saved-sides-two-sided.txt",
-      "expect_contains": ["Could not set: one-sided (the saved default sides=two-sided-long-edge applies)", "→ 4 sheets (duplex)"],
+      "expect_contains": ["Could not set: duplex long edge (no duplex option; counted one-sided)", "→ 7 sheets (one-sided)"],
       "expect_not_contains": ["Duplex=", "-o sides="]
+    },
+    {
+      "id": "saved-quote-in-description",
+      "description": "#154: a quote inside the printer's description does not stop the saved copies=2 from being read",
+      "args": ["fixtures/doc-7p-numbered.pdf"],
+      "lpoptions": "fixtures/lpoptions-epson-ep30va.txt",
+      "saved": "fixtures/saved-quote-in-info.txt",
+      "expect_contains": ["2 copies (saved default)", "→ 8 sheets (duplex)"],
+      "expect_not_contains": ["-n "]
+    },
+    {
+      "id": "saved-quote-fakes-copies",
+      "description": "#154: when a description with a quote also holds copies=9, copies shows up twice and print.py stops (exit 1) instead of counting 9 copies",
+      "args": ["fixtures/doc-7p-numbered.pdf"],
+      "lpoptions": "fixtures/lpoptions-epson-ep30va.txt",
+      "saved": "fixtures/saved-quote-fakes-copies.txt",
+      "expect_exit": 1,
+      "expect_contains": [],
+      "expect_not_contains": ["Command:"]
     },
     {
       "id": "image-one-page",

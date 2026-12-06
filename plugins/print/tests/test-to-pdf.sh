@@ -1,6 +1,7 @@
 #!/bin/bash
 # Checks that scripts/to_pdf.sh keeps a hostile HTML file in its box, and prints one verdict row per check:
-# - a script in the page does not run (the page text stays as written)
+# - a script in the page does not run (the page text stays as written), also when the file starts with a no-break
+#   space, which would start <body> before the policy if the policy were put after it
 # - a page with a meta refresh (which could move to another local file) is refused, however it is written
 # - nothing in the page reaches the network: images, a stylesheet and a frame point at a local HTTP server
 #   (by IP and by "localhost") that logs every request, and the log must stay empty
@@ -83,6 +84,12 @@ case "$text" in *"ORIGINAL TEXT"*) r=kept ;; *) r=missing ;; esac
 printf '  page text as written (script did not run) -> %s (expect kept)\n' "$r"
 case "$text" in *"CHANGED BY SCRIPT"*) r=ran ;; *) r=none ;; esac
 printf '  text written by the script -> %s (expect none)\n' "$r"
+
+# The same script in a file that starts with a no-break space (U+00A0)
+printf '\302\240<!doctype html><html><head></head><body><p id="t">ORIGINAL TEXT</p><script>document.getElementById("t").textContent = "CHANGED BY SCRIPT";</script></body></html>\n' > "$work/nbsp.html"
+TMPDIR="$work/tmp" bash "$TO_PDF" "$work/nbsp.html" "$work/nbsp.pdf" >/dev/null 2>&1
+case "$(pdftotext "$work/nbsp.pdf" - 2>/dev/null)" in *"CHANGED BY SCRIPT"*) r=ran ;; *"ORIGINAL TEXT"*) r=kept ;; *) r=failed ;; esac
+printf '  page text with a leading no-break space -> %s (expect kept)\n' "$r"
 
 # A page with a meta refresh to another local file is refused (exit 5, no PDF): plain, with an entity-encoded
 # http-equiv value, with ">" inside a quoted attribute before http-equiv, and split around another refresh tag so

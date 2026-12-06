@@ -1,0 +1,3 @@
+# Made up: a printer description that holds a quote and the text copies=9, as lpoptions prints it. The line can't be
+# split right, and copies shows up twice, so print.py must stop instead of picking one.
+copies=1 finishings=3 job-sheets=none,none number-up=1 printer-info='Lab's copies=9 printer' printer-is-shared=false

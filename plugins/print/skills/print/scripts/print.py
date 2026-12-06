@@ -85,11 +85,18 @@ def parse_lpoptions(text):
     return opts
 
 
+# The saved-default keys print.py reads (copies, pages per side, and the keys of FAMILIES)
+READ_KEYS = ("copies", "number-up", "ColorModel", "print-color-mode", "Duplex", "sides", "PageSize", "media",
+             "MediaType", "media-type")
+
+
 def parse_saved(text):
-    """Turn the `key=value key='quoted value' ...` output of `lpoptions -p <printer>` (the destination's saved
+    """Turn the `key=value key='value with spaces' ...` output of `lpoptions -p <printer>` (the destination's saved
     defaults, with the server's job defaults such as copies=1 number-up=1) into {key: value}.
-    Lines starting with # are skipped (notes in the test fixtures)."""
-    saved = {}
+    lpoptions does not escape a quote inside a value (printer-info='Bob's printer'), so the line can't always be
+    split right. A key print.py reads that shows up twice means a value swallowed or faked it: return it in the
+    second result instead of guessing. Lines starting with # are skipped (notes in the test fixtures)."""
+    saved, seen = {}, {}
     for line in text.splitlines():
         if line.lstrip().startswith("#"):
             continue
@@ -99,8 +106,10 @@ def parse_saved(text):
             toks = line.split()
         for tok in toks:
             k, _, v = tok.partition("=")
+            seen[k] = seen.get(k, 0) + 1
             saved[k] = v
-    return saved
+    unclear = {k for k in READ_KEYS if seen.get(k, 0) > 1}
+    return saved, unclear
 
 
 def saved_in(saved, keys):
@@ -126,6 +135,15 @@ def count_setting(asked, saved, key):
         return asked, ""
     n = saved_count(saved, key)
     return n, " (saved default)" if n != 1 else ""
+
+
+DUPLEX_SAME = {"duplexnotumble": "two-sided-long-edge", "duplextumble": "two-sided-short-edge", "none": "one-sided"}
+
+
+def same_setting(a, b):
+    """Whether two (key, value) pairs ask for the same thing (Duplex=DuplexNoTumble is sides=two-sided-long-edge)."""
+    norm = lambda kv: DUPLEX_SAME.get(kv[1].lower(), kv[1].lower()) if kv[0] in ("Duplex", "sides") else kv
+    return norm(a) == norm(b)
 
 
 def is_duplex(value):
@@ -369,8 +387,13 @@ def main():
     printer = args.printer or default_printer()
     opts = parse_lpoptions(read_cups(args.lpoptions_file, ["lpoptions", "-p", printer, "-l"],
                                      "options of printer %s" % printer))
-    saved = parse_saved(read_cups(args.saved_options_file, ["lpoptions", "-p", printer],
-                                  "saved defaults of printer %s" % printer))
+    saved, unclear = parse_saved(read_cups(args.saved_options_file, ["lpoptions", "-p", printer],
+                                           "saved defaults of printer %s" % printer))
+    if unclear:
+        die("Cannot read the saved defaults of printer %s: %s appear%s more than once in the output of "
+            "lpoptions -p %s (a value with a quote in it, such as the printer's description, can't be told apart). "
+            "Check them with that command; the description may need changing"
+            % (printer, ", ".join(sorted(unclear)), "s" if len(unclear) == 1 else "", printer))
 
     duplex_mode = "simplex" if args.simplex else ("short" if args.short_edge else "long")
     color = pick_color(opts, args.color)
@@ -387,25 +410,22 @@ def main():
     for name, kv, keys in wanted:
         if kv:
             s = saved_in(saved, keys)
-            note = " overrides saved %s=%s" % s if s and s != kv else ""
+            note = " overrides saved %s=%s" % s if s and not same_setting(s, kv) else ""
             chosen.append((name, kv, note))
         else:
             missing.append(name)
 
-    # Duplex for the sheet count: what is sent; when nothing could be sent, what CUPS will use instead
-    # (the saved default, else the printer's default marked * in lpoptions -l, else one-sided)
+    # Duplex for the sheet count: what is sent; when it could not be sent, the printer's current default marked * in
+    # lpoptions -l (saved defaults included). A queue with no duplex key at all is counted one-sided, even with a
+    # saved sides=two-sided-*: nothing says the printer can print both sides
     if wanted[1][1]:
         duplex_on = duplex_mode != "simplex"
     else:
-        eff = saved_in(saved, FAMILIES["duplex"])
-        src = "saved default"
-        if not eff:
-            eff = next(((k, opts[k]["default"]) for k in FAMILIES["duplex"] if opts.get(k, {}).get("default")), None)
-            src = "printer default"
+        eff = next(((k, opts[k]["default"]) for k in FAMILIES["duplex"] if opts.get(k, {}).get("default")), None)
         duplex_on = bool(eff) and is_duplex(eff[1])
         i = missing.index(wanted[1][0])
-        missing[i] += (" (the %s %s=%s applies)" % ((src,) + eff) if eff
-                       else " (counted one-sided)")
+        missing[i] += (" (the printer's default %s=%s applies)" % eff if eff
+                       else " (no duplex option; counted one-sided)")
 
     # Copies and pages per side: sent only when asked, otherwise the saved default applies
     copies = count_setting(args.copies, saved, "copies")
