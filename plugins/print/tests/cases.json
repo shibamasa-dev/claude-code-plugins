@@ -1,5 +1,5 @@
 {
-  "description": "Cases for the print skill. They grade the output of scripts/print.py --dry-run (the lp command line, sheet count, whether pages are numbered, settings that could not be set). lpoptions fixtures: lpoptions-epson-ep30va.txt is the unedited output of `lpoptions -p <queue> -l` for a real EPSON EP-30VA on macOS (2026-10-08). ipp-generic and kgray-noduplex are made up (each says so in its comments). Expected sheet counts were worked out by hand as ceil(ceil(pages / pages per side) / (2 for duplex, 1 for one-sided)) x copies. The PDF samples have 7 pages (checked with pdfinfo). A case with expect_files also runs with --keep-pdf and checks each file on the lp command line, in order (pages with pdfinfo, text with pdftotext). Run by tests/test-print.sh, from the tests directory.",
+  "description": "Cases for the print skill. They grade the output of scripts/print.py --dry-run (the lp command line, sheet count, whether pages are numbered, settings that could not be set). lpoptions fixtures: lpoptions-epson-ep30va.txt is the unedited output of `lpoptions -p <queue> -l` for a real EPSON EP-30VA on macOS (2026-10-08). ipp-generic and kgray-noduplex are made up (each says so in its comments). Expected sheet counts were worked out by hand as ceil(ceil(pages / pages per side) / (2 for duplex, 1 for one-sided)) x copies. The PDF samples have 7 pages (checked with pdfinfo). A case with expect_files also runs with --keep-pdf and checks each file on the lp command line, in order (pages with pdfinfo, text with pdftotext). Each case also takes a saved-defaults file (the output of `lpoptions -p <queue>` without -l) in \"saved\"; without one it gets fixtures/saved-defaults-plain.txt (nothing saved). Run by tests/test-print.sh, from the tests directory.",
   "cases": [
     {
       "id": "epson-default",
@@ -26,17 +26,17 @@
       "expect_not_contains": ["DuplexNoTumble"]
     },
     {
-      "id": "epson-2up-duplex",
-      "description": "--2up puts 2 pages on a side. Duplex, 7 pages make 4 sides, so 2 sheets",
-      "args": ["fixtures/doc-7p-numbered.pdf", "--2up"],
+      "id": "epson-number-up-2-duplex",
+      "description": "--number-up 2 puts 2 pages on a side. Duplex, 7 pages make 4 sides, so 2 sheets",
+      "args": ["fixtures/doc-7p-numbered.pdf", "--number-up", "2"],
       "lpoptions": "fixtures/lpoptions-epson-ep30va.txt",
       "expect_contains": ["-o number-up=2", "-o number-up-layout=lrtb", "Layout: 2 page(s) per side", "→ 2 sheets", "-o Duplex=DuplexNoTumble"],
       "expect_not_contains": []
     },
     {
-      "id": "epson-2up-simplex",
-      "description": "--2up --simplex: 7 pages make 4 sides, so 4 sheets",
-      "args": ["fixtures/doc-7p-numbered.pdf", "--2up", "--simplex"],
+      "id": "epson-number-up-2-simplex",
+      "description": "--number-up 2 --simplex: 7 pages make 4 sides, so 4 sheets",
+      "args": ["fixtures/doc-7p-numbered.pdf", "--number-up", "2", "--simplex"],
       "lpoptions": "fixtures/lpoptions-epson-ep30va.txt",
       "expect_contains": ["-o number-up=2", "-o Duplex=None", "→ 4 sheets"],
       "expect_not_contains": []
@@ -90,6 +90,96 @@
       "requires": ["chrome"],
       "expect_contains": ["(converted from HTML)", "Pages: 3 / Page numbers: yes", "→ 2 sheets"],
       "expect_not_contains": []
+    },
+    {
+      "id": "copies-saved-default",
+      "description": "#154: no --copies and a saved default of 2 copies: -n is not sent, so the saved default applies, and the preview counts 2 copies (7 pages duplex = 4 sheets x 2)",
+      "args": ["fixtures/doc-7p-numbered.pdf"],
+      "lpoptions": "fixtures/lpoptions-epson-ep30va.txt",
+      "saved": "fixtures/saved-copies-2.txt",
+      "expect_contains": ["2 copies (saved default)", "→ 8 sheets (duplex)"],
+      "expect_not_contains": ["-n "]
+    },
+    {
+      "id": "copies-asked-over-saved",
+      "description": "#154: --copies 1 against a saved default of 2 copies is sent as -n 1, and the preview counts 1 copy (4 sheets)",
+      "args": ["fixtures/doc-7p-numbered.pdf", "--copies", "1"],
+      "lpoptions": "fixtures/lpoptions-epson-ep30va.txt",
+      "saved": "fixtures/saved-copies-2.txt",
+      "expect_contains": ["-n 1", "1 copy", "→ 4 sheets (duplex)"],
+      "expect_not_contains": ["saved default"]
+    },
+    {
+      "id": "number-up-saved-default",
+      "description": "#154: no --number-up and a saved default of 2 pages per side: number-up is not sent, and the preview counts 2 per side (7 pages = 4 sides = 2 sheets duplex)",
+      "args": ["fixtures/doc-7p-numbered.pdf"],
+      "lpoptions": "fixtures/lpoptions-epson-ep30va.txt",
+      "saved": "fixtures/saved-number-up-2.txt",
+      "expect_contains": ["Layout: 2 page(s) per side (saved default)", "→ 2 sheets (duplex)"],
+      "expect_not_contains": ["number-up"]
+    },
+    {
+      "id": "number-up-asked-over-saved",
+      "description": "#154: --number-up 1 against a saved default of 2 is sent as number-up=1 (no layout option), 4 sheets",
+      "args": ["fixtures/doc-7p-numbered.pdf", "--number-up", "1"],
+      "lpoptions": "fixtures/lpoptions-epson-ep30va.txt",
+      "saved": "fixtures/saved-number-up-2.txt",
+      "expect_contains": ["-o number-up=1", "Layout: 1 page(s) per side", "→ 4 sheets (duplex)"],
+      "expect_not_contains": ["number-up-layout", "saved default"]
+    },
+    {
+      "id": "duplex-override-saved",
+      "description": "#154: the plugin's duplex default is sent over a saved Duplex=None, and the preview says it overrides it",
+      "args": ["fixtures/doc-7p-numbered.pdf"],
+      "lpoptions": "fixtures/lpoptions-epson-ep30va.txt",
+      "saved": "fixtures/saved-duplex-none.txt",
+      "expect_contains": ["-o Duplex=DuplexNoTumble", "Duplex=DuplexNoTumble overrides saved Duplex=None", "→ 4 sheets (duplex)"],
+      "expect_not_contains": []
+    },
+    {
+      "id": "duplex-same-as-saved",
+      "description": "#154: a saved sides=two-sided-long-edge is the same as the Duplex=DuplexNoTumble sent, so the preview does not call it an override",
+      "args": ["fixtures/doc-7p-numbered.pdf"],
+      "lpoptions": "fixtures/lpoptions-epson-ep30va.txt",
+      "saved": "fixtures/saved-sides-two-sided.txt",
+      "expect_contains": ["-o Duplex=DuplexNoTumble", "→ 4 sheets (duplex)"],
+      "expect_not_contains": ["overrides saved"]
+    },
+    {
+      "id": "duplex-fallback-star-default",
+      "description": "#154: --simplex on a queue whose sides lists no one-sided value: it can't be set, so the printer's * default two-sided-long-edge applies and the preview counts duplex (4 sheets, not 7)",
+      "args": ["fixtures/doc-7p-numbered.pdf", "--simplex"],
+      "lpoptions": "fixtures/lpoptions-duplex-only.txt",
+      "expect_contains": ["Could not set: one-sided (the printer's default sides=two-sided-long-edge applies)", "→ 4 sheets (duplex)"],
+      "expect_not_contains": ["-o sides="]
+    },
+    {
+      "id": "duplex-fallback-no-key",
+      "description": "#154: a queue with no duplex key and a saved sides=two-sided-long-edge: nothing says the printer can print both sides, so the preview counts one-sided (7 sheets)",
+      "args": ["fixtures/doc-7p-numbered.pdf"],
+      "lpoptions": "fixtures/lpoptions-kgray-noduplex.txt",
+      "saved": "fixtures/saved-sides-two-sided.txt",
+      "expect_contains": ["Could not set: duplex long edge (no duplex option; counted one-sided)", "→ 7 sheets (one-sided)"],
+      "expect_not_contains": ["Duplex=", "-o sides="]
+    },
+    {
+      "id": "saved-quote-in-description",
+      "description": "#154: a quote inside the printer's description does not stop the saved copies=2 from being read",
+      "args": ["fixtures/doc-7p-numbered.pdf"],
+      "lpoptions": "fixtures/lpoptions-epson-ep30va.txt",
+      "saved": "fixtures/saved-quote-in-info.txt",
+      "expect_contains": ["2 copies (saved default)", "→ 8 sheets (duplex)"],
+      "expect_not_contains": ["-n "]
+    },
+    {
+      "id": "saved-quote-fakes-copies",
+      "description": "#154: when a description with a quote also holds copies=9, copies shows up twice and print.py stops (exit 1) instead of counting 9 copies",
+      "args": ["fixtures/doc-7p-numbered.pdf"],
+      "lpoptions": "fixtures/lpoptions-epson-ep30va.txt",
+      "saved": "fixtures/saved-quote-fakes-copies.txt",
+      "expect_exit": 1,
+      "expect_contains": [],
+      "expect_not_contains": ["Command:"]
     },
     {
       "id": "image-one-page",

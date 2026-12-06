@@ -34,6 +34,6 @@ Check from the top. The diagnosis commands (`lpoptions`, `lpstat`, `grep`) only 
 ## HTML breaks when turned into PDF
 
 - Put `@page{size:A4}` and `@media print` (hide the table of contents, one column, `break-inside:avoid` on table rows and list items, wrap `pre`) into the HTML
-- Diagrams drawn by JavaScript, such as Mermaid, load from a CDN and must finish within `--virtual-time-budget` (15 seconds in to_pdf.sh). An empty diagram means the time ran out or you are offline
+- to_pdf.sh runs no script and loads nothing from the network, so diagrams drawn by JavaScript (Mermaid and the like) stay empty and remote images and stylesheets are missing. Render diagrams to images first and keep images and CSS as local files next to the HTML
 - To check: `pdfinfo out.pdf` (page count, A4 or not) and `pdftoppm -png -r 50 -f 1 -l 3 out.pdf <scratch dir>/p` to look at a few pages as images
-- On macOS, with `--user-data-dir` Chrome sometimes did not exit after writing the PDF (seen 2026-10-08). to_pdf.sh leaves it out and stops Chrome after 90 seconds
+- On macOS, with `--user-data-dir` Chrome sometimes did not exit after writing the PDF (seen 2026-10-08). to_pdf.sh gives Chrome a throwaway profile, stops waiting once Chrome reports the file written, and stops Chrome after 90 seconds anyway

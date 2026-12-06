@@ -1,0 +1,7 @@
+# Made up (not a real printer's output): a driverless IPP queue whose printer always prints both sides, written by
+# hand in the usual format of CUPS `lpoptions -p <printer> -l`. sides lists no one-sided value, and its default is
+# two-sided-long-edge. Written 2026-12-06; replace it with real output when one is captured.
+print-color-mode/Print Color Mode: *color monochrome
+sides/2-Sided Printing: *two-sided-long-edge two-sided-short-edge
+media/Media Size: na_letter_8.5x11in *iso_a4_210x297mm
+media-type/Media Type: *stationery photographic-glossy

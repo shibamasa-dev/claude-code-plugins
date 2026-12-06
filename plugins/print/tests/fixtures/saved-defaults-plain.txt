@@ -1,0 +1,4 @@
+# Trimmed from the real output of `lpoptions -p <queue>` (no -l) for the EPSON in lpoptions-epson-ep30va.txt,
+# on macOS with nothing saved by the user (2026-12-06). Only the job defaults are kept; the device URI, printer
+# info and ink levels are removed.
+copies=1 finishings=3 job-cancel-after=10800 job-hold-until=no-hold job-priority=50 job-sheets=none,none number-up=1 printer-is-shared=false

@@ -1,9 +1,9 @@
 #!/bin/bash
 # Runs the print skill's cases (tests/cases.json) offline and prints one verdict row per case.
-# Every case runs print.py with --dry-run, a fixed --printer and a saved lpoptions file. On top of that, lp, lpstat,
+# Every case runs print.py with --dry-run, a fixed --printer, a saved lpoptions -l file and a saved-defaults file. On top of that, lp, lpstat,
 # lpoptions and cancel are shimmed first on PATH: a shim records its call and fails, so the last row checks that
 # nothing reached CUPS. Cases whose "requires" tools (qpdf, Chrome) are missing print a SKIP line, which is not a
-# verdict row and does not count as checked. A case with "expect_files" also passes --keep-pdf and checks each file
+# verdict row and does not count as checked. A case with "expect_exit" expects that exit status instead of 0. A case with "expect_files" also passes --keep-pdf and checks each file
 # on the lp command line (pages, text). print.py runs with its own TMPDIR, so the last row can check that it left no
 # print-skill.* work directory behind.
 cd "$(dirname "$0")" || exit 1
@@ -57,11 +57,13 @@ for case in spec["cases"]:
         print("  SKIP %s: %s not found" % (case["id"], ", ".join(missing)))
         continue
     cmd = ["python3", "../skills/print/scripts/print.py", *case["args"], "--printer", "EVAL_PRINTER",
-           "--lpoptions-file", case["lpoptions"], "--dry-run"]
+           "--lpoptions-file", case["lpoptions"],
+           "--saved-options-file", case.get("saved", "fixtures/saved-defaults-plain.txt"), "--dry-run"]
     if "expect_files" in case:
         cmd.append("--keep-pdf")
     r = subprocess.run(cmd, capture_output=True, text=True, env=env)
-    errs = ["exit %d: %s" % (r.returncode, r.stderr.strip())] if r.returncode else []
+    want_rc = case.get("expect_exit", 0)
+    errs = ["exit %d (expected %d): %s" % (r.returncode, want_rc, r.stderr.strip())] if r.returncode != want_rc else []
     if "expect_files" in case:
         errs += check_files(r.stdout, case["expect_files"])
         m = re.search(r"^Converted files kept in: (.+) \(remove it when done\)$", r.stdout, re.M)
