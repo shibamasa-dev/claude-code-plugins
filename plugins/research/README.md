@@ -21,7 +21,7 @@ For research-x, set `accounts` (and `slack_channel` to post) in the plugin's set
 | Skill | Use it for |
 |---|---|
 | `research-x` | "Run research-x", "check X for release announcements". Claude always runs a dry run first and shows what would be posted. It posts to Slack only when you ask. The script is `skills/research-x/scripts/research_x.py` (Python, standard library only) |
-| `read-x-article` | Paste an x.com or twitter.com status URL and say "read this" or "summarize this". Say "save it" to write a Markdown copy into `save_dir`. Instructions only, no script |
+| `read-x-article` | Paste an x.com or twitter.com status URL and say "read this" or "summarize this". Say "save it" to write a Markdown copy into `save_dir`. Fetches with a small Python script (`scripts/fetch_x.py`) |
 
 ## How research-x works
 
@@ -38,9 +38,9 @@ It keeps no file or database. The channel history is the state, so runs from dif
 
 ## How read-x-article works
 
-1. It takes the handle and status ID from the URL and opens `https://api.fxtwitter.com/<handle>/status/<id>` with WebFetch. It never opens the x.com URL directly, which returns 402.
-2. For a regular or long post it reads `tweet.text`. For an X Article it joins `tweet.article.content.blocks[]` (Draft.js blocks) into Markdown; `preview_text` is only the opening.
-3. If fxtwitter gives no body, it looks for a copy on tool.lu. If there is none, it reports what it got and stops.
+1. It runs `scripts/fetch_x.py <URL>`, which calls `https://api.fxtwitter.com/<handle>/status/<id>` directly and prints Markdown: title, author, date, source URL, the full body and every image URL. It never opens the x.com URL, which returns 402.
+2. For a regular or long post the body is `tweet.text`. For an X Article the script prints every block of `tweet.article.content.blocks[]` (Draft.js blocks) in order, with code blocks, links, mentions, embedded posts and images resolved; `preview_text` is only the opening.
+3. If the post does not exist or was deleted, it says so and stops. If the script cannot reach fxtwitter (network, a sandbox), it opens the same API URL with WebFetch instead. If fxtwitter gives no body, it looks for a copy on tool.lu. If there is none, it reports what it got and stops.
 4. It reports the title, author, date and a short summary in your language. That is the end unless you asked it to save.
 5. Saving, only on request and only when `save_dir` is set: one file `<YYYYMMDD>_Article_<handle>_<Short_Title>.md` with the source URL, the full text and every image URL. If `save_dir` has an `INDEX.md`, it adds one line in the format that file already uses. It never creates an index and never overwrites a file.
 
@@ -91,7 +91,8 @@ Uninstalling removes nothing.
 - The summary is the model's. research-x checks the account and the date, not the content.
 - The skill puts the settings into the command inside single quotes. A setting that contains `'` (likely only `tone` or `topic_filter`) must be escaped as `'\''`; the skill tells Claude to do that, but a value copied verbatim would break the command.
 - read-x-article sends the post URL to fxtwitter (`api.fxtwitter.com`), a third-party service, and, when that fails, searches for it on tool.lu. Both can be down or lack a post, and tool.lu often has no copy of an X Article.
-- read-x-article reads through WebFetch, which hands the page to a model. A very long X Article may come back shortened; check the end of the text before relying on a saved copy.
+- In a sandboxed Bash, the script's connection to `api.fxtwitter.com` may be blocked or, as seen with long X Articles, cut short partway through the response. The script then exits 3 and read-x-article falls back to WebFetch. Allowing `api.fxtwitter.com` in the sandbox's network settings may not be enough.
+- When the script cannot reach fxtwitter, read-x-article falls back to WebFetch, which hands the page to a model. A very long X Article may then come back shortened; check the end of the text before relying on a saved copy.
 - Not yet verified against the live services, only against recorded and synthetic responses: posting to a real channel, the metadata round trip (`run_started_at`, `since`, `last` written by `chat.postMessage` and read back by `conversations.history` with `include_all_metadata`), and the English prompt against the current xAI model.
 
 ### First run
@@ -103,7 +104,7 @@ Uninstalling removes nothing.
 ## Requirements
 
 - research-x: Python 3.9 or later (standard library only), an xAI API key, and a Slack bot token for posting
-- read-x-article: the WebFetch and WebSearch tools in Claude Code. No key
+- read-x-article: Python 3.9 or later (standard library only) and network access to `api.fxtwitter.com` from Bash; the WebFetch and WebSearch tools for the fallbacks. No key
 
 ## Tests
 
@@ -111,4 +112,4 @@ Uninstalling removes nothing.
 bash plugins/research/tests/run-all.sh
 ```
 
-Offline: xAI and Slack are replaced by recorded responses under `tests/fixtures/`. They cover research-x; read-x-article is instructions only and has no script to test.
+Offline: xAI and Slack are replaced by recorded responses under `tests/fixtures/`. They cover research-x and read-x-article's `fetch_x.py`. The fxtwitter fixtures keep the shape of real responses with fictional authors and text.

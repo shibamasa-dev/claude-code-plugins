@@ -27,24 +27,32 @@ Out of scope: collecting a timeline, tallying replies, watching accounts. Use ot
 
 ---
 
-## Step 1: Take the username and status ID from the URL
+## Step 1: Fetch with the script
 
-```text
-https://x.com/{username}/status/{tweet_id}
-https://twitter.com/{username}/status/{tweet_id}
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/skills/read-x-article/scripts/fetch_x.py" "<URL>"
 ```
 
-Ignore query strings such as `?s=20`.
+Pass the URL as the user gave it (`https://x.com/{username}/status/{tweet_id}` or `twitter.com`; a query string such as `?s=20` is fine). The script calls the fxtwitter API directly, so a long X Article comes back whole, which WebFetch does not guarantee. No API key is needed.
+
+| Exit code | Meaning | Next |
+|---|---|---|
+| 0 | Markdown on stdout: title, `Source`, `Author`, `Posted`, `Kind`, the full body, then `## Images` with every image URL | Step 4 |
+| 1 | fxtwitter answered that the post does not exist or was deleted | Tell the user and stop. Don't fall back |
+| 2 | Not an X status URL | Ask the user for the post's URL |
+| 3 | The fetch failed (network, timeout, a sandbox that blocks or cuts the connection to `api.fxtwitter.com`, a response that is not JSON) | Step 2 |
+
+For an X Article the script prints every block of the body in order, with code blocks, links, mentions, embedded posts and images resolved. If the body it printed is empty, go to step 3.
 
 ---
 
-## Step 2: Fetch through the fxtwitter API
+## Step 2: Fallback: fetch with WebFetch
+
+Only when the script exited with 3. Take the username and status ID from the URL and open this with WebFetch:
 
 ```text
 https://api.fxtwitter.com/{username}/status/{tweet_id}
 ```
-
-Open it with WebFetch. No API key is needed.
 
 ### Fields to read
 
@@ -62,10 +70,11 @@ When `tweet.article` is present, the body is in **`tweet.article.content.blocks[
 
 ```text
 tweet.article.title              Article title
-tweet.article.preview_text       The opening preview (about 80 characters). Not the body
+tweet.article.preview_text       The opening preview. Not the body
 tweet.article.content.blocks[]   The body. Join the text of each block
-tweet.article.content.entityMap  Code blocks, media and embedded posts referenced from the blocks
+tweet.article.content.entityMap  Code blocks, dividers, media, embedded posts and links referenced from the blocks
 tweet.article.media_entities[]   Media inside the article
+tweet.article.cover_media        The cover image
 ```
 
 **There is no `tweet.article.text` field.** `preview_text` holds only the opening, so don't mistake it for the body.
@@ -80,18 +89,22 @@ Map each block's `type` to Markdown:
 | `header-one` / `header-two` / `header-three` | `#` / `##` / `###` |
 | `blockquote` | `> ` |
 | `code-block` | Fenced code block |
+| `atomic` | Its entity, below |
 
-Then apply each block's `entityRanges`. `entityMap` is a list of `{key, value}` entries: match each range's `key`, as a string, to an entry's `key`. Replace the range (`offset`, `length`) in the block's text by entry type:
+Then apply each block's `entityRanges`. `entityMap` is a list of `{key, value}` entries: match each range's `key`, as a string, to an entry's `key`. Replace the range (`offset`, `length`, counted in characters) in the block's text by entry type:
 
 | `value.type` | Put in place of the range |
 |---|---|
 | `MARKDOWN` | `value.data.markdown`. Code blocks live here, not in `text`; the value already starts with a ```` ``` ```` fence, so don't fence it again |
+| `DIVIDER` | `---` |
 | `MEDIA` | For each item of `value.data.mediaItems[]`, in order, the image or video from `tweet.article.media_entities[]` whose `media_id` matches its `mediaId` |
 | `TWEET` | A link to `https://x.com/i/status/{value.data.tweetId}` |
+| `LINK` | A Markdown link to `value.data.url` |
+| `TWEMOJI` | Nothing; keep the emoji in the text |
 
 Skipping `MARKDOWN` entities drops every code block from the article.
 
-Links are not in `entityMap`: a block's `data.urls[]` and `data.mentions[]` give `fromIndex`, `toIndex` and `text` for each one. Turn a URL into a Markdown link, and a mention into a link to `https://x.com/{text}`.
+A block's `data.urls[]` and `data.mentions[]` give `fromIndex`, `toIndex` and `text` for URLs and mentions. A URL there often covers the same range as a `LINK` entity; link it once. Turn a mention into a link to `https://x.com/{text}`.
 
 ### When it worked
 
@@ -103,7 +116,7 @@ Links are not in `entityMap`: a block's `data.urls[]` and `data.mentions[]` give
 
 ## Step 3: Fall back to tool.lu
 
-Only when fxtwitter gave no body, or a body that is clearly cut short.
+Only when fxtwitter gave no body, or the WebFetch fallback gave a body that is clearly cut short.
 
 Search with WebSearch for `site:tool.lu {tweet_id}` or `tool.lu {username} {tweet_id}`, find a URL of the form `https://tool.lu/article/{ID}/preview`, and open it with WebFetch.
 
@@ -206,7 +219,7 @@ Give the same summary as step 4, then the path of the saved file (and whether `I
 
 ## Notes
 
-- **Never open an X URL with WebFetch directly.** It returns 402. Always go through fxtwitter
+- **Never open an X URL with WebFetch directly.** It returns 402. Always go through the script or fxtwitter
 - Don't rely on `r.jina.ai`: it sometimes returns 403 for x.com
 - List **every** image URL (don't shorten the list)
 - If the body can't be fetched, don't save a partial file; report the failure

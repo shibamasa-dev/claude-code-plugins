@@ -1,0 +1,474 @@
+{
+ "code": 200,
+ "message": "OK",
+ "tweet": {
+  "url": "https://x.com/example_dev/status/1920000000000000001",
+  "id": "1920000000000000001",
+  "text": "",
+  "raw_text": {
+   "text": "https://t.co/exAmple001",
+   "display_text_range": [
+    0,
+    23
+   ],
+   "facets": []
+  },
+  "author": {
+   "screen_name": "example_dev",
+   "url": "https://x.com/example_dev",
+   "id": "1000000001",
+   "followers": 1200,
+   "following": 80,
+   "likes": 300,
+   "media_count": 40,
+   "name": "Example Dev",
+   "description": "Fictional account used in tests.",
+   "raw_description": {
+    "text": "Fictional account used in tests.",
+    "facets": []
+   },
+   "location": "",
+   "banner_url": "https://pbs.twimg.com/profile_banners/1000000001/1700000000",
+   "avatar_url": "https://pbs.twimg.com/profile_images/1700000000000000000/exampleA_200x200.jpg",
+   "joined": "Mon Jan 01 00:00:00 +0000 2018",
+   "protected": false,
+   "website": {
+    "url": "https://example.dev/",
+    "display_url": "example.dev"
+   },
+   "verification": {
+    "verified": false,
+    "verified_at": null,
+    "type": null
+   },
+   "avatar_color": null
+  },
+  "replies": 4,
+  "retweets": 7,
+  "likes": 52,
+  "bookmarks": 19,
+  "quotes": 1,
+  "created_at": "Fri May 29 18:30:00 +0000 2026",
+  "created_timestamp": 1780079400,
+  "possibly_sensitive": false,
+  "views": 3400,
+  "is_note_tweet": false,
+  "community_note": null,
+  "lang": null,
+  "replying_to": null,
+  "replying_to_status": null,
+  "source": "Twitter Web App",
+  "article": {
+   "created_at": "2026-05-20T09:00:00.000Z",
+   "modified_at": "2026-05-20T09:00:00.000Z",
+   "id": "1919930000000000001",
+   "title": "Quill release notes",
+   "preview_text": "Release notes, May 2026",
+   "cover_media": {
+    "id": "QXBpTWVkaWE6ZXhhbXBsZS0000101",
+    "media_id": "1920000000000000101",
+    "media_info": {
+     "__typename": "ApiImage",
+     "color_info": {
+      "palette": [
+       {
+        "percentage": 94.58,
+        "rgb": {
+         "blue": 15,
+         "green": 15,
+         "red": 15
+        }
+       },
+       {
+        "percentage": 4.67,
+        "rgb": {
+         "blue": 116,
+         "green": 116,
+         "red": 116
+        }
+       },
+       {
+        "percentage": 0.49,
+        "rgb": {
+         "blue": 191,
+         "green": 191,
+         "red": 191
+        }
+       }
+      ]
+     },
+     "original_img_height": 640,
+     "original_img_url": "https://pbs.twimg.com/media/ExAmpleCoverB.jpg",
+     "original_img_width": 1600
+    },
+    "media_key": "3_1920000000000000101"
+   },
+   "content": {
+    "blocks": [
+     {
+      "data": {},
+      "entityRanges": [],
+      "inlineStyleRanges": [],
+      "key": "k0046",
+      "text": "Release notes, May 2026",
+      "type": "unstyled"
+     },
+     {
+      "data": {},
+      "entityRanges": [
+       {
+        "key": 0,
+        "length": 1,
+        "offset": 0
+       }
+      ],
+      "inlineStyleRanges": [],
+      "key": "k0048",
+      "text": " ",
+      "type": "atomic"
+     },
+     {
+      "data": {},
+      "entityRanges": [
+       {
+        "key": 1,
+        "length": 1,
+        "offset": 0
+       }
+      ],
+      "inlineStyleRanges": [],
+      "key": "k0050",
+      "text": " ",
+      "type": "atomic"
+     },
+     {
+      "data": {},
+      "entityRanges": [
+       {
+        "key": 2,
+        "length": 1,
+        "offset": 38
+       }
+      ],
+      "inlineStyleRanges": [
+       {
+        "length": 40,
+        "offset": 0,
+        "style": "Bold"
+       }
+      ],
+      "key": "k0051",
+      "text": "Faster sync for everyone (more coming 🚀)",
+      "type": "header-two"
+     },
+     {
+      "data": {},
+      "entityRanges": [
+       {
+        "key": 3,
+        "length": 1,
+        "offset": 0
+       }
+      ],
+      "inlineStyleRanges": [],
+      "key": "k0053",
+      "text": " ",
+      "type": "atomic"
+     },
+     {
+      "data": {},
+      "entityRanges": [
+       {
+        "key": 4,
+        "length": 16,
+        "offset": 77
+       }
+      ],
+      "inlineStyleRanges": [],
+      "key": "k0055",
+      "text": "Sync is now incremental. Large folders finish in seconds instead of minutes. Read the details.",
+      "type": "unstyled"
+     },
+     {
+      "data": {},
+      "entityRanges": [
+       {
+        "key": 5,
+        "length": 1,
+        "offset": 0
+       }
+      ],
+      "inlineStyleRanges": [],
+      "key": "k0057",
+      "text": " ",
+      "type": "atomic"
+     },
+     {
+      "data": {
+       "urls": [
+        {
+         "fromIndex": 64,
+         "text": "docs.example.dev",
+         "toIndex": 80
+        }
+       ]
+      },
+      "entityRanges": [
+       {
+        "key": 6,
+        "length": 16,
+        "offset": 64
+       },
+       {
+        "key": 7,
+        "length": 29,
+        "offset": 103
+       }
+      ],
+      "inlineStyleRanges": [
+       {
+        "length": 6,
+        "offset": 2,
+        "style": "Bold"
+       }
+      ],
+      "key": "k0060",
+      "text": "🎉 Thanks to sample_writer and the docs team: guides now live at docs.example.dev and the CLI source at code.example.com/sample/quill.",
+      "type": "unstyled"
+     },
+     {
+      "data": {},
+      "entityRanges": [
+       {
+        "key": 8,
+        "length": 1,
+        "offset": 0
+       }
+      ],
+      "inlineStyleRanges": [],
+      "key": "k0062",
+      "text": " ",
+      "type": "atomic"
+     },
+     {
+      "data": {
+       "mentions": [
+        {
+         "fromIndex": 7,
+         "text": "example_dev",
+         "toIndex": 19
+        },
+        {
+         "fromIndex": 24,
+         "text": "sample_writer",
+         "toIndex": 38
+        }
+       ]
+      },
+      "entityRanges": [],
+      "inlineStyleRanges": [],
+      "key": "k0063",
+      "text": "Follow @example_dev and @sample_writer for updates. RELEASE-SENTINEL-LAST",
+      "type": "unstyled"
+     }
+    ],
+    "entityMap": [
+     {
+      "key": "0",
+      "value": {
+       "data": {
+        "entityKey": "00000000-0000-4000-8000-000000000047",
+        "tweetId": "1920000000000000301"
+       },
+       "mutability": "Immutable",
+       "type": "TWEET"
+      }
+     },
+     {
+      "key": "1",
+      "value": {
+       "data": {
+        "entityKey": "00000000-0000-4000-8000-000000000049",
+        "tweetId": "1920000000000000302"
+       },
+       "mutability": "Immutable",
+       "type": "TWEET"
+      }
+     },
+     {
+      "key": "2",
+      "value": {
+       "data": {
+        "url": "https://abs-0.twimg.com/emoji/v2/svg/1f680.svg"
+       },
+       "mutability": "Immutable",
+       "type": "TWEMOJI"
+      }
+     },
+     {
+      "key": "3",
+      "value": {
+       "data": {
+        "entityKey": "00000000-0000-4000-8000-000000000052",
+        "mediaItems": [
+         {
+          "localMediaId": "1",
+          "mediaCategory": "DraftTweetImage",
+          "mediaId": "1920000000000000201"
+         }
+        ]
+       },
+       "mutability": "Immutable",
+       "type": "MEDIA"
+      }
+     },
+     {
+      "key": "4",
+      "value": {
+       "data": {
+        "entityKey": "00000000-0000-4000-8000-000000000054",
+        "url": "https://example.dev/blog/incremental-sync"
+       },
+       "mutability": "Mutable",
+       "type": "LINK"
+      }
+     },
+     {
+      "key": "5",
+      "value": {
+       "data": {
+        "entityKey": "00000000-0000-4000-8000-000000000056",
+        "tweetId": "1920000000000000303"
+       },
+       "mutability": "Immutable",
+       "type": "TWEET"
+      }
+     },
+     {
+      "key": "6",
+      "value": {
+       "data": {
+        "entityKey": "00000000-0000-4000-8000-000000000058",
+        "url": "https://docs.example.dev/"
+       },
+       "mutability": "Mutable",
+       "type": "LINK"
+      }
+     },
+     {
+      "key": "7",
+      "value": {
+       "data": {
+        "entityKey": "00000000-0000-4000-8000-000000000059",
+        "url": "https://code.example.com/sample/quill"
+       },
+       "mutability": "Mutable",
+       "type": "LINK"
+      }
+     },
+     {
+      "key": "8",
+      "value": {
+       "data": {
+        "entityKey": "00000000-0000-4000-8000-000000000061",
+        "mediaItems": [
+         {
+          "localMediaId": "2",
+          "mediaCategory": "DraftTweetImage",
+          "mediaId": "1920000000000000202"
+         }
+        ]
+       },
+       "mutability": "Immutable",
+       "type": "MEDIA"
+      }
+     }
+    ]
+   },
+   "media_entities": [
+    {
+     "id": "QXBpTWVkaWE6ZXhhbXBsZS0000201",
+     "media_id": "1920000000000000201",
+     "media_info": {
+      "__typename": "ApiImage",
+      "color_info": {
+       "palette": [
+        {
+         "percentage": 83.61,
+         "rgb": {
+          "blue": 26,
+          "green": 22,
+          "red": 14
+         }
+        },
+        {
+         "percentage": 14.13,
+         "rgb": {
+          "blue": 141,
+          "green": 122,
+          "red": 45
+         }
+        },
+        {
+         "percentage": 1.99,
+         "rgb": {
+          "blue": 209,
+          "green": 207,
+          "red": 199
+         }
+        }
+       ]
+      },
+      "original_img_height": 450,
+      "original_img_url": "https://pbs.twimg.com/media/ExAmpleMedia1.jpg",
+      "original_img_width": 960
+     },
+     "media_key": "3_1920000000000000201"
+    },
+    {
+     "id": "QXBpTWVkaWE6ZXhhbXBsZS0000202",
+     "media_id": "1920000000000000202",
+     "media_info": {
+      "__typename": "ApiImage",
+      "color_info": {
+       "palette": [
+        {
+         "percentage": 83.61,
+         "rgb": {
+          "blue": 26,
+          "green": 22,
+          "red": 14
+         }
+        },
+        {
+         "percentage": 14.13,
+         "rgb": {
+          "blue": 141,
+          "green": 122,
+          "red": 45
+         }
+        },
+        {
+         "percentage": 1.99,
+         "rgb": {
+          "blue": 209,
+          "green": 207,
+          "red": 199
+         }
+        }
+       ]
+      },
+      "original_img_height": 675,
+      "original_img_url": "https://pbs.twimg.com/media/ExAmpleMedia2.jpg",
+      "original_img_width": 1200
+     },
+     "media_key": "3_1920000000000000202"
+    }
+   ]
+  },
+  "twitter_card": "tweet",
+  "color": null,
+  "provider": "twitter",
+  "reposted_by": null
+ }
+}
