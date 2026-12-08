@@ -109,7 +109,7 @@ review-auto: on
 review-notes: please look closely at permission changes
 ```
 
-A `structural-change:` line, read from the default branch in the same way, replaces `dev-flow`'s default criteria for which changes need an architecture review (one list for plugin repos, another for application repos):
+A `structural-change:` line replaces `dev-flow`'s default criteria for which changes need an architecture review (one list for plugin repos, another for application repos). Unlike the `review-*:` lines, it is never read from the working tree: a repo without an `origin` remote reads its local default branch, so a branch cannot loosen its own gate:
 
 ```
 structural-change: changes to the database schema or to the public REST API

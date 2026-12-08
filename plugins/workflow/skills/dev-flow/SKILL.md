@@ -55,7 +55,7 @@ Things the user decides (whether to make an issue, the GO from architecture revi
   - Changing agreements that others rely on (userConfig keys, PR body format, markers that hooks read, file locations)
   - Adding a blocking condition to an existing hook
 - Application repo: a change to a component's responsibility, to the dependency direction between components, to a public contract, or to how the software is distributed (binaries, packages, deploy units)
-- A `structural-change:` line in the repo's CLAUDE.md (or AGENTS.md) replaces the default list for that repo. Read it from the default branch, like the `review-heavy:` line, so a PR cannot loosen its own gate.
+- A `structural-change:` line in the repo's CLAUDE.md (or AGENTS.md) replaces both the default list and "Not covered" below for that repo. Read it from the default branch (the local one when there is no `origin`), never from the working tree, so a PR cannot loosen its own gate.
 
 **Not covered**: rewording existing skills, bug fixes that keep the agreements, changes to tests or docs only.
 
