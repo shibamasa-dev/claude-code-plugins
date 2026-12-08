@@ -133,6 +133,10 @@ row "map-size: the filled template map fits even a 40-line limit" "$(run "$TMP/o
 repo "$TMP/seq"; printf -- '- id: notes.share\n  purpose: Share a note\n  component: notes\n  tests:\n  - tests/notes_create.test.ts\n  aliases:\n  - send a note\n' >> "$TMP/seq/capabilities.yaml"
 row "a block list at its key's indent is read" "$(run "$TMP/seq")" "0 "
 
+# an apostrophe inside a plain value is not a quote (YAML quotes only open a value)
+repo "$TMP/apos"; printf -- "- id: notes.pin\n  purpose: Pin a user's note   # top of the list\n  aliases: [user's notes]   # words requests use\n  component: notes\n" >> "$TMP/apos/capabilities.yaml"
+row "an apostrophe in a plain value, with a trailing comment, is read" "$(run "$TMP/apos")" "0 "
+
 # unreadable input exits 2 instead of passing
 mkdir -p "$TMP/none"
 row "no .claude/architecture.json exits 2" "$(run "$TMP/none" | cut -d' ' -f1)" 2
@@ -140,5 +144,7 @@ repo "$TMP/bad"; printf 'notes:\n  - create\n' > "$TMP/bad/capabilities.yaml"
 row "a ledger that is not a list of entries exits 2" "$(run "$TMP/bad" | cut -d' ' -f1)" 2
 repo "$TMP/bad2"; printf -- '- id: notes.create\n  aliases: [add a note\n  component: notes\n' > "$TMP/bad2/capabilities.yaml"
 row "an unclosed flow list exits 2" "$(run "$TMP/bad2" | cut -d' ' -f1)" 2
+repo "$TMP/bad3"; printf -- '- id: notes.create\n  aliases: ["add a note]\n  component: notes\n' > "$TMP/bad3/capabilities.yaml"
+row "an unclosed quote in a flow list exits 2" "$(run "$TMP/bad3" | cut -d' ' -f1)" 2
 repo "$TMP/empty"; printf '# no entries yet\n' > "$TMP/empty/capabilities.yaml"
 row "a ledger with only comments passes" "$(run "$TMP/empty")" "0 "

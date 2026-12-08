@@ -33,6 +33,15 @@ class Unreadable(Exception):
     pass
 
 
+def opens_quote(text, i):
+    """A quote opens a value only where a value starts, so an apostrophe in a word is text."""
+    before = text[:i]
+    head = before.rstrip()
+    if not head or head[-1] in "[,":
+        return True
+    return head[-1] in ":-" and len(head) < len(before)
+
+
 def strip_comment(line):
     # A "#" starts a comment at the line start or after whitespace, outside quotes
     quote = None
@@ -40,7 +49,7 @@ def strip_comment(line):
         if quote:
             if c == quote:
                 quote = None
-        elif c in "'\"":
+        elif c in "'\"" and opens_quote(line, i):
             quote = c
         elif c == "#" and (i == 0 or line[i - 1] in " \t"):
             return line[:i].rstrip()
@@ -71,7 +80,7 @@ def split_items(text, where):
         if quote:
             if c == quote:
                 quote = None
-        elif c in "'\"":
+        elif c in "'\"" and opens_quote(text, i):
             quote = c
         elif c == ",":
             items.append(text[start:i])
