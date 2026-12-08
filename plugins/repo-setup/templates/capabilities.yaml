@@ -4,4 +4,4 @@
   purpose: <one line>
   aliases: []                    # the words requests use for it
   component: <component id from the architecture map>
-  tests: []                      # test files or test ids that cover it
+  tests: []                      # tests that cover it: a file path relative to this file's folder, with a "/" (./x for one next to it), or a test id

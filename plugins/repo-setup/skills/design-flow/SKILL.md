@@ -29,5 +29,5 @@ The `workflow:` and `diagram:` parts come from those plugins of this marketplace
 
 ## Where things go
 
-- Map and ledger start from `${CLAUDE_PLUGIN_ROOT}/templates/architecture.md` and `${CLAUDE_PLUGIN_ROOT}/templates/capabilities.yaml`. They go where `.claude/architecture.json` says when it exists, else to `docs/architecture.md` and `capabilities.yaml` at the root. In a monorepo: one map at the root, and a ledger (`<pkg>/capabilities.yaml`) only in packages where duplicates tend to appear.
+- Map and ledger start from `${CLAUDE_PLUGIN_ROOT}/templates/architecture.md` and `${CLAUDE_PLUGIN_ROOT}/templates/capabilities.yaml`. They go where `.claude/architecture.json` names them (codebase-doctor writes it from where they are), else to `docs/architecture.md` and `capabilities.yaml` at the root. In a monorepo: one map at the root, and a ledger (`<pkg>/capabilities.yaml`) only in packages where duplicates tend to appear.
 - Decisions: one issue per design decision, a child of the architecture goal issue. Its body is the current decision; a replaced decision stays as a closed child that the new one links to. In a monorepo the title starts with the owning component's id. No ADR files.

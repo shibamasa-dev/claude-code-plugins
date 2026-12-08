@@ -2,6 +2,20 @@
 
 Change history of the repo-setup plugin (named devtools up to 0.2.2). Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the `version` in plugin.json.
 
+## [0.10.0] - 2026-12-08
+
+### Added
+- codebase-doctor: a `design` phase between `setup` and `build`, for an application repo past setup with little source yet (or when the user says the design is starting). It exits when Check 18 passes; the done criteria are read from `references/design-criteria.md`, not restated.
+- codebase-doctor: Check 18, "Architecture". In `design` it checks that each design criterion holds, that a current copy of the check script and the stack's dependency linter (dependency-cruiser, import-linter, Cargo workspace boundaries, ...; one root config in a monorepo) exist and run in CI, or both in `prChecks` of `.claude/verification.json` when the repo has no CI. From `build` on it also looks for drift between the code and the map. Each finding names the design step that fixes it (a line starting `design step <id>:`), which design-flow reads. SKIP in `setup` and for repos that are not applications. Details in `skills/codebase-doctor/references/architecture-check.md`.
+- codebase-doctor: `scripts/architecture_json.py` writes `.claude/architecture.json` from where the map, the ledgers and the copied check script are (locations only, never a package list) and follows them when they move. It runs in `design`, and later whenever the file exists, also in runs that cannot ask, because the file records no decision. It reports whether the copied script is older than the template.
+- `templates/check-architecture.py`: a standard-library check that a project copies with its version stamp and runs in CI: declared paths exist, ledger ids are unique, each ledger entry's component is in the map and its test paths exist (a path has a `/`, `./x` for a file next to the ledger, and is relative to the ledger's folder; other entries are test ids), and the map stays within `--map-max-lines` (default 150). It exits 2 on a declaration or ledger it cannot read.
+- codebase-doctor: Check 13 proposes `/architect` and `/statechart` when entering `design`, looking for them in `~/.claude/skills/` too.
+- `tests/test-check-architecture.sh` (a pass and a fail case for each check) and `tests/test-architecture-json.sh` (single package, monorepo, moved map, older copy, then the copied script on what was declared); `tests/test-design-flow.sh` also checks that codebase-doctor points at the criteria file without restating it and names only its step ids.
+
+### Changed
+- `references/design-criteria.md`: the `structure` criterion accepts the repo's pre-PR checks in place of CI for a repo without CI. `templates/capabilities.yaml` says how `tests` entries are written (a path relative to the ledger's folder, with a `/`, or a test id).
+- design-flow: map and ledger go where `.claude/architecture.json` names them, else to the default paths, so a declaration without a `map` key still leaves the default in force.
+
 ## [0.9.0] - 2026-12-08
 
 ### Added
