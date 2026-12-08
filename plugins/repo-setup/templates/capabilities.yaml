@@ -1,0 +1,7 @@
+# Capability ledger: one entry per thing the system can do. Looked up by grep, never loaded into context.
+# Entry points are derivable from the code, so they are not listed here.
+- id: <component>.<capability>   # unique, stable
+  purpose: <one line>
+  aliases: []                    # the words requests use for it
+  component: <component id from the architecture map>
+  tests: []                      # test files or test ids that cover it

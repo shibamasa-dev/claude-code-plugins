@@ -2,6 +2,14 @@
 
 Change history of the repo-setup plugin (named devtools up to 0.2.2). Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the `version` in plugin.json.
 
+## [0.9.0] - 2026-12-08
+
+### Added
+- design-flow: a skill that runs the architecture phase of an application repo from 0 to 1. It finds the next design step from codebase-doctor's latest report under `.context/repo-setup/doctor/` (or, when the report names none, the first step whose done criterion does not hold) and calls the part for that step (`diagram:typed-diagram`, `/architect` when installed, `workflow:issue-ops`, `/statechart` when installed and the flow is stateful, `workflow:dev-flow`, a fresh probe subagent). Each design decision is an issue under the architecture goal issue; there are no ADR files.
+- `references/design-criteria.md`: the design steps, each with a stable id, a goal and one checkable done criterion. It is the one place these criteria are written; design-flow points at it.
+- `templates/architecture.md` (purpose, components and responsibilities, boundaries, representative flow; no file or function lists) and `templates/capabilities.yaml` (id, purpose, aliases, component, tests).
+- `tests/test-design-flow.sh`: the skill names exactly the criteria file's step ids, does not restate the criteria, and every plugin path it points at exists.
+
 ## [0.8.0] - 2026-11-27
 
 ### Added
