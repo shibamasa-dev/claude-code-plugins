@@ -16,6 +16,7 @@ Skills for bootstrapping a repo.
 | Skill | Use it for |
 |---|---|
 | `codebase-doctor` | Checks whether a repo has the basics in place (tests, CI, lint, initial security settings, …). In an empty repo it asks the purpose, proposes a stack and records it in CLAUDE.md |
+| `design-flow` | Runs the architecture phase of an app repo from 0 to 1: finds the next design step from the codebase-doctor report and uses the part for that step (a skill, or a fresh subagent for the probe step); each design decision is an issue, not an ADR file. The done criteria are in [`references/design-criteria.md`](references/design-criteria.md) |
 | `remote-setup` | Creates a setup scaffold for cloud environments such as claude.ai/code and Cowork |
 | `verification-skill-builder` | Writes a project's own `verify-<app>` skill that drives the real app in script order in an isolated run, keeps observed evidence, and maps each feature as action → command → result |
 | `python-venv` | Decides where a venv goes (the repo's `.venv`, or a shared venv per purpose when another repo or a worktree uses it), adds packages to a shared venv without breaking it, and cleans up dead venvs: a read-only inventory, `uv pip freeze`, then delete |
@@ -35,7 +36,7 @@ The test-design check in `codebase-doctor` (Check 6b) reads where test artifacts
 | What | Where |
 |---|---|
 | codebase-doctor reports | `.context/repo-setup/doctor/` in the repo; the skill adds `.context/` to `.git/info/exclude` first, so they stay out of git |
-| What the skills set up for you to commit | in the repo: the Decided setup section of `CLAUDE.md`, `.claude/skills/verify-<app>/`, `scripts/remote-setup/` |
+| What the skills set up for you to commit | in the repo: the Decided setup section of `CLAUDE.md`, the architecture map `docs/architecture.md` and capability ledger `capabilities.yaml` (in a monorepo, `<pkg>/capabilities.yaml` in the packages that need one) (design-flow; elsewhere when `.claude/architecture.json` says so), `.claude/skills/verify-<app>/`, `scripts/remote-setup/` |
 | The log of the generated setup script | `~/.cache/remote-setup/<repo>.log` on the machine that runs it |
 
 python-venv writes nothing itself: its inventory script only reads. The frozen `requirements-frozen-<venv name>-<date>.txt` it asks for goes next to the venv being deleted.
@@ -44,7 +45,7 @@ It keeps nothing in its plugin data directory, so uninstalling removes none of t
 
 ## Requirements
 
-macOS or Linux, `python3`, `git`, `gh`; `uv` for python-venv's install and freeze steps (the inventory needs only `python3`)
+macOS or Linux, `python3`, `git`, `gh`; `uv` for python-venv's install and freeze steps (the inventory needs only `python3`); the `workflow` and `diagram` plugins from this marketplace for design-flow's steps, and `/architect` and `/statechart` where installed
 
 ## Tests
 
