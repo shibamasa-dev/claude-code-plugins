@@ -2,6 +2,11 @@
 
 Changes to the print plugin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the `version` in plugin.json.
 
+## [0.2.1] - 2026-12-08
+
+### Fixed
+- The job ID after printing (and the `To cancel: cancel <job>` line) is read by matching the queue name in `lp`'s output. In other locales `lp` puts a translated prefix right before the queue name with no space, and that prefix used to end up in the ID, so the cancel command did not work
+
 ## [0.2.0] - 2026-12-06
 
 ### Changed

@@ -1,9 +1,11 @@
 #!/bin/bash
 # Runs the print skill's cases (tests/cases.json) offline and prints one verdict row per case.
-# Every case runs print.py with --dry-run, a fixed --printer, a saved lpoptions -l file and a saved-defaults file. On top of that, lp, lpstat,
+# Every case runs print.py (with --dry-run, except "lp_stdout" cases below), a fixed --printer, a saved lpoptions -l file and a saved-defaults file. On top of that, lp, lpstat,
 # lpoptions and cancel are shimmed first on PATH: a shim records its call and fails, so the last row checks that
 # nothing reached CUPS. Cases whose "requires" tools (qpdf, Chrome) are missing print a SKIP line, which is not a
-# verdict row and does not count as checked. A case with "expect_exit" expects that exit status instead of 0. A case with "expect_files" also passes --keep-pdf and checks each file
+# verdict row and does not count as checked. A case with "expect_exit" expects that exit status instead of 0. A case with
+# "lp_stdout" runs without --dry-run, with its own lp (prints that file, succeeds) and lpstat (prints nothing) put first
+# on PATH, so the job ID read from lp's output can be checked; those fakes are not the recording shims. A case with "expect_files" also passes --keep-pdf and checks each file
 # on the lp command line (pages, text). print.py runs with its own TMPDIR, so the last row can check that it left no
 # print-skill.* work directory behind.
 cd "$(dirname "$0")" || exit 1
@@ -15,7 +17,7 @@ for c in lp lpstat lpoptions cancel; do
 done
 mkdir "$shims/tmp"
 PATH="$shims:$PATH" PRINT_TEST_TMP="$shims/tmp" python3 -I - <<'PY'
-import json, os, re, shlex, shutil, subprocess, sys
+import json, os, re, shlex, shutil, subprocess, sys, tempfile
 
 def have(tool):
     if tool == "chrome":
@@ -58,10 +60,24 @@ for case in spec["cases"]:
         continue
     cmd = ["python3", "../skills/print/scripts/print.py", *case["args"], "--printer", "EVAL_PRINTER",
            "--lpoptions-file", case["lpoptions"],
-           "--saved-options-file", case.get("saved", "fixtures/saved-defaults-plain.txt"), "--dry-run"]
+           "--saved-options-file", case.get("saved", "fixtures/saved-defaults-plain.txt")]
     if "expect_files" in case:
         cmd.append("--keep-pdf")
-    r = subprocess.run(cmd, capture_output=True, text=True, env=env)
+    run_env, fake = env, None
+    if "lp_stdout" in case:
+        fake = tempfile.mkdtemp(prefix="fake-lp.")
+        for name, body in (("lp", "cat %s\n" % shlex.quote(os.path.abspath(case["lp_stdout"]))), ("lpstat", "")):
+            with open(os.path.join(fake, name), "w") as f:
+                f.write("#!/bin/sh\n" + body + "exit 0\n")
+            os.chmod(os.path.join(fake, name), 0o755)
+        run_env = dict(env, PATH=fake + os.pathsep + env["PATH"])
+    else:
+        cmd.append("--dry-run")
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, env=run_env)
+    finally:
+        if fake:
+            shutil.rmtree(fake, ignore_errors=True)
     want_rc = case.get("expect_exit", 0)
     errs = ["exit %d (expected %d): %s" % (r.returncode, want_rc, r.stderr.strip())] if r.returncode != want_rc else []
     if "expect_files" in case:

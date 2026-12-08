@@ -1,6 +1,6 @@
 {
   "name": "print",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "A skill that prints local files (PDF, image, text, HTML, Markdown) through CUPS (lp). Defaults to black and white, duplex, A4, plain paper, with page numbers; picks the lp options each printer accepts from lpoptions -l and shows pages, sheets and settings before sending",
   "author": {
     "name": "shibamasa-dev"
