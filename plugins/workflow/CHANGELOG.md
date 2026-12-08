@@ -2,6 +2,12 @@
 
 Changes to the workflow plugin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are plugin.json's `version`.
 
+## [0.21.0] - 2026-12-08
+
+### Added
+- dev-flow: what counts as a structural change now depends on the repo type. A repo with a `.claude-plugin/` manifest at the root or under `plugins/*/` keeps the existing list; any other (application) repo defaults to a change to a component's responsibility, to dependency direction, to a public contract, or to how the software is distributed. A `structural-change:` line in the repo's CLAUDE.md (or AGENTS.md) on the default branch replaces the default list (#179).
+- dev-flow: a change made to test a hypothesis states the hypothesis, its scope and the condition for adopting or reverting it in the PR body, and every PR body carries one line `Nearest existing feature: <name or path> — reuse / extend / new (<why>)`. The dev-flow-gate hook checks neither (#179).
+
 ## [0.20.0] - 2026-12-08
 
 ### Added

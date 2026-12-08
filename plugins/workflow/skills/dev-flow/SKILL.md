@@ -47,14 +47,19 @@ Things the user decides (whether to make an issue, the GO from architecture revi
 
 ## 2. Structural-change check
 
-**Structural changes that need a GO**:
+**Structural changes that need a GO** depend on the repo type. A repo with a `.claude-plugin/` manifest at the root or under `plugins/*/` is a plugin repo; any other repo is an application repo.
 
-- Adding or removing a plugin, skill, hook, mod, command, or MCP server
-- Changing plugin boundaries (moving, splitting, or merging parts; adding references between plugins)
-- Changing agreements that others rely on (userConfig keys, PR body format, markers that hooks read, file locations)
-- Adding a blocking condition to an existing hook
+- Plugin repo:
+  - Adding or removing a plugin, skill, hook, mod, command, or MCP server
+  - Changing plugin boundaries (moving, splitting, or merging parts; adding references between plugins)
+  - Changing agreements that others rely on (userConfig keys, PR body format, markers that hooks read, file locations)
+  - Adding a blocking condition to an existing hook
+- Application repo: a change to a component's responsibility, to the dependency direction between components, to a public contract, or to how the software is distributed (binaries, packages, deploy units)
+- A `structural-change:` line in the repo's CLAUDE.md (or AGENTS.md) replaces the default list for that repo. Read it from the default branch, like the `review-heavy:` line, so a PR cannot loosen its own gate.
 
 **Not covered**: rewording existing skills, bug fixes that keep the agreements, changes to tests or docs only.
+
+**Experiments**: a change made to test a hypothesis states the hypothesis, its scope, and the condition for adopting or reverting it in the PR body.
 
 - If the issue has `Arch Review` set, its value overrides your judgment. `Pending` means no implementation PR. `Approved` means the GO is given.
 - A structural change without a GO: if Issue Fields exist, set `Arch Review: Pending`, write the chosen approach and design requirements in the issue body (or a design doc if large), and ask the user for a GO. Until the GO, only investigation, design discussion, and design comments are allowed.
@@ -107,7 +112,7 @@ Create it with the connector's `create_pull_request`. If the repo has a PR templ
   - Not a structural change: `Arch-Review: not-needed — <reason>`
   - Structural change with a GO: `Arch-Review: approved — <where the GO is (link to the issue, design doc, or message)>`
 
-Also put in the body the safety fact from step 3, "Why the change is safe" (the hook does not check it).
+Also put in the body the safety fact from step 3, "Why the change is safe", and one line `Nearest existing feature: <name or path> — reuse / extend / new (<why>)` (the hook checks neither).
 
 **In repos where the tools' automatic review is ON (`review-auto: on`), route before opening the PR.** Following pr-review-triage 2.1, if it is light (and `review-light:` includes `claude`), open it with the `review:light` label. Adding the label after opening may be too late for the tool's first automatic review. The connector's `create_pull_request` cannot pass labels, so only in this case open it with `gh pr create --label review:light`.
 

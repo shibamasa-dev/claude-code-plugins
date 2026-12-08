@@ -109,6 +109,12 @@ review-auto: on
 review-notes: 権限まわりの変更は特に見てほしい
 ```
 
+`structural-change:` の行も同じく既定ブランチから読み、どの変更にアーキテクチャレビューが要るかの `dev-flow` の既定の基準（プラグインのリポ用とアプリケーションのリポ用の2つ）を置き換える:
+
+```
+structural-change: データベースのスキーマか公開 REST API を変える変更
+```
+
 コミットゲートをリポごとに決めるには、既定ブランチに `.claude/verification.json` を置く。userConfig より優先し、`review-*:` の行と同じく `origin/<既定ブランチ>` から（ローカルの `origin/HEAD` を通して）読むので、ブランチは自分を判定するゲートを切ったり緩めたりできない。変更はマージして fetch してから効く。`origin` リモートの無いリポは作業ツリーを読む:
 
 ```json
