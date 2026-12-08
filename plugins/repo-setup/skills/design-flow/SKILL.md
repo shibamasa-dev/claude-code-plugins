@@ -25,6 +25,8 @@ Read the newest report under `.context/repo-setup/doctor/`. Run `repo-setup:code
 | `probe` | A fresh subagent that has not seen this conversation |
 | `parallel` | `workflow:issue-ops` |
 
+The `workflow:` and `diagram:` parts come from those plugins of this marketplace; when one is missing, tell the user to install it.
+
 ## Where things go
 
 - Map and ledger start from `${CLAUDE_PLUGIN_ROOT}/templates/architecture.md` and `${CLAUDE_PLUGIN_ROOT}/templates/capabilities.yaml`. They go where `.claude/architecture.json` says when it exists, else to `docs/architecture.md` and `capabilities.yaml` at the root. In a monorepo: one map at the root, and a ledger (`<pkg>/capabilities.yaml`) only in packages where duplicates tend to appear.
