@@ -412,7 +412,7 @@ Whether an application repo's design holds: in `design`, that its pieces exist; 
 
 ## Boundaries with other skills
 
-This skill **audits and proposes; it does not build**. It writes two things on its own initiative: the Decided setup section, only after the user adopts the proposal, and `.claude/architecture.json` (Check 18), which records where files are and no decision, so a run that cannot ask writes it too. When a fix needs building, hand it to the skill that owns it. Run this one first when the question is "what is missing", then delegate each fix.
+This skill **audits and proposes; it does not build**. It writes two things on its own initiative: the Decided setup section, only after the user adopts the proposal, and `.claude/architecture.json` (Check 18: created in `design`, kept current later only where it exists), which records where files are and no decision, so a run that cannot ask writes it too. When a fix needs building, hand it to the skill that owns it. Run this one first when the question is "what is missing", then delegate each fix.
 
 | To actually do this | Use | Why not this skill |
 |---|---|---|
@@ -429,7 +429,7 @@ This skill **audits and proposes; it does not build**. It writes two things on i
 | Set up a cloud execution environment | `remote-setup` | Check 15 is SKIP by default |
 | Build a project's real-app verification skill | `verification-skill-builder` | Check 17 detects absence only |
 | Produce the design (map, ledger, contracts, decision issues) | `design-flow` (this plugin) | Check 18 finds the unmet step and names it |
-| Write dependency rules | the stack's dependency linter config | Check 18 checks only that the linter is configured and runs in CI |
+| Write dependency rules | the stack's dependency linter config | Check 18 checks only that the linter is configured and runs in CI (or the pre-PR checks) |
 | Hunt for vulnerabilities | `security-review` | Check 11 only verifies the basics are configured |
 | Review a diff or a PR | `code-review` | this skill audits the whole project, not a change |
 | Find and install a skill by capability | the user's skill catalog (if any) → `find-skills` | Check 13 uses that route; it is not a search tool itself |

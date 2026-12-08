@@ -112,11 +112,26 @@ repo "$TMP/refs4"; mkdir -p "$TMP/refs4/tests"; : > "$TMP/refs4/tests/test_notes
 printf -- '- id: notes.edit\n  purpose: Edit a note\n  component: notes\n  tests: ["tests/test_notes.py::test_edit[a,b]", tests/notes_create.test.ts]\n' >> "$TMP/refs4/capabilities.yaml"
 row "refs: a quoted test id with a comma stays one entry and passes" "$(run "$TMP/refs4")" "0 "
 
+repo "$TMP/refs5"; printf -- '- id: notes.list\n  purpose: List notes\n  component: notes\n  tests: [./notes_list.test.ts]\n' >> "$TMP/refs5/capabilities.yaml"
+row "refs: a root-level test written as ./file that does not exist fails" "$(run "$TMP/refs5")" "1 refs|"
+: > "$TMP/refs5/notes_list.test.ts"
+row "refs: the same ./file passes once it exists" "$(run "$TMP/refs5")" "0 "
+repo "$TMP/refs6"; mkdir -p "$TMP/refs6/packages/api/tests"; : > "$TMP/refs6/packages/api/tests/notes_archive.test.ts"
+printf -- '- id: notes.archive\n  purpose: Archive a note\n  component: notes\n  tests: [tests/notes_archive.test.ts]\n' > "$TMP/refs6/packages/api/capabilities.yaml"
+printf '{"map": "docs/architecture.md", "ledgers": ["capabilities.yaml", "packages/api/capabilities.yaml"]}\n' > "$TMP/refs6/.claude/architecture.json"
+row "refs: a package ledger's test path resolves from the ledger's folder" "$(run "$TMP/refs6")" "0 "
+rm "$TMP/refs6/packages/api/tests/notes_archive.test.ts"
+row "refs: and fails when that package file is gone" "$(run "$TMP/refs6")" "1 refs|"
+
 # map-size
 repo "$TMP/size"; for i in $(seq 1 150); do echo "- line $i" >> "$TMP/size/docs/architecture.md"; done
 row "map-size: a map over 150 lines fails" "$(run "$TMP/size")" "1 map-size|"
 row "map-size: --map-max-lines raises the limit" "$(run "$TMP/size" --map-max-lines 250)" "0 "
 row "map-size: the filled template map fits even a 40-line limit" "$(run "$TMP/ok" --map-max-lines 40)" "0 "
+
+# a block list at the same indent as its key is valid YAML
+repo "$TMP/seq"; printf -- '- id: notes.share\n  purpose: Share a note\n  component: notes\n  tests:\n  - tests/notes_create.test.ts\n  aliases:\n  - send a note\n' >> "$TMP/seq/capabilities.yaml"
+row "a block list at its key's indent is read" "$(run "$TMP/seq")" "0 "
 
 # unreadable input exits 2 instead of passing
 mkdir -p "$TMP/none"

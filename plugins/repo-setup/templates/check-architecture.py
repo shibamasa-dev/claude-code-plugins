@@ -14,7 +14,8 @@ Checks:
   paths     every declared path exists
   ids       every ledger entry has an id, unique across all ledgers
   refs      each ledger entry's component is a component in the map's Components table, and each tests entry
-            that is a path (contains "/"; the part before "::" or "#") exists
+            that is a path exists. A path contains "/" (write ./x for a file next to the ledger) and is relative to
+            the ledger's folder; the part before "::" or "#" is checked. Other entries are test ids, not checked
   map-size  the map has at most --map-max-lines lines
 
 Usage: python3 check-architecture.py [--root DIR] [--map-max-lines N]
@@ -96,7 +97,7 @@ def read_ledger(path):
             body, indent = body[2:].strip(), 2
         elif entry is None:
             raise Unreadable(f"{where}: expected a list entry starting with '- '")
-        if list_key and indent > 2 and body.startswith("- "):
+        if list_key and indent >= 2 and body.startswith("- "):
             entry[list_key].append(scalar(body[2:]))
             continue
         m = re.match(r"^([A-Za-z_][\w-]*):(?:\s+(.*))?$", body)
@@ -169,7 +170,7 @@ def check(root, max_lines):
             tests = e.get("tests", [])
             for t in tests if isinstance(tests, list) else [tests]:
                 target = re.split(r"::|#", t, maxsplit=1)[0]
-                if "/" in target and not (root / target).exists():
+                if "/" in target and not (path.parent / target).exists():
                     problems.append(f"refs: {rel} {label} lists test {t}, but {target} does not exist")
     return problems
 
