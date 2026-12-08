@@ -1,8 +1,8 @@
 ---
 name: codebase-doctor
 description: Use when auditing a codebase for essential application features, when setting up a newly created repository (in an empty one it asks the purpose, proposes a stack and records the decision in CLAUDE.md), when onboarding to an existing codebase, when quality issues arise in vibe-coded projects, or when reviewing project setup at a phase boundary. Checks both implementation quality and agent working environment (CLAUDE.md, permissions, project-scoped skills, hooks). Idempotent — safe to run repeatedly. Triggers on "/codebase-doctor", "check codebase quality", "audit this codebase", "what's missing in this project", 「プロジェクト設定を見直して」「テストフェーズに入るので設定を見直したい」「リポジトリを作ったので初期設定して」「このプロジェクトに必要なスキルを入れたい」.
-last_reviewed: 2026-09-23
-review_after: 2027-03-22
+last_reviewed: 2026-12-08
+review_after: 2027-06-08
 ---
 
 # Codebase Doctor
@@ -89,9 +89,12 @@ Look for manifests anywhere in the repository (a monorepo's `apps/web/package.js
 | Phase | Signals | Weighted checks |
 |-------|---------|-----------------|
 | `setup` | few commits, no tests, no CI, no CLAUDE.md, or no manifest yet | 1, 12, 13, 16 — guidelines, permissions, stack-matched skills, toolchain |
-| `build` | source growing, tests thin or absent, no deploy config | 2-5, 13, 14, 16, 17 — implementation basics, skills, automation, toolchain, real-app verification |
+| `design` | an application repo past `setup` (guidelines, manifest and CI in place) with little application source yet, or the user says the design is starting | 1, 13, 16, 18 — guidelines, design skills, toolchain, architecture |
+| `build` | source growing, tests thin or absent, no deploy config | 2-5, 13, 14, 16, 17, 18 — implementation basics, skills, automation, toolchain, real-app verification, architecture drift |
 | `test` | tests exist or user says testing is starting; CI config present | 6, 6b, 9, 10, 12, 13, 16, 17 — testing, test-design knowledge, validation, test-command permissions, testing skills, CI wiring, real-app verification |
 | `release` | deploy config, tags/releases, production branch | 4, 11, 12, 15 — config, security, permissions, remote execution |
+
+`design` exits when Check 18 passes; its done criteria are in `${CLAUDE_PLUGIN_ROOT}/references/design-criteria.md`.
 
 State the detected phase in the report. Checks outside the weighted set still run, but fixes for them are proposed at lower priority.
 
@@ -332,7 +335,7 @@ These look at how well the project is set up **for agent work**, not at the appl
 - The stack and phase have matching skills in `<project>/.claude/skills/`
 - **How to decide what is missing**:
   1. List what is installed — `ls <project>/.claude/skills/` and `<project>/skills-lock.json`
-  2. Map the detected stack and phase to capabilities (Next.js → React optimization / UI review; Cloudflare Workers → Workers idioms; entering `test` → browser and E2E testing; entering `release` → deploy and threat modeling)
+  2. Map the detected stack and phase to capabilities (Next.js → React optimization / UI review; Cloudflare Workers → Workers idioms; entering `design` → `/architect` and `/statechart`; entering `test` → browser and E2E testing; entering `release` → deploy and threat modeling). `/architect` and `/statechart` usually live in user scope, so look in `~/.claude/skills/` too before proposing them
   3. Look those capabilities up in the user's skill catalog, if they keep one (an index of skill stores by what they give you)
   4. **Only if the catalog has no store for it (or there is no catalog)**, search with `find-skills` / `npx skills find <keyword>` — and add any newly found store to the catalog if one exists
 - **PASS**: the capabilities this phase needs are installed
@@ -400,9 +403,16 @@ Whether the project has its own skill that drives the real app the way users do 
 - **Do not put the phase into the PASS/WARN/FAIL decision.** As with 6b, the phase only sets how loudly to report
 - **Fix**: propose running the `verification-skill-builder` skill (this plugin). It first decides whether the project is big enough to need one, so a small CLI may end with "not needed" — report that outcome as is. This check does not write the skill itself
 
+#### 18. Architecture
+Whether an application repo's design holds: in `design`, that its pieces exist; from `build` on, that the code has not drifted from them. What holds, the rating and the finding form are in `references/architecture-check.md`; read it before rating.
+
+- **Locations**: in `design`, and in later phases when `.claude/architecture.json` exists, run `python3 ${CLAUDE_PLUGIN_ROOT}/skills/codebase-doctor/scripts/architecture_json.py --root <repo>`. Report what it changed and whether the copied check script is older than the template
+- **SKIP**: the phase is `setup`, or the repo is not an application (docs, config, a plugin or skill collection)
+- **Fix**: each finding names the design-flow step that fixes it; the check script comes from `${CLAUDE_PLUGIN_ROOT}/templates/check-architecture.py`
+
 ## Boundaries with other skills
 
-This skill **audits and proposes; it does not build**. The one thing it writes on its own initiative is the Decided setup section, and only after the user adopts the proposal. When a fix needs building, hand it to the skill that owns it. Run this one first when the question is "what is missing", then delegate each fix.
+This skill **audits and proposes; it does not build**. It writes two things on its own initiative: the Decided setup section, only after the user adopts the proposal, and `.claude/architecture.json` (Check 18), which records where files are and no decision, so a run that cannot ask writes it too. When a fix needs building, hand it to the skill that owns it. Run this one first when the question is "what is missing", then delegate each fix.
 
 | To actually do this | Use | Why not this skill |
 |---|---|---|
@@ -418,6 +428,8 @@ This skill **audits and proposes; it does not build**. The one thing it writes o
 | Enforce where docs and scripts live | `repo-structure-guard` hook (guards plugin) | this skill does not check layout |
 | Set up a cloud execution environment | `remote-setup` | Check 15 is SKIP by default |
 | Build a project's real-app verification skill | `verification-skill-builder` | Check 17 detects absence only |
+| Produce the design (map, ledger, contracts, decision issues) | `design-flow` (this plugin) | Check 18 finds the unmet step and names it |
+| Write dependency rules | the stack's dependency linter config | Check 18 checks only that the linter is configured and runs in CI |
 | Hunt for vulnerabilities | `security-review` | Check 11 only verifies the basics are configured |
 | Review a diff or a PR | `code-review` | this skill audits the whole project, not a change |
 | Find and install a skill by capability | the user's skill catalog (if any) → `find-skills` | Check 13 uses that route; it is not a search tool itself |
