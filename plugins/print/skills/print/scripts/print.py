@@ -489,8 +489,9 @@ def send(args, printer, chosen, missing, duplex_on, copies, per_side, workdir):
     if r.returncode != 0:
         die("lp failed: " + (r.stderr.strip() or r.stdout.strip()))
     print(r.stdout.strip())
-    m = re.search(r"(\S+-\d+)", r.stdout)
-    job = m.group(1) if m else None
+    # Match the queue name itself: in other locales lp puts a translated prefix right before it, with no space
+    m = re.search(re.escape(printer) + r"-\d+", r.stdout)
+    job = m.group(0) if m else None
     print(run(["lpstat", "-o", printer]).stdout.strip()
           or "(The job is not in the queue: it has already printed, or the queue is stopped)")
     if job:

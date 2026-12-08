@@ -1,5 +1,5 @@
 {
-  "description": "Cases for the print skill. They grade the output of scripts/print.py --dry-run (the lp command line, sheet count, whether pages are numbered, settings that could not be set). lpoptions fixtures: lpoptions-epson-ep30va.txt is the unedited output of `lpoptions -p <queue> -l` for a real EPSON EP-30VA on macOS (2026-10-08). ipp-generic and kgray-noduplex are made up (each says so in its comments). Expected sheet counts were worked out by hand as ceil(ceil(pages / pages per side) / (2 for duplex, 1 for one-sided)) x copies. The PDF samples have 7 pages (checked with pdfinfo). A case with expect_files also runs with --keep-pdf and checks each file on the lp command line, in order (pages with pdfinfo, text with pdftotext). Each case also takes a saved-defaults file (the output of `lpoptions -p <queue>` without -l) in \"saved\"; without one it gets fixtures/saved-defaults-plain.txt (nothing saved). Run by tests/test-print.sh, from the tests directory.",
+  "description": "Cases for the print skill. They grade the output of scripts/print.py --dry-run (the lp command line, sheet count, whether pages are numbered, settings that could not be set). lpoptions fixtures: lpoptions-epson-ep30va.txt is the unedited output of `lpoptions -p <queue> -l` for a real EPSON EP-30VA on macOS (2026-10-08). ipp-generic and kgray-noduplex are made up (each says so in its comments). Expected sheet counts were worked out by hand as ceil(ceil(pages / pages per side) / (2 for duplex, 1 for one-sided)) x copies. The PDF samples have 7 pages (checked with pdfinfo). A case with expect_files also runs with --keep-pdf and checks each file on the lp command line, in order (pages with pdfinfo, text with pdftotext). Each case also takes a saved-defaults file (the output of `lpoptions -p <queue>` without -l) in \"saved\"; without one it gets fixtures/saved-defaults-plain.txt (nothing saved). A case with lp_stdout runs without --dry-run against a fake lp that prints that file and succeeds (and a fake lpstat that prints nothing), to check the job ID read from lp's output. lp-stdout-en.txt is the English shape CUPS prints (`request id is <queue>-<n> (<k> file(s))`). lp-stdout-ja.txt is made up after issue #171 (no captured sample): a translated prefix with no space before the queue name. Run by tests/test-print.sh, from the tests directory.",
   "cases": [
     {
       "id": "epson-default",
@@ -198,6 +198,24 @@
       "expect_contains": ["Total: 4 pages → 3 sheets (duplex)"],
       "expect_not_contains": [],
       "expect_files": [{"pages": 1, "text": "ALPHA"}, {"pages": 3, "text": "BRAVO"}]
+    },
+    {
+      "id": "job-id-english",
+      "description": "lp's English output gives the job ID EVAL_PRINTER-12 and its cancel command",
+      "args": ["fixtures/doc-7p-numbered.pdf"],
+      "lpoptions": "fixtures/lpoptions-epson-ep30va.txt",
+      "lp_stdout": "fixtures/lp-stdout-en.txt",
+      "expect_contains": ["To cancel: cancel EVAL_PRINTER-12\n"],
+      "expect_not_contains": ["(--dry-run: nothing sent)"]
+    },
+    {
+      "id": "job-id-localized-prefix",
+      "description": "A translated prefix glued to the queue name in lp's output is left out of the job ID: the cancel command names EVAL_PRINTER-12 only",
+      "args": ["fixtures/doc-7p-numbered.pdf"],
+      "lpoptions": "fixtures/lpoptions-epson-ep30va.txt",
+      "lp_stdout": "fixtures/lp-stdout-ja.txt",
+      "expect_contains": ["To cancel: cancel EVAL_PRINTER-12\n"],
+      "expect_not_contains": ["(--dry-run: nothing sent)"]
     }
   ]
 }
