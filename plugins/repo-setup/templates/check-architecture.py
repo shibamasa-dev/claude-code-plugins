@@ -59,8 +59,25 @@ def value(text, where):
         if not text.endswith("]"):
             raise Unreadable(f"{where}: unclosed list")
         inner = text[1:-1].strip()
-        return [scalar(x) for x in inner.split(",")] if inner else []
+        return [scalar(x) for x in split_items(inner, where)] if inner else []
     return scalar(text)
+
+
+def split_items(text, where):
+    """Split a flow list's inside on commas outside quotes."""
+    items, start, quote = [], 0, None
+    for i, c in enumerate(text):
+        if quote:
+            if c == quote:
+                quote = None
+        elif c in "'\"":
+            quote = c
+        elif c == ",":
+            items.append(text[start:i])
+            start = i + 1
+    if quote:
+        raise Unreadable(f"{where}: unclosed quote in a list")
+    return items + [text[start:]]
 
 
 def read_ledger(path):

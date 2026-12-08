@@ -108,6 +108,10 @@ row "refs: a test path that does not exist fails (the part before ::)" "$(run "$
 repo "$TMP/refs3"; printf '{"ledgers": ["capabilities.yaml"]}\n' > "$TMP/refs3/.claude/architecture.json"
 row "refs: a ledger with no map declared fails" "$(run "$TMP/refs3")" "1 refs|"
 
+repo "$TMP/refs4"; mkdir -p "$TMP/refs4/tests"; : > "$TMP/refs4/tests/test_notes.py"
+printf -- '- id: notes.edit\n  purpose: Edit a note\n  component: notes\n  tests: ["tests/test_notes.py::test_edit[a,b]", tests/notes_create.test.ts]\n' >> "$TMP/refs4/capabilities.yaml"
+row "refs: a quoted test id with a comma stays one entry and passes" "$(run "$TMP/refs4")" "0 "
+
 # map-size
 repo "$TMP/size"; for i in $(seq 1 150); do echo "- line $i" >> "$TMP/size/docs/architecture.md"; done
 row "map-size: a map over 150 lines fails" "$(run "$TMP/size")" "1 map-size|"
