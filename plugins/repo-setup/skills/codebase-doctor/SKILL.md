@@ -407,7 +407,7 @@ Whether the project has its own skill that drives the real app the way users do 
 Whether an application repo's design holds: in `design`, that its pieces exist; from `build` on, that the code has not drifted from them. What holds, the rating and the finding form are in `references/architecture-check.md`; read it before rating.
 
 - **Locations**: in `design`, and in later phases when `.claude/architecture.json` exists, run `python3 ${CLAUDE_PLUGIN_ROOT}/skills/codebase-doctor/scripts/architecture_json.py --root <repo>`. Report what it changed and whether the copied check script is older than the template
-- **SKIP**: the phase is `setup`, or the repo is not an application (docs, config, a plugin or skill collection)
+- **SKIP** only when the phase is `setup` or the repo is not an application (docs, config, a plugin or skill collection). A later-phase app with no `.claude/architecture.json` is rated, not skipped
 - **Fix**: each finding names the design-flow step that fixes it; the check script comes from `${CLAUDE_PLUGIN_ROOT}/templates/check-architecture.py`
 
 ## Boundaries with other skills
