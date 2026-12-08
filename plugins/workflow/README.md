@@ -109,6 +109,12 @@ review-auto: on
 review-notes: please look closely at permission changes
 ```
 
+A `structural-change:` line replaces `dev-flow`'s default criteria for which changes need an architecture review (one list for plugin repos, another for application repos). Unlike the `review-*:` lines, it is never read from the working tree: a repo without an `origin` remote reads its local default branch, so a branch cannot loosen its own gate:
+
+```
+structural-change: changes to the database schema or to the public REST API
+```
+
 To set the commit gate per repo, put `.claude/verification.json` on the default branch. It takes precedence over userConfig and, like the `review-*:` lines, is read from `origin/<default>` (through the local `origin/HEAD`), so a branch cannot turn off or loosen the gate it is judged by; a change takes effect once it is merged and fetched. A repo without an `origin` remote reads the working tree:
 
 ```json
