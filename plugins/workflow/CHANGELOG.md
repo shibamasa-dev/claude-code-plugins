@@ -2,6 +2,11 @@
 
 Changes to the workflow plugin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are plugin.json's `version`.
 
+## [0.20.0] - 2026-12-08
+
+### Added
+- weekly-orchestrator-base: a progress answer now has two parts: the goal overview first (including which next steps can run in parallel while work waits on the user's check), then a "Waiting on you" list (0 items is stated too) of open PRs awaiting the user's review or merge decision, decisions put to the user and documents awaiting confirmation, urgent ones first, each with a link the user can open and a recommendation where there is one. The answer carries no opening verdict, risk section or work narration.
+
 ## [0.19.2] - 2026-12-06
 
 ### Fixed
