@@ -28,10 +28,10 @@ For each missing layer, propose one or two techniques that exist in the detected
 
 ## Report
 
-Terminal, one line after the check list:
+Terminal, one line after the check list, naming layers by number (`none` when a side is empty):
 
 ```
-Layers (<phase>): covered <n> (<evidence>), ... · missing <n> → <technique>, ...
+Layers (<phase>): covered L3 (<evidence>), L6 (<evidence>) · missing L4 → <technique>
 ```
 
 Report file: a `## Verification Layers` section after the Summary, one row per layer in the phase's minimum (layer, covered or missing, evidence or proposal). Missing layers also go into Fix Proposals, since Step 5 covers only FAIL and WARN checks, and through the same user review.
