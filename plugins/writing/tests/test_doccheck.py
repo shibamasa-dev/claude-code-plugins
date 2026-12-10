@@ -259,6 +259,26 @@ class Check(Base):
                 rc, out = self.check(doc, self.outline("outline-consult.md"))
                 self.assertIn("figures-zero", ids(out, "fail"))
 
+    def test_a_comment_marker_inside_a_code_block_hides_nothing(self):
+        with open(os.path.join(FIX, "doc-pass.md"), encoding="utf-8") as f:
+            text = f.read()
+        doc = self.write("doc.md", text.replace("## 2. 資料が示していること",
+                                                "```html\n<!--\n```\n\n## 2. 資料が示していること")
+                         .replace("## 3. 提言", "<!-- 書き手のメモ -->\n\n## 3. 提言"))
+        rc, out = self.check(doc, self.outline("outline-consult.md"))
+        self.assertEqual(rc, 0, out)
+        self.assertIn("report headings: H2 3 / H3 0", out)
+
+    def test_examples_inside_code_blocks_are_not_figures(self):
+        with open(os.path.join(FIX, "doc-zero-figures.md"), encoding="utf-8") as f:
+            text = f.read()
+        for name, example in (("a planned image", "```markdown\n![例](img/now.png)\n```"),
+                              ("a mermaid block", "````markdown\n```mermaid\nflowchart LR\n  A --> B\n```\n````")):
+            with self.subTest(name):
+                doc = self.write("doc.md", text.replace("## 2. 資料", example + "\n\n## 2. 資料"))
+                rc, out = self.check(doc, self.outline("outline-consult.md"))
+                self.assertIn("figures-zero", ids(out, "fail"))
+
     def test_missing_file_exits_2(self):
         rc, _ = run("check", os.path.join(FIX, "no-such.md"), "--outline", os.path.join(FIX, "outline-consult.md"))
         self.assertEqual(rc, 2)
@@ -299,6 +319,12 @@ class Skeleton(Base):
         self.assertEqual(rc, 0)
         self.assertNotIn("隠した節", out)
         self.assertNotIn("隠した段落です。", out)
+
+    def test_a_mermaid_example_inside_a_code_block_is_not_shown_as_a_figure(self):
+        doc = self.write("doc.md", "# 題\n\n## 1. 流れ\n\n本文の主張です。\n\n````markdown\n```mermaid\nflowchart LR\n```\n````\n")
+        rc, out = run("skeleton", doc, "--outline", self.outline("outline-inform.md"))
+        self.assertEqual(rc, 0)
+        self.assertNotIn("Mermaid", out)
 
     def test_listed_image_is_shown_once(self):
         rc, out = run("skeleton", os.path.join(FIX, "doc-pass.md"), "--outline", self.outline("outline-consult.md"))

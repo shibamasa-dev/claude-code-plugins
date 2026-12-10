@@ -38,7 +38,7 @@ Skills for writing documents for outside readers.
 | `figures-zero` | the document has no figure or source clipping, and the approved outline does not say `figures: none (<reason>)` |
 | `chapters` | the document has another number of H2 chapters than the outline, or has them in another order |
 
-Everything else is reported, not judged: a heading worded differently from the outline, a planned figure not found, where the conclusion phrase first appears, the changes noted after approval, prose length, tables, headings and figures. Heading wording and figures can change without a new approval; they are noted in the outline and named in the final report. A figure is found by the string the outline gives for it (an image path, the file name in an include line, a caption), or as a Markdown image, `<img>`, `<svg>`, `<figure>` or a `mermaid` block.
+Everything else is reported, not judged: a heading worded differently from the outline, a planned figure not found, where the conclusion phrase first appears, the changes noted after approval, prose length, tables, headings and figures. Heading wording and figures can change without a new approval; they are noted in the outline and named in the final report. Adding or dropping `figures: none` does need a new approval. A figure is found by the string the outline gives for it (an image path, the file name in an include line, a caption), or as a Markdown image, `<img>`, `<svg>`, `<figure>` or a `mermaid` block.
 
 ### Check skills it calls
 
@@ -67,7 +67,7 @@ No settings and no hooks. Nothing goes into the plugin's data directory.
 
 - Document types: research reports only. Proposals and weekly reports get their own reference files later
 - `doccheck.py` reads Markdown. A document built into HTML is checked from its Markdown source
-- HTML comments are skipped, so headings and images inside them do not count. The one exception is an include line, a one-line `<!-- name: file -->`
+- HTML comments outside code blocks are skipped, so headings and images inside them do not count, and nor do images or `mermaid` blocks shown inside a code block. The one exception is an include line, a one-line `<!-- name: file -->`
 - Whether material holds for the reader, whether a paragraph leaves a hole when deleted, and whether a chapter builds toward the conclusion are judgment; the script does not check them
 
 ## Requirements

@@ -44,7 +44,7 @@ Show the outline and ask the user to approve it, with a question they answer (As
 - Changes: edit the outline, ask again.
 - Nobody can answer (a scheduled run, no user reachable): write the outline, report its path to whoever started the session, and stop. Do not approve it yourself and do not continue after a timeout.
 
-Changing an argument field later, or adding or removing a chapter, needs the gate again; `check` fails until it is re-approved. Heading wording and figures or clippings can change without it: note each change under "Changes after approval" in the outline and name it in the final report.
+Changing an argument field later, or adding or removing a chapter, needs the gate again; `check` fails until it is re-approved. Heading wording and figures or clippings can change without it: note each change under "Changes after approval" in the outline and name it in the final report. Going from `figures: none` to having figures, or the other way, changes an argument field and needs the gate again.
 
 ### 3. Material
 
@@ -70,7 +70,7 @@ Write to the approved outline, chapters in order. As a rule each chapter opens w
 python3 ${CLAUDE_PLUGIN_ROOT}/skills/doc-flow/scripts/doccheck.py check <document.md> --outline <outline.md>
 ```
 
-It reads the document as it renders: HTML comments are skipped, except an include line, a one-line `<!-- name: file -->` that the build replaces.
+It reads the document as it renders: HTML comments outside code blocks are skipped, except an include line, a one-line `<!-- name: file -->` that the build replaces.
 
 | Fail id | Means | Go back to |
 |---|---|---|
@@ -97,7 +97,7 @@ Ask for this, in this form:
 4. Paragraphs that do not matter to this reader.
 5. The missing step in the argument, if any.
 
-Save the answer as `argument-read.md`. A mismatch with the outline's conclusion, or a "no", is a diagnosis, not an automatic restart: decide whether the body's writing is at fault (fix it in step 5) or the outline's argument is (step 1, then the gate), and say which in the report. An "unclear" chapter is rewritten and the read runs once more; if it is still unclear, show the user.
+Save the answer as `argument-read.md`. A mismatch with the outline's conclusion, or a "no", is a diagnosis, not an automatic restart: decide whether the body's writing is at fault (fix it in step 5) or the outline's argument is (step 1, then the gate), and say which in the report. An "unclear" chapter is rewritten and the read runs once more; if it is still unclear, show the user. After any change to the body, run step 6 again, so the final report gives the results for the document as sent.
 
 ### 8. Check skills
 
@@ -115,6 +115,6 @@ Then report to the user: the check results and the reports that matter, the argu
 
 ### 9. Send-back
 
-When the reader sends the document back, record the lessons before changing anything else. One line per lesson under Lessons in `writing-playbook.md`, with its scope (a reader, a document type, or all), where the send-back is recorded, and the reader's own words kept apart from the lesson drawn from them. A standing assumption about the reader goes under their block in Readers. Then take stock of the lines with the same scope: merge duplicates, and rewrite or delete what the new line supersedes.
+When the reader sends the document back, record the lessons before changing anything else. With no playbook, offer again to create one; when that is declined or nobody can answer, put the lessons in the report to the user instead, in the same form. One line per lesson under Lessons in `writing-playbook.md`, with its scope (a reader, a document type, or all), where the send-back is recorded, and the reader's own words kept apart from the lesson drawn from them. A standing assumption about the reader goes under their block in Readers. Then take stock of the lines with the same scope: merge duplicates, and rewrite or delete what the new line supersedes.
 
 Go back by the reason: the argument → step 1; the material → step 3; the figures → step 4; the sentences → step 8.

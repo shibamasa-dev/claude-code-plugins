@@ -75,9 +75,45 @@ INCLUDE = re.compile(r"<!--[ \t]*[\w.-]+:[ \t]*[^\s>]+[ \t]*-->")
 
 
 def visible(text):
-    """The document as it renders: writer comments (<!-- ... -->) removed before any scan.
-    An include line, a one-line comment of the form <!-- name: file -->, is kept: the build replaces it."""
-    return re.sub(r"<!--.*?-->", lambda m: m.group(0) if INCLUDE.fullmatch(m.group(0)) else "", text, flags=re.S)
+    """The document as it renders: writer comments (<!-- ... -->) outside fenced code blocks removed before
+    any scan. An include line, a one-line comment of the form <!-- name: file -->, is kept: the build replaces it."""
+    out, mark, in_comment = [], None, False
+    for line in text.splitlines():
+        if not in_comment:
+            was, mark = mark, fence(line, mark)
+            if was is not None or mark is not None:
+                out.append(line)
+                continue
+        kept, rest = [], line
+        while rest:
+            if in_comment:
+                end = rest.find("-->")
+                rest, in_comment = ("", True) if end < 0 else (rest[end + 3:], False)
+                continue
+            start = rest.find("<!--")
+            if start < 0:
+                kept.append(rest)
+                break
+            kept.append(rest[:start])
+            end = rest.find("-->", start + 4)
+            if end < 0:
+                rest, in_comment = "", True
+                continue
+            if INCLUDE.fullmatch(rest[start:end + 3]):
+                kept.append(rest[start:end + 3])
+            rest = rest[end + 3:]
+        out.append("".join(kept))
+    return "\n".join(out)
+
+
+def mermaid_blocks(text):
+    """Fenced mermaid blocks that render: openers outside any other fenced block."""
+    count, mark = 0, None
+    for line in text.splitlines():
+        was, mark = mark, fence(line, mark)
+        if was is None and mark is not None and re.match(r"^\s*(?:```|~~~)\s*mermaid\b", line):
+            count += 1
+    return count
 
 
 # ---------- outline ----------
@@ -203,7 +239,7 @@ def strip_fences(text):
 def standard_embeds(text):
     """Figures embedded the standard ways: Markdown images, <figure> blocks, <img>/<svg> outside a <figure>,
     fenced mermaid blocks. Blockquotes are not counted (documents use them for leads and asides)."""
-    mermaid = len(re.findall(r"^\s*(?:```|~~~)\s*mermaid\b", text, re.M))
+    mermaid = mermaid_blocks(text)
     prose = strip_fences(text)
     figures = len(re.findall(r"<figure\b", prose, re.I))
     rest = re.sub(r"<figure\b.*?</figure>", "", prose, flags=re.I | re.S)
@@ -289,7 +325,8 @@ def cmd_check(args):
     for p in outline_problems(o):
         fails.append(("outline", p))
 
-    found = [f for f in o["figures"] if f["ref"] and f["ref"] in dtext]
+    prose = strip_fences(dtext)
+    found = [f for f in o["figures"] if f["ref"] and f["ref"] in prose]
     embeds = standard_embeds(dtext)
     figures = len(found) if found else embeds
     if figures == 0 and not (figures_none(o) and approved):
@@ -364,7 +401,7 @@ def cmd_skeleton(args):
         if i:
             out.append("## %s" % ch["heading"] + (" (full text)" if i in full else ""))
         raw = "\n".join(ch["lines"])
-        listed = [f for f in o["figures"] if f["ref"] and f["ref"] in raw]
+        listed = [f for f in o["figures"] if f["ref"] and f["ref"] in strip_fences(raw)]
         if i in full:  # the body as written, without writer comments; listed figures still named
             out.append(re.sub(r"<!--.*?-->", "", raw, flags=re.S).strip())
             out += ["[%s: %s]" % (f["kind"], f["what"] or f["ref"]) for f in listed] + [""]
@@ -394,8 +431,7 @@ def cmd_skeleton(args):
                 out.append("[figure: %s]" % alt)
         for cap in re.findall(r"<figcaption[^>]*>(.*?)</figcaption>", text, re.S | re.I):
             out.append("[figure: %s]" % re.sub(r"<[^>]+>|\s+", " ", cap).strip())
-        for _ in re.findall(r"^\s*(?:```|~~~)\s*mermaid\b", raw, re.M):
-            out.append("[figure: Mermaid diagram]")
+        out += ["[figure: Mermaid diagram]"] * mermaid_blocks(raw)
         out.append("")
     print("\n".join(out).rstrip())
     return 0
