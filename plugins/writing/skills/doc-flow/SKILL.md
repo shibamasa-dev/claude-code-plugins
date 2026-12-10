@@ -70,6 +70,8 @@ Write to the approved outline, chapters in order. As a rule each chapter opens w
 python3 ${CLAUDE_PLUGIN_ROOT}/skills/doc-flow/scripts/doccheck.py check <document.md> --outline <outline.md>
 ```
 
+It reads the document as it renders: HTML comments are skipped, except an include line, a one-line `<!-- name: file -->` that the build replaces.
+
 | Fail id | Means | Go back to |
 |---|---|---|
 | `approval` | no approval, or an argument field changed after it | 2 |

@@ -71,6 +71,15 @@ def read(path):
         sys.exit(2)
 
 
+INCLUDE = re.compile(r"<!--[ \t]*[\w.-]+:[ \t]*[^\s>]+[ \t]*-->")
+
+
+def visible(text):
+    """The document as it renders: writer comments (<!-- ... -->) removed before any scan.
+    An include line, a one-line comment of the form <!-- name: file -->, is kept: the build replaces it."""
+    return re.sub(r"<!--.*?-->", lambda m: m.group(0) if INCLUDE.fullmatch(m.group(0)) else "", text, flags=re.S)
+
+
 # ---------- outline ----------
 
 def argument_hash(o):
@@ -264,7 +273,7 @@ def chapter_problems(got, want):
 
 
 def cmd_check(args):
-    otext, dtext = read(args.outline), read(args.document)
+    otext, dtext = read(args.outline), visible(read(args.document))
     o = parse_outline(otext)
     k = o["keys"]
     fails, reports = [], []
@@ -341,7 +350,7 @@ def first_paragraph(lines):
 
 def cmd_skeleton(args):
     o = parse_outline(read(args.outline))
-    dtext = read(args.document)
+    dtext = visible(read(args.document))
     title, chapters = split_document(dtext)
     full = set(args.full or [])
     bad = sorted(n for n in full if not 1 <= n < len(chapters))

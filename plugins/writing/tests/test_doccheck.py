@@ -240,6 +240,25 @@ class Check(Base):
         self.assertEqual(rc, 0, out)
         self.assertNotIn("chapter-wording", ids(out, "report"))
 
+    def test_headings_inside_a_comment_are_not_chapters(self):
+        with open(os.path.join(FIX, "doc-pass.md"), encoding="utf-8") as f:
+            text = f.read()
+        doc = self.write("doc.md", text.replace("## 2. 資料が示していること",
+                                                "<!--\n## 書き手のメモの章\n\n消した段落\n-->\n\n## 2. 資料が示していること"))
+        rc, out = self.check(doc, self.outline("outline-consult.md"))
+        self.assertEqual(rc, 0, out)
+        self.assertIn("report headings: H2 3 / H3 0", out)
+
+    def test_commented_out_images_are_not_figures(self):
+        with open(os.path.join(FIX, "doc-zero-figures.md"), encoding="utf-8") as f:
+            text = f.read()
+        for name, hidden in (("a planned image", "<!-- ![旧](img/now.png) -->"),
+                             ("an unplanned image", "<!--\n![旧の図](old.png)\n-->")):
+            with self.subTest(name):
+                doc = self.write("doc.md", text.replace("## 2. 資料", hidden + "\n\n## 2. 資料"))
+                rc, out = self.check(doc, self.outline("outline-consult.md"))
+                self.assertIn("figures-zero", ids(out, "fail"))
+
     def test_missing_file_exits_2(self):
         rc, _ = run("check", os.path.join(FIX, "no-such.md"), "--outline", os.path.join(FIX, "outline-consult.md"))
         self.assertEqual(rc, 2)
@@ -273,6 +292,13 @@ class Skeleton(Base):
         self.assertNotIn("偽の章", out)  # a shorter fence inside a longer one does not close it
         self.assertNotIn("例の画像", out)
         self.assertIn("[figure: Mermaid diagram]", out)
+
+    def test_subsection_inside_a_comment_stays_out_of_the_skeleton(self):
+        doc = self.write("doc.md", "# 題\n\n## 1. 流れ\n\n本文の主張です。\n\n<!--\n### 隠した節\n\n隠した段落です。\n-->\n")
+        rc, out = run("skeleton", doc, "--outline", self.outline("outline-inform.md"))
+        self.assertEqual(rc, 0)
+        self.assertNotIn("隠した節", out)
+        self.assertNotIn("隠した段落です。", out)
 
     def test_listed_image_is_shown_once(self):
         rc, out = run("skeleton", os.path.join(FIX, "doc-pass.md"), "--outline", self.outline("outline-consult.md"))

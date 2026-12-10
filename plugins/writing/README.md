@@ -67,6 +67,7 @@ No settings and no hooks. Nothing goes into the plugin's data directory.
 
 - Document types: research reports only. Proposals and weekly reports get their own reference files later
 - `doccheck.py` reads Markdown. A document built into HTML is checked from its Markdown source
+- HTML comments are skipped, so headings and images inside them do not count. The one exception is an include line, a one-line `<!-- name: file -->`
 - Whether material holds for the reader, whether a paragraph leaves a hole when deleted, and whether a chapter builds toward the conclusion are judgment; the script does not check them
 
 ## Requirements
