@@ -12,7 +12,7 @@ Read by codebase-doctor for the layer section of its report. A layer is defined 
 | 6. Feedback loop | the checks above run fast and the same way everywhere, and agents can act on their results | on every change |
 | 7. Judgment | rules, skills and review cover only what no layer above can decide, and are evaluated | in review |
 
-A tag such as `[L5]` on a check heading in SKILL.md names the layers that check's PASS gives evidence for; the Layers column of SKILL.md's phase table is each phase's minimum.
+A tag such as `[L5]` on a check heading in SKILL.md names the layers that check's PASS gives evidence for.
 
 ## Covered or missing
 
@@ -20,7 +20,7 @@ A tag such as `[L5]` on a check heading in SKILL.md names the layers that check'
 - **Missing**: nothing in the repo gives the guarantee, or it exists but never runs (a linter no command or CI step calls).
 - **Layer 4** is in a phase's minimum only where the project has state machines, protocols or concurrency that example tests can't cover; elsewhere it is neither reported nor proposed.
 
-The layer section is a view over the audit: it is not scored and adds no check.
+The layer section is not scored.
 
 ## Proposals
 
