@@ -2,19 +2,17 @@
 
 A report that answers a question from an outside reader (a client, a manager, another team) with material gathered for it. Usual shapes: `consult` when the reader asked a question, `compare` when they named options, `inform` when they asked to be kept up to date.
 
-## What sent reports back
+## What sends a report back
 
-Two research reports passed every existing check and were still sent back. The reader's reasons, and what changed in the rewrites that passed:
-
-| Sent back because | What the rewrite did |
+| The reader sends it back when | So |
 |---|---|
-| No line of argument: the conclusion appeared only in the recommendation chapter and the earlier chapters did not lead to it | Every chapter states a claim that makes the conclusion more likely, in the order of the shape |
-| Text only: no figures, no clippings from the sources | 5 figures and clippings in each report, planned before writing |
-| Only material that supported the writer's claim | Counter-evidence kept where it applies to this reader |
-| A quota ("at least 3 weaknesses") dragged in material irrelevant to the reader's scale | Counter-evidence chosen by whether it applies at the reader's scale, never by count |
-| Cases from companies of a very different scale | Cases chosen by how close they are to the reader's situation |
+| There is no line of argument: the conclusion stands alone in one chapter and the chapters before it do not lead there | Every chapter states a claim that makes the conclusion more likely, in the order of the shape |
+| It is text only: no figures, no clippings from the sources | Figures and clippings are planned in the outline, before writing |
+| Only material that supports the writer's claim is there | Counter-evidence is looked for per chapter and kept where it applies to this reader |
+| A quota ("at least 3 weaknesses") dragged in material irrelevant to the reader's scale | Counter-evidence is chosen by whether it applies at the reader's scale, never by count |
+| Cases come from organizations of a very different scale | Cases are chosen by how close they are to the reader's situation |
 
-The number of tables and the length did not change between the sent-back and the passing versions, so neither is a target.
+The number of tables and the length are not targets; they do not decide whether a report is accepted.
 
 ## Outline
 

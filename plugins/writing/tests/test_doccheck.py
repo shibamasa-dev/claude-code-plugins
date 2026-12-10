@@ -134,6 +134,18 @@ class Check(Base):
         rc, out = self.check("doc-pass.md", path)
         self.assertNotIn("chapters", ids(out, "fail"))
 
+    def test_heading_that_starts_with_a_number_keeps_it(self):
+        path = os.path.join(self.tmp, "outline.md")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write("- type: research-report\n- shape: inform\n- reader: 総務部\n- after reading: 読む\n"
+                    "- playbook: none\n\n## Chapters\n\n1. 3 つの選択肢 | 選択肢は 3 つある\n")
+        run("approve", path, "--date", "2026-12-10")
+        doc = os.path.join(self.tmp, "doc.md")
+        with open(doc, "w", encoding="utf-8") as f:
+            f.write("# 題\n\n## 1. 3 つの選択肢\n\n![図](a.png)\n")
+        rc, out = run("check", doc, "--outline", path)
+        self.assertEqual(rc, 0, out)
+
     def test_missing_file_exits_2(self):
         rc, _ = run("check", os.path.join(FIX, "no-such.md"), "--outline", os.path.join(FIX, "outline-consult.md"))
         self.assertEqual(rc, 2)

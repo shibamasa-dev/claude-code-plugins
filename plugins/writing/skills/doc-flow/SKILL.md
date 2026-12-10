@@ -7,7 +7,7 @@ review_after: 2027-06-10
 
 # doc-flow
 
-Owns the order of the work and the gates for a document someone outside the team will read. It does not judge sentences or layout itself; the check skills do that. Documents that passed every check were still sent back when the argument was shaped by the material, figures were missing and irrelevant material was dragged in, so the argument comes first and the gates keep it first.
+Owns the order of the work and the gates for a document someone outside the team will read. It does not judge sentences or layout itself; the check skills do that. A document can pass every sentence and layout check and still be sent back: when material is gathered before the argument exists, the material shapes the argument; figures added after writing leave the text to carry everything; a quota drags in material that does not apply to the reader. So the argument comes first, and the gates keep it first.
 
 Files of this skill: `references/<document type>.md` (one per type; `research-report.md` now), `references/argument-shapes.md`, `references/examples.md`, `templates/outline.md`, `templates/writing-playbook.md`, `scripts/doccheck.py`. Run the script as `python3 ${CLAUDE_PLUGIN_ROOT}/skills/doc-flow/scripts/doccheck.py`.
 
@@ -71,7 +71,7 @@ python3 ${CLAUDE_PLUGIN_ROOT}/skills/doc-flow/scripts/doccheck.py check <documen
 | `chapters` | the H2 chapters differ from the outline | 1 (or fix the body to the outline) |
 | `conclusion-chapter` | the conclusion anchor first appears in another chapter than the outline says, or not at all | 5, or 1 if the shape was wrong |
 
-`report` lines (prose characters, tables, headings, figures, prose per figure) are information, not targets: in the reports this skill was built from, they did not separate the sent-back versions from the accepted ones. Fix the failures, then run the installed check skills:
+`report` lines (prose characters, tables, headings, figures, prose per figure) are information, not targets: length and the number of tables do not decide whether a reader accepts a document, and a minimum number of figures would be a quota. Fix the failures, then run the installed check skills:
 
 | Layer | Use | When none is installed |
 |---|---|---|

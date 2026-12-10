@@ -39,7 +39,7 @@ Skills for writing documents for outside readers.
 | `chapters` | the document's H2 chapters differ from the outline |
 | `conclusion-chapter` | the conclusion first appears in another chapter than the outline names |
 
-Prose length, tables and heading counts are reported, not judged: in the reports the checks were built from they did not separate the sent-back versions from the accepted ones. A figure is found by the string the outline's figure list gives for it (an image path, the file name in an include line, a caption), or as a Markdown image, `<img>`, `<svg>`, `<figure>` or a `mermaid` block.
+Prose length, tables and heading counts are reported, not judged: they do not decide whether a reader accepts a document, and a minimum number of figures would be a quota. A figure is found by the string the outline's figure list gives for it (an image path, the file name in an include line, a caption), or as a Markdown image, `<img>`, `<svg>`, `<figure>` or a `mermaid` block.
 
 ### Check skills it calls
 

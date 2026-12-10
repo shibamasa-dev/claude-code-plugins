@@ -28,8 +28,9 @@ REQUIRED_KEYS = ("type", "shape", "reader", "after reading", "playbook")
 CONCLUSION_KEYS = ("conclusion", "conclusion anchor", "conclusion chapter")
 APPROVED = re.compile(r"^approved:\s*(\d{4}-\d{2}-\d{2})\s+([0-9a-f]{12})\s*$", re.M)
 FENCE = re.compile(r"^(```|~~~)")
-# Leading chapter numbering stripped before headings are compared: "1.", "1)", "(1)", "1 ", "Chapter 1", "第1章"
-NUMBERING = re.compile(r"^\s*(?:chapter\s*\d+[.:]?|第\s*\d+\s*章|\(?\d+(?:\.\d+)*[.)]?)\s*", re.I)
+# Leading chapter numbering stripped before headings are compared: "1.", "1.2.", "1)", "(1)", "Chapter 1:", "第1章".
+# A number is stripped only with its delimiter, so a heading that starts with a number ("3 options") keeps it.
+NUMBERING = re.compile(r"^\s*(?:chapter\s*\d+\s*[.:]?\s+|第\s*\d+\s*章|\(\d+\)|\d+(?:\.\d+)*[.)])\s*", re.I)
 
 
 def norm(text):
