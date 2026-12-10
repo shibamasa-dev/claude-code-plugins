@@ -27,7 +27,20 @@ SHAPES = ("consult", "compare", "problem-target", "inform")
 REQUIRED_KEYS = ("type", "shape", "reader", "after reading", "playbook")
 CONCLUSION_KEYS = ("conclusion", "conclusion anchor", "conclusion chapter")
 APPROVED = re.compile(r"^approved:\s*(\d{4}-\d{2}-\d{2})\s+([0-9a-f]{12})\s*$", re.M)
-FENCE = re.compile(r"^(```|~~~)")
+FENCE = re.compile(r"^\s*(`{3,}|~{3,})(.*)$")
+
+
+def fence(line, mark):
+    """Fence state after this line: the opening marker while inside a fenced block, None outside.
+    A block closes only on the same character, at least as long as the opener, with nothing after it."""
+    m = FENCE.match(line)
+    if not m:
+        return mark
+    if mark is None:
+        return m.group(1)
+    if m.group(1)[0] == mark[0] and len(m.group(1)) >= len(mark) and not m.group(2).strip():
+        return None
+    return mark
 # Leading chapter numbering stripped before headings are compared: "1.", "1.2.", "1)", "(1)", "Chapter 1:", "第1章".
 # A number is stripped only with its delimiter, so a heading that starts with a number ("3 options") keeps it.
 NUMBERING = re.compile(r"^\s*(?:chapter\s*\d+\s*[.:]?\s+|第\s*\d+\s*章|\(\d+\)|\d+(?:\.\d+)*[.)])\s*", re.I)
@@ -59,12 +72,13 @@ def body_hash(text):
 
 
 def parse_outline(text):
-    out = {"keys": {}, "chapters": [], "figures": [], "applied": []}
+    out = {"keys": {}, "chapters": [], "figures": [], "applied": [], "has_figures": False}
     section = None
     for raw in text.splitlines():
         line = raw.strip()
         if line.startswith("## "):
             section = line[3:].strip().lower()
+            out["has_figures"] = out["has_figures"] or section == "figures"
             continue
         if section is None:
             m = re.match(r"^[-*]\s*([A-Za-z][A-Za-z ]*?)\s*:\s*(.*)$", line)
@@ -103,9 +117,13 @@ def outline_problems(o):
     if shape != "inform":
         probs += ["missing '%s'" % key for key in CONCLUSION_KEYS if not k.get(key)]
         cc = k.get("conclusion chapter", "")
-        if cc and not (cc.isdigit() and int(cc) <= len(o["chapters"])):
+        if cc and not (re.fullmatch(r"[0-9]+", cc) and int(cc) <= len(o["chapters"])):
             probs.append("conclusion chapter '%s' is not 0..%d" % (cc, len(o["chapters"])))
+    if not o["has_figures"]:
+        probs.append("no Figures section (it may be empty)")
     for f in o["figures"]:
+        if not f["ref"]:
+            probs.append("a figure has no reference string")
         if f["kind"] not in ("figure", "clipping"):
             probs.append("figure '%s' has kind '%s' (figure or clipping)" % (f["ref"], f["kind"]))
     return probs
@@ -116,10 +134,10 @@ def outline_problems(o):
 def split_document(text):
     """Return (title, chapters) where chapters[0] is the lead and chapters[i] is the i-th H2 with its heading.
     Headings inside fenced code blocks are ignored."""
-    title, chapters, fenced = "", [{"heading": "", "lines": []}], False
+    title, chapters, mark = "", [{"heading": "", "lines": []}], None
     for line in text.splitlines():
-        if FENCE.match(line.strip()):
-            fenced = not fenced
+        was, mark = mark, fence(line, mark)
+        fenced = was is not None or mark is not None
         if not fenced and re.match(r"^#\s+\S", line) and not title:
             title = line.lstrip("#").strip()
             continue
@@ -131,12 +149,10 @@ def split_document(text):
 
 
 def strip_fences(text):
-    out, fenced = [], False
+    out, mark = [], None
     for line in text.splitlines():
-        if FENCE.match(line.strip()):
-            fenced = not fenced
-            continue
-        if not fenced:
+        was, mark = mark, fence(line, mark)
+        if was is None and mark is None:
             out.append(line)
     return "\n".join(out)
 
@@ -235,7 +251,7 @@ def cmd_check(args):
             fails.append(("conclusion-chapter", "the conclusion anchor '%s' is not in the document" % anchor))
         else:
             reports.append(("conclusion-first-chapter", str(first)))
-            if cc.isdigit() and first != int(cc):
+            if re.fullmatch(r"[0-9]+", cc) and first != int(cc):
                 fails.append(("conclusion-chapter", "the conclusion anchor first appears in chapter %d, the outline "
                               "puts the conclusion in chapter %s (0 is the lead)" % (first, cc)))
 
@@ -254,14 +270,10 @@ def cmd_check(args):
 
 
 def first_paragraph(lines):
-    block, fenced = [], False
+    block = []
+    lines = re.sub(r"<!--.*?-->", "", strip_fences("\n".join(lines)), flags=re.S).splitlines()
     for line in lines:
         s = line.strip()
-        if FENCE.match(s):
-            fenced = not fenced
-            continue
-        if fenced:
-            continue
         if not s:
             if block:
                 break
@@ -284,11 +296,10 @@ def cmd_skeleton(args):
     for i, ch in enumerate(chapters):
         if i:
             out.append("## %s" % ch["heading"])
-        sub, cur, fenced = [], [], False
+        sub, cur, mark = [], [], None
         for line in ch["lines"]:
-            if FENCE.match(line.strip()):
-                fenced = not fenced
-            if not fenced and re.match(r"^###\s+\S", line):
+            was, mark = mark, fence(line, mark)
+            if was is None and mark is None and re.match(r"^###\s+\S", line):
                 sub.append(cur)
                 cur = [line]
             else:
@@ -302,8 +313,9 @@ def cmd_skeleton(args):
             p = first_paragraph(s[1:])
             if p:
                 out.append(p)
-        text = "\n".join(ch["lines"])
-        listed = [f for f in o["figures"] if f["ref"] and f["ref"] in text]
+        raw = "\n".join(ch["lines"])
+        text = strip_fences(raw)
+        listed = [f for f in o["figures"] if f["ref"] and f["ref"] in raw]
         for f in listed:
             out.append("[%s: %s]" % (f["kind"], f["what"] or f["ref"]))
         for alt, src in re.findall(r"!\[([^\]]+)\]\(([^)]+)\)", text):
@@ -311,6 +323,8 @@ def cmd_skeleton(args):
                 out.append("[figure: %s]" % alt)
         for cap in re.findall(r"<figcaption[^>]*>(.*?)</figcaption>", text, re.S | re.I):
             out.append("[figure: %s]" % re.sub(r"<[^>]+>|\s+", " ", cap).strip())
+        for _ in re.findall(r"^\s*(?:```|~~~)\s*mermaid\b", raw, re.M):
+            out.append("[figure: Mermaid diagram]")
         out.append("")
     print("\n".join(out).rstrip())
     return 0

@@ -55,6 +55,18 @@ class Approve(Base):
         with open(path, encoding="utf-8") as f:
             self.assertNotIn("approved:", f.read())
 
+    def test_approve_refuses_bad_figures_and_chapter_number(self):
+        path = os.path.join(self.tmp, "outline.md")
+        base = ("- type: research-report\n- shape: consult\n- reader: 総務部\n- after reading: 決める\n"
+                "- conclusion: 入れる\n- conclusion anchor: 入れる\n- conclusion chapter: %s\n- playbook: none\n\n"
+                "## Chapters\n\n1. 提言 | 入れる\n%s")
+        for cc, figures in (("1", ""), ("1", "\n## Figures\n\n-  | figure | 空の参照\n"), ("²", "\n## Figures\n")):
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(base % (cc, figures))
+            rc, out = run("approve", path)
+            self.assertEqual(rc, 1, (cc, figures))
+            self.assertEqual(ids(out, "fail"), {"outline"})
+
     def test_unapproved_outline_fails_check(self):
         rc, out = self.check("doc-pass.md", self.outline("outline-consult.md", approve=False))
         self.assertEqual(rc, 1)
@@ -138,7 +150,7 @@ class Check(Base):
         path = os.path.join(self.tmp, "outline.md")
         with open(path, "w", encoding="utf-8") as f:
             f.write("- type: research-report\n- shape: inform\n- reader: 総務部\n- after reading: 読む\n"
-                    "- playbook: none\n\n## Chapters\n\n1. 3 つの選択肢 | 選択肢は 3 つある\n")
+                    "- playbook: none\n\n## Chapters\n\n1. 3 つの選択肢 | 選択肢は 3 つある\n\n## Figures\n")
         run("approve", path, "--date", "2026-12-10")
         doc = os.path.join(self.tmp, "doc.md")
         with open(doc, "w", encoding="utf-8") as f:
@@ -171,6 +183,18 @@ class Skeleton(Base):
         self.assertEqual(rc, 0)
         self.assertNotIn("### 例", out)
         self.assertNotIn("逆の推奨をする例文です。", out)
+
+    def test_comment_and_code_example_stay_out_of_the_skeleton(self):
+        doc = os.path.join(self.tmp, "doc.md")
+        with open(doc, "w", encoding="utf-8") as f:
+            f.write("# 題\n\n## 1. 流れ\n\n<!--\n書き手だけが読むメモです。\n-->\n\n本文の主張です。\n\n"
+                    "````markdown\n```\n## 偽の章\n![例の画像](x.png)\n````\n\n```mermaid\nflowchart LR\n  A --> B\n```\n")
+        rc, out = run("skeleton", doc, "--outline", self.outline("outline-inform.md"))
+        self.assertIn("本文の主張です。", out)
+        self.assertNotIn("書き手だけが読むメモです。", out)
+        self.assertNotIn("偽の章", out)  # a shorter fence inside a longer one does not close it
+        self.assertNotIn("例の画像", out)
+        self.assertIn("[figure: Mermaid diagram]", out)
 
     def test_listed_image_is_shown_once(self):
         rc, out = run("skeleton", os.path.join(FIX, "doc-pass.md"), "--outline", self.outline("outline-consult.md"))
