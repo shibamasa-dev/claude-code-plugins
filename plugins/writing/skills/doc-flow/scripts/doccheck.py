@@ -301,11 +301,12 @@ def cmd_skeleton(args):
             if p:
                 out.append(p)
         text = "\n".join(ch["lines"])
-        for f in o["figures"]:
-            if f["ref"] and f["ref"] in text:
-                out.append("[%s: %s]" % (f["kind"], f["what"] or f["ref"]))
-        for alt in re.findall(r"!\[([^\]]+)\]\([^)]+\)", text):
-            out.append("[figure: %s]" % alt)
+        listed = [f for f in o["figures"] if f["ref"] and f["ref"] in text]
+        for f in listed:
+            out.append("[%s: %s]" % (f["kind"], f["what"] or f["ref"]))
+        for alt, src in re.findall(r"!\[([^\]]+)\]\(([^)]+)\)", text):
+            if not any(f["ref"] in src or f["ref"] == alt for f in listed):  # a listed figure is shown once
+                out.append("[figure: %s]" % alt)
         for cap in re.findall(r"<figcaption[^>]*>(.*?)</figcaption>", text, re.S | re.I):
             out.append("[figure: %s]" % re.sub(r"<[^>]+>|\s+", " ", cap).strip())
         out.append("")

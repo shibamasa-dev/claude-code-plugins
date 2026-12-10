@@ -163,6 +163,11 @@ class Skeleton(Base):
         self.assertNotIn("共有の保管庫を持つパスワード管理ツールを経理チームから入れる", out)  # the outline's conclusion
         self.assertNotIn("ご相談への回答です", out)  # the lead blockquote is not the lead paragraph
 
+    def test_listed_image_is_shown_once(self):
+        rc, out = run("skeleton", os.path.join(FIX, "doc-pass.md"), "--outline", self.outline("outline-consult.md"))
+        self.assertEqual(out.count("[figure:"), 1)
+        self.assertIn("[figure: いまのパスワードの置き場と共有の流れ]", out)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

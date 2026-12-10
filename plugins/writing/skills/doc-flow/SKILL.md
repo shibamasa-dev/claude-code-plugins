@@ -16,16 +16,16 @@ Files of this skill: `references/<document type>.md` (one per type; `research-re
 | File | Where |
 |---|---|
 | The document | where the user keeps it |
-| `writing-playbook.md` | the folder that holds the documents. Use the nearest one, walking up from the document's folder to the repo root. When there is none, offer to create one from `templates/writing-playbook.md` next to the document. It is committed with the documents |
-| `outline.md`, `argument-read.md` | `.context/writing/<document name>/` in the document's repo; first add `.context/` to the file `git rev-parse --git-path info/exclude` names, unless it is there. Outside a git repo: next to the document, as `<document name>.outline.md` and `<document name>.argument-read.md` |
+| `writing-playbook.md` | the folder that holds the documents. Use the nearest one, walking up from the document's folder to the repo root. When there is none, offer to create one from `templates/writing-playbook.md` next to the document; when nobody can answer or the user declines, write `playbook: none` in the outline and say so in the report. It is committed with the documents |
+| `outline.md`, `argument-read.md`, notes on material per chapter | `.context/writing/<document name>/` in the document's repo; first add `.context/` to the file `git rev-parse --git-path info/exclude` names, unless it is there. Outside a git repo: next to the document, as `<document name>.outline.md` and `<document name>.argument-read.md` |
 
 ## The flow
 
 ### 1. Outline
 
-Read, in this order: the document type's reference (`references/research-report.md`), `references/argument-shapes.md`, `references/examples.md`, and the project's `writing-playbook.md` (every lesson, the reader's block under Readers, and the real pairs under Examples). Then pick a shape and fill `templates/outline.md`:
+Read, in this order: the document type's reference (`references/research-report.md`), `references/argument-shapes.md`, `references/examples.md`, and the project's `writing-playbook.md` (every lesson, the reader's block under Readers, and the real pairs under Examples). Then pick a shape and fill `templates/outline.md`, in the document's language:
 
-- `shape`, `reader`, `after reading`, and for every shape but `inform`: `conclusion`, `conclusion anchor` (a phrase the document will contain word for word where it states the conclusion) and `conclusion chapter` (from the shape; 0 is the lead).
+- `shape`, `reader` (their block's name in the playbook, or a short description when there is none), `after reading`, and for every shape but `inform`: `conclusion`, `conclusion anchor` (a phrase the document will contain word for word where it states the conclusion) and `conclusion chapter` (from the shape; 0 is the lead).
 - One line per chapter: the H2 heading as it will appear, `|`, a claim that could be wrong.
 - The figure list: for each figure or source clipping, the string by which it is found in the document (an image path, an include line's file name, or its caption), its kind and what it shows.
 - Under "Applied from the playbook": each lesson and reader assumption the outline follows.
@@ -87,7 +87,7 @@ Never imitate a missing check skill; a check that did not run is reported as not
 python3 ${CLAUDE_PLUGIN_ROOT}/skills/doc-flow/scripts/doccheck.py skeleton <document.md> --outline <outline.md>
 ```
 
-The skeleton holds the title, the reader line, every heading with its first paragraph, and the figures. Give it to a new subagent (not a fork), on a Claude model other than the one writing when the session allows a model choice. Give it nothing else: not the outline's conclusion, not the body, not the material. An outside model (Gemini, Codex) reads it only when the user agrees to send the text out.
+The skeleton holds the title, the reader line, every heading with its first paragraph, and the figures. Give it to a new subagent (not a fork), on a Claude model other than the one writing when the Agent tool takes a model (for example `sonnet` when the writer is Opus). Give it nothing else: not the outline's conclusion, not the body, not the material. An outside model (Gemini, Codex) reads it only when the user agrees to send the text out.
 
 Ask for exactly this, in this form:
 
@@ -96,7 +96,7 @@ Ask for exactly this, in this form:
 3. The missing step in the argument, if any.
 4. What the reader could skip.
 
-Save the answer as `argument-read.md`. When (1) differs from the outline's conclusion, or any chapter is "no", go back to step 1. Otherwise report to the user: the check results, the layers not checked, and the argument read.
+Save the answer as `argument-read.md`. When (1) differs from the outline's conclusion, or any chapter is "no", go back to step 1. A chapter marked "unclear" gets its opening rewritten in step 5 so that it states its claim, and step 7 runs again. Otherwise report to the user: the check results, the layers not checked, and the argument read.
 
 ### 8. Send-back
 
