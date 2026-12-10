@@ -2,6 +2,14 @@
 
 Change history of the repo-setup plugin (named devtools up to 0.2.2). Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the `version` in plugin.json.
 
+## [0.11.0] - 2026-12-10
+
+### Added
+- codebase-doctor: verification layers. `skills/codebase-doctor/references/verification-layers.md` defines seven layers by what they guarantee (shape, static analysis, example-based tests, exhaustive verification, runtime verification, feedback loop, judgment), when a layer counts as covered or missing, and the report section's form. The phase table gains a Layers column with the minimum per phase (`setup` 6, `design` 1, 2, 4, `build` 2, 3, `test` 3, 4, 6, `release` 5); layer 4 counts only where the project has state machines, protocols or concurrency.
+- codebase-doctor: the report shows the phase's covered layers with their evidence and its missing layers, each with a technique chosen from the detected stack at run time (the skill lists no techniques per language). A missing layer whose fix is already a check's fix points at that fix. The section is not scored and adds no check.
+- codebase-doctor: every check heading carries the layers its PASS gives evidence for (`[L5]`).
+- `tests/test-verification-layers.sh`: the reference has seven layers, every check heading is tagged, the phase table names only those layers, and SKILL.md points at the reference without restating the guarantees.
+
 ## [0.10.0] - 2026-12-08
 
 ### Added

@@ -86,15 +86,17 @@ Look for manifests anywhere in the repository (a monorepo's `apps/web/package.js
 
 **1c. Determine the phase.** The phase decides which checks get weight. Take an explicit statement from the user over inference ("we're entering the test phase" → `test`). With no statement, infer from the repository:
 
-| Phase | Signals | Weighted checks |
-|-------|---------|-----------------|
-| `setup` | few commits, no tests, no CI, no CLAUDE.md, or no manifest yet | 1, 12, 13, 16 — guidelines, permissions, stack-matched skills, toolchain |
-| `design` | an application repo past `setup` (guidelines, manifest and CI in place) with little application source yet, or the user says the design is starting | 1, 13, 16, 18 — guidelines, design skills, toolchain, architecture |
-| `build` | source growing, tests thin or absent, no deploy config | 2-5, 13, 14, 16, 17, 18 — implementation basics, skills, automation, toolchain, real-app verification, architecture drift |
-| `test` | tests exist or user says testing is starting; CI config present | 6, 6b, 9, 10, 12, 13, 16, 17 — testing, test-design knowledge, validation, test-command permissions, testing skills, CI wiring, real-app verification |
-| `release` | deploy config, tags/releases, production branch | 4, 11, 12, 15 — config, security, permissions, remote execution |
+| Phase | Signals | Weighted checks | Layers |
+|-------|---------|-----------------|--------|
+| `setup` | few commits, no tests, no CI, no CLAUDE.md, or no manifest yet | 1, 12, 13, 16 — guidelines, permissions, stack-matched skills, toolchain | 6 |
+| `design` | an application repo past `setup` (guidelines, manifest and CI in place) with little application source yet, or the user says the design is starting | 1, 13, 16, 18 — guidelines, design skills, toolchain, architecture | 1, 2, 4 |
+| `build` | source growing, tests thin or absent, no deploy config | 2-5, 13, 14, 16, 17, 18 — implementation basics, skills, automation, toolchain, real-app verification, architecture drift | 2, 3 |
+| `test` | tests exist or user says testing is starting; CI config present | 6, 6b, 9, 10, 12, 13, 16, 17 — testing, test-design knowledge, validation, test-command permissions, testing skills, CI wiring, real-app verification | 3, 4, 6 |
+| `release` | deploy config, tags/releases, production branch | 4, 11, 12, 15 — config, security, permissions, remote execution | 5 |
 
 `design` exits when Check 18 passes; its done criteria are in `${CLAUDE_PLUGIN_ROOT}/references/design-criteria.md`.
+
+Layers are the verification layers the phase needs at least, defined in `references/verification-layers.md`.
 
 State the detected phase in the report. Checks outside the weighted set still run, but fixes for them are proposed at lower priority.
 
@@ -132,6 +134,8 @@ Output both:
    f=$(git rev-parse --git-path info/exclude) && mkdir -p "$(dirname "$f")" && { grep -qxF '.context/' "$f" 2>/dev/null || { [ -s "$f" ] && [ -n "$(tail -c1 "$f")" ] && echo >> "$f"; echo '.context/' >> "$f"; }; }
    ```
    Outside a git repository, skip the exclude line and write the report all the same
+
+Both carry the layer section (form in `references/verification-layers.md`).
 
 Terminal format:
 ```
@@ -199,7 +203,7 @@ For each `[FAIL]` and `[WARN]` item, propose a concrete fix:
 
 ### Core Checks (always evaluate, in order)
 
-#### 1. AI Agent Guidelines
+#### 1. AI Agent Guidelines [L7]
 - AGENTS.md, CLAUDE.md, or equivalent project guideline file exists
 - Defines: tech stack, build/test commands, project structure
 - Defines: coding conventions (logging, error handling, naming, etc.)
@@ -212,33 +216,33 @@ For each `[FAIL]` and `[WARN]` item, propose a concrete fix:
   - **FAIL**: No project-specific rules available. Subsequent checks fall back to generic ecosystem patterns only. Note this in the report: "No project guidelines found — checks use generic patterns."
 - **Fix**: on `[FAIL]`, propose running `/init` — it authors a CLAUDE.md from the codebase. On `[WARN]`, propose `claude-md-improver` to fill the gaps. Apart from its own Decided setup section, this skill does not write the file
 
-#### 2. Logging
+#### 2. Logging [L5]
 - Structured logging library in use (not just print/println)
 - Log levels (debug/info/warn/error) available
 - **Signals**: import of logging library, logger initialization
 
-#### 3. Error Handling
+#### 3. Error Handling [L5]
 - Consistent error handling pattern (not swallowed/ignored)
 - Errors propagated or logged, not silently dropped
 - **Signals**: empty catch blocks, `_ = err`, unchecked return values
 
-#### 4. Configuration
+#### 4. Configuration [L5]
 - Externalized config (file, env vars, or flags — not hardcoded)
 - No secrets/credentials committed in source
 - **Signals**: config file loading, env var reads, .env in .gitignore
 
-#### 5. Graceful Shutdown
+#### 5. Graceful Shutdown [L5]
 - Signal handling (SIGINT/SIGTERM)
 - Resource cleanup on exit (DB connections, file handles, goroutines)
 - **Signals**: signal.Notify, process.on('SIGTERM'), atexit, shutdown hooks
 
-#### 6. Testing
+#### 6. Testing [L3]
 - Test files exist
 - Test runner configured (scripts, CI config, or Makefile)
 - Reasonable coverage (not zero)
 - **Signals**: test file patterns, test commands in scripts
 
-#### 6b. Test-design knowledge layer
+#### 6b. Test-design knowledge layer [L7]
 
 Rated separately from 6 — a project can have a healthy test suite and still have none of
 this, and vice versa. Do not fold this into the `6. Testing` rating.
@@ -283,7 +287,7 @@ to report (Step 1c weights checks; Step 5 orders fixes), not whether the check h
   mode this whole layer exists to prevent. The contents come from someone who has watched
   this product break.
 
-#### 7. Dependency Management
+#### 7. Dependency Management [L6]
 - Lock file present (go.sum, package-lock.json, Cargo.lock, poetry.lock, etc.)
 - Lock file tracked in VCS (verify with `git ls-files <lockfile>`, not just .gitignore)
 - **Signals**: lock file in project root, tracked in git
@@ -296,21 +300,21 @@ to report (Step 1c weights checks; Step 5 orders fixes), not whether the check h
 
 ### Conditional Checks (when component detected)
 
-#### 8. Database Migrations (if DB detected)
+#### 8. Database Migrations (if DB detected) [L6]
 - Schema changes managed by migration tool or versioned files
 - Not raw CREATE TABLE in application code
 - **Signals**: migration directory, migration library import
 
-#### 9. Input Validation (if external input boundary detected)
+#### 9. Input Validation (if external input boundary detected) [L1]
 - Validation at API endpoints, CLI args, or form handlers
 - **Signals**: validation library, manual checks at handler entry points
 
-#### 10. API Error Responses (if HTTP API detected)
+#### 10. API Error Responses (if HTTP API detected) [L1]
 - Consistent error response format (error struct/helper, not ad-hoc strings)
 - Appropriate HTTP status codes (not everything 200 or 500)
 - **Signals**: error response helpers, status code constants, error middleware
 
-#### 11. Security Basics (if web-facing)
+#### 11. Security Basics (if web-facing) [L5]
 - CORS configuration
 - Authentication/authorization middleware
 - Parameterized queries (no string-concatenated SQL/commands)
@@ -321,7 +325,7 @@ to report (Step 1c weights checks; Step 5 orders fixes), not whether the check h
 
 These look at how well the project is set up **for agent work**, not at the application itself. All of them are diff-based: compare what the phase needs against what is already there.
 
-#### 12. Agent Permissions
+#### 12. Agent Permissions [L6]
 - `.claude/settings.json` exists and its `permissions.allow` covers the commands this phase actually runs (build, test, lint, package manager)
 - No blanket wildcards that defeat the point of the prompt
 - **Signals**: `.claude/settings.json`, `.claude/settings.local.json`; compare entries against the build/test commands found in Check 1 and the manifest
@@ -331,7 +335,7 @@ These look at how well the project is set up **for agent work**, not at the appl
 - **Existing `deny` entries are deliberate restrictions (MANDATORY)**: never propose removing or overriding one. If the phase needs a command that a `deny` blocks, propose a narrower pattern-scoped `allow` and state what the `deny` is protecting against. Example: a project scaffolded from a template may deny whole-suite test runs on purpose (to stop an agent from looping on the full suite) while allowing pattern-scoped runs — entering `test` phase must not undo that
 - **Fix**: delegate to the `update-config` skill. For entries derived from actual usage, `fewer-permission-prompts` reads the transcripts
 
-#### 13. Project-scoped Skills
+#### 13. Project-scoped Skills [L7]
 - The stack and phase have matching skills in `<project>/.claude/skills/`
 - **How to decide what is missing**:
   1. List what is installed — `ls <project>/.claude/skills/` and `<project>/skills-lock.json`
@@ -343,7 +347,7 @@ These look at how well the project is set up **for agent work**, not at the appl
 - **FAIL**: nothing installed for a stack with obvious coverage
 - **Fix**: `npx skills add <store> --skill <name> -a claude-code -y` (no `-g` — this is project scope). Never install without user approval
 
-#### 14. Hooks & Automation
+#### 14. Hooks & Automation [L6]
 - Repeated manual steps, or operations that must be blocked, are wired into `.claude/hooks/`
 - **Signals**: `.claude/hooks/`, `hooks` in `settings.json`; look for steps the user has corrected more than once
 - **PASS**: recurring corrections and forbidden operations are covered
@@ -351,7 +355,7 @@ These look at how well the project is set up **for agent work**, not at the appl
 - **SKIP**: no repeated pattern yet (normal in `setup`)
 - **Fix**: delegate to the `hookify` skill
 
-#### 15. Remote Execution Setup
+#### 15. Remote Execution Setup [L6]
 - The repository can be brought up in a cloud environment (claude.ai/code, Cowork VM) when the work needs it
 - **Signals**: the session-start scaffold under `.claude/`, `environment-setup.sh`
 - **SKIP** unless the project is actually intended to run remotely — do not propose this by default
@@ -378,7 +382,7 @@ Re-run Check 13 through this lens: for each skill this project depends on, confi
 
 - **Fix**: delegate to the `remote-setup` skill — it owns generation and knows the two-layer split (environment vs session). This check only detects absence and breakage
 
-#### 16. Toolchain
+#### 16. Toolchain [L2, L6]
 Whether the project's lint / format / test / CI machinery is wired — not whether the code passes it (that is Checks 2-6).
 
 - **Linter** configured for the detected language: `.eslintrc*` / `eslint.config.*`, `ruff.toml` or `[tool.ruff]` in `pyproject.toml`, `.golangci.yml`, `clippy.toml`, `biome.json` (linter and formatter in one)
@@ -392,7 +396,7 @@ Whether the project's lint / format / test / CI machinery is wired — not wheth
 - **FAIL**: none configured
 - **Fix**: decide per area (linter, formatter, test runner, CI). Where the Decided setup section still has a line for the area, propose the tool it names and no other. Where it has none (never recorded, or removed once the repo stated it), propose the tool the repo's own files point to, else one matching the detected stack. Apply in this order: repo hygiene files, linter, formatter, test runner, CI. Merge into existing config files, never overwrite them, and install no package without approval
 
-#### 17. Real-app verification path
+#### 17. Real-app verification path [L3]
 Whether the project has its own skill that drives the real app the way users do (the same commands or screens, in order) and keeps evidence. Tests check functions; such a skill lets someone run the app end-to-end without touching production. **Only presence — never judge the contents** (same rule as 6b): `[PASS]` means the files exist, not that the skill isolates the run, keeps credentials out, has a read-only Doctor, observes its evidence or cleans up safely.
 
 - **Signals**: `.claude/skills/verify-*/SKILL.md`, and `features/README.md` next to it
@@ -403,7 +407,7 @@ Whether the project has its own skill that drives the real app the way users do 
 - **Do not put the phase into the PASS/WARN/FAIL decision.** As with 6b, the phase only sets how loudly to report
 - **Fix**: propose running the `verification-skill-builder` skill (this plugin). It first decides whether the project is big enough to need one, so a small CLI may end with "not needed" — report that outcome as is. This check does not write the skill itself
 
-#### 18. Architecture
+#### 18. Architecture [L1]
 Whether an application repo's design holds: in `design`, that its pieces exist; from `build` on, that the code has not drifted from them. What holds, the rating and the finding form are in `references/architecture-check.md`; read it before rating.
 
 - **Locations**: in `design`, and in later phases when `.claude/architecture.json` exists, run `python3 ${CLAUDE_PLUGIN_ROOT}/skills/codebase-doctor/scripts/architecture_json.py --root <repo>`. Report what it changed and whether the copied check script is older than the template
