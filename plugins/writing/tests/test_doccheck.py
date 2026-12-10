@@ -163,6 +163,15 @@ class Skeleton(Base):
         self.assertNotIn("共有の保管庫を持つパスワード管理ツールを経理チームから入れる", out)  # the outline's conclusion
         self.assertNotIn("ご相談への回答です", out)  # the lead blockquote is not the lead paragraph
 
+    def test_heading_inside_a_code_block_is_not_a_subsection(self):
+        doc = os.path.join(self.tmp, "doc.md")
+        with open(doc, "w", encoding="utf-8") as f:
+            f.write("# 題\n\n## 1. 流れ\n\n本文の主張です。\n\n```markdown\n### 例\n\n逆の推奨をする例文です。\n```\n")
+        rc, out = run("skeleton", doc, "--outline", self.outline("outline-inform.md"))
+        self.assertEqual(rc, 0)
+        self.assertNotIn("### 例", out)
+        self.assertNotIn("逆の推奨をする例文です。", out)
+
     def test_listed_image_is_shown_once(self):
         rc, out = run("skeleton", os.path.join(FIX, "doc-pass.md"), "--outline", self.outline("outline-consult.md"))
         self.assertEqual(out.count("[figure:"), 1)

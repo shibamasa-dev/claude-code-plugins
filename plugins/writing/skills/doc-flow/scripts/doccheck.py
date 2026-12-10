@@ -284,9 +284,11 @@ def cmd_skeleton(args):
     for i, ch in enumerate(chapters):
         if i:
             out.append("## %s" % ch["heading"])
-        sub, cur = [], []
+        sub, cur, fenced = [], [], False
         for line in ch["lines"]:
-            if re.match(r"^###\s+\S", line):
+            if FENCE.match(line.strip()):
+                fenced = not fenced
+            if not fenced and re.match(r"^###\s+\S", line):
                 sub.append(cur)
                 cur = [line]
             else:
