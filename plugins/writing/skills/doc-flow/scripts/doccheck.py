@@ -5,27 +5,35 @@ argument skeleton for the fresh reader.
 Usage:
   doccheck.py approve  <outline.md> [--date YYYY-MM-DD]   validate the outline, then record the approval
   doccheck.py check    <document.md> --outline <outline.md>
-  doccheck.py skeleton <document.md> --outline <outline.md>
+  doccheck.py skeleton <document.md> --outline <outline.md> [--full N ...]
 
 Output of check: one line per finding, "fail <id>: ..." or "report <id>: ...". The ids are stable and are what
 callers and tests rely on; the text after the colon is for people.
 Exit status: 0 no failures, 1 at least one failure, 2 a file could not be read or the arguments are wrong.
 
-Fail ids: approval, outline, figures-zero, figure-list, chapters, conclusion-chapter.
-Report ids: prose-chars, tables, headings, figures, prose-per-figure, conclusion-first-chapter.
+Fail ids: approval, outline, figures-zero, chapters.
+Report ids: chapter-wording, figure-list, conclusion-chapter, conclusion-first-chapter, changes-after-approval,
+prose-chars, tables, headings, figures, prose-per-figure.
 
 Stdlib only; Python 3.9 or later.
 """
 import argparse
 import datetime
 import hashlib
+import json
 import re
 import sys
 import unicodedata
 
 SHAPES = ("consult", "compare", "problem-target", "inform")
-REQUIRED_KEYS = ("type", "shape", "reader", "after reading", "playbook")
-CONCLUSION_KEYS = ("conclusion", "conclusion anchor", "conclusion chapter")
+ROLES = ("context", "analysis", "judgment", "information", "appendix")
+CLAIM_ROLES = ("analysis", "judgment")  # roles whose claim must be one that could turn out wrong
+REQUIRED_KEYS = ("type", "shape", "question", "reader", "after reading", "scope", "playbook")
+CONCLUSION_KEYS = ("conclusion", "would change if")  # not required for inform
+# The argument fields: the approval covers these and the chapters' roles and claims, nothing else. Heading wording,
+# figures, clippings and the Changes after approval section can change without a new approval.
+HASH_KEYS = ("shape", "question", "reader", "after reading", "scope", "conclusion", "would change if", "figures")
+FIGURES_NONE = re.compile(r"^none\s*\(\s*\S.*\)$", re.I)
 APPROVED = re.compile(r"^approved:\s*(\d{4}-\d{2}-\d{2})\s+([0-9a-f]{12})\s*$", re.M)
 FENCE = re.compile(r"^\s*(`{3,}|~{3,})(.*)$")
 
@@ -65,37 +73,44 @@ def read(path):
 
 # ---------- outline ----------
 
-def body_hash(text):
-    """Hash of the outline without its approval line, so the approval goes stale when anything else changes."""
-    lines = [ln.rstrip() for ln in APPROVED.sub("", text).splitlines()]
-    return hashlib.sha256("\n".join(lines).strip().encode("utf-8")).hexdigest()[:12]
+def argument_hash(o):
+    """Hash of the argument fields, so the approval goes stale only when the argument changes."""
+    fields = {key: re.sub(r"\s+", " ", norm(o["keys"].get(key, ""))) for key in HASH_KEYS}
+    fields["chapters"] = [[norm(c["role"]).lower(), re.sub(r"\s+", " ", norm(c["claim"]))] for c in o["chapters"]]
+    data = json.dumps(fields, ensure_ascii=False, sort_keys=True)
+    return hashlib.sha256(data.encode("utf-8")).hexdigest()[:12]
 
 
 def parse_outline(text):
-    out = {"keys": {}, "chapters": [], "figures": [], "applied": [], "has_figures": False}
+    out = {"keys": {}, "chapters": [], "figures": [], "changes": [], "applied": []}
     section = None
     for raw in text.splitlines():
         line = raw.strip()
         if line.startswith("## "):
             section = line[3:].strip().lower()
-            out["has_figures"] = out["has_figures"] or section == "figures"
             continue
         if section is None:
             m = re.match(r"^[-*]\s*([A-Za-z][A-Za-z ]*?)\s*:\s*(.*)$", line)
             if m:
                 out["keys"][m.group(1).lower()] = m.group(2).strip()
         elif section == "chapters":
-            m = re.match(r"^\d+[.)]\s*(.+?)\s*\|\s*(.*)$", line)
+            m = re.match(r"^\d+[.)]\s*(.+)$", line)
             if m:
-                out["chapters"].append({"heading": m.group(1).strip(), "claim": m.group(2).strip()})
-            elif re.match(r"^\d+[.)]\s*\S", line):
-                out["chapters"].append({"heading": re.sub(r"^\d+[.)]\s*", "", line), "claim": ""})
-        elif section == "figures":
+                parts = [p.strip() for p in m.group(1).split("|")]
+                out["chapters"].append({"heading": parts[0], "role": parts[1] if len(parts) > 1 else "",
+                                        "claim": " | ".join(parts[2:]) if len(parts) > 2 else "",
+                                        "fields": len(parts)})
+        elif section in ("figures", "clippings"):
             m = re.match(r"^[-*]\s*(.+)$", line)
             if m:
                 parts = [p.strip() for p in m.group(1).split("|")]
-                out["figures"].append({"ref": parts[0], "kind": parts[1] if len(parts) > 1 else "",
-                                       "what": parts[2] if len(parts) > 2 else ""})
+                out["figures"].append({"kind": section[:-1], "ref": parts[0],
+                                       "chapter": parts[1] if len(parts) > 1 else "",
+                                       "what": " | ".join(parts[2:]) if len(parts) > 2 else ""})
+        elif section == "changes after approval":
+            m = re.match(r"^[-*]\s*(.+)$", line)
+            if m:
+                out["changes"].append(m.group(1).strip())
         elif section.startswith("applied"):
             m = re.match(r"^[-*]\s*(.+)$", line)
             if m:
@@ -103,29 +118,48 @@ def parse_outline(text):
     return out
 
 
+def chapter_number(field):
+    m = re.fullmatch(r"(?:chapter\s*)?([0-9]+)", field.strip(), re.I)
+    return int(m.group(1)) if m else None
+
+
+def figures_none(o):
+    return bool(FIGURES_NONE.match(o["keys"].get("figures", "")))
+
+
 def outline_problems(o):
     k = o["keys"]
-    probs = ["missing '%s'" % key for key in REQUIRED_KEYS if not k.get(key)]
     shape = k.get("shape", "")
+    required = REQUIRED_KEYS + (CONCLUSION_KEYS if shape != "inform" else ())
+    probs = ["missing '%s'" % key for key in required if not k.get(key)]
     if shape and shape not in SHAPES:
         probs.append("shape '%s' is not one of %s" % (shape, ", ".join(SHAPES)))
-    if not o["chapters"]:
+    n = len(o["chapters"])
+    if not n:
         probs.append("no chapters")
     for i, ch in enumerate(o["chapters"], 1):
-        if not ch["claim"]:
-            probs.append("chapter %d has no claim" % i)
-    if shape != "inform":
-        probs += ["missing '%s'" % key for key in CONCLUSION_KEYS if not k.get(key)]
-        cc = k.get("conclusion chapter", "")
-        if cc and not (re.fullmatch(r"[0-9]+", cc) and int(cc) <= len(o["chapters"])):
-            probs.append("conclusion chapter '%s' is not 0..%d" % (cc, len(o["chapters"])))
-    if not o["has_figures"]:
-        probs.append("no Figures section (it may be empty)")
+        role = ch["role"].lower()
+        if role not in ROLES:
+            probs.append("chapter %d has role '%s' (one of %s; the line is 'N. heading | role | claim')"
+                         % (i, ch["role"], ", ".join(ROLES)))
+        elif role in CLAIM_ROLES and not ch["claim"]:
+            probs.append("chapter %d is %s and has no claim" % (i, role))
+    cc = k.get("conclusion chapter", "")
+    if cc and not (re.fullmatch(r"[0-9]+", cc) and int(cc) <= n):
+        probs.append("conclusion chapter '%s' is not 0..%d" % (cc, n))
+    if "figures" in k and not figures_none(o):
+        probs.append("figures '%s' is not 'none (<reason>)'" % k["figures"])
+    if figures_none(o) and o["figures"]:
+        probs.append("figures is 'none' but the Figures or Clippings section lists some")
+    if not o["figures"] and not figures_none(o):
+        probs.append("no figures or clippings planned: list them, or write 'figures: none (<reason>)'")
     for f in o["figures"]:
         if not f["ref"]:
-            probs.append("a figure has no reference string")
-        if f["kind"] not in ("figure", "clipping"):
-            probs.append("figure '%s' has kind '%s' (figure or clipping)" % (f["ref"], f["kind"]))
+            probs.append("a %s has no reference string" % f["kind"])
+        num = chapter_number(f["chapter"])
+        if num is None or num > n:
+            probs.append("%s '%s' names chapter '%s' (the line is '- ref | chapter N | what', N 0..%d)"
+                         % (f["kind"], f["ref"], f["chapter"], n))
     return probs
 
 
@@ -198,18 +232,35 @@ def count_headings(text):
 
 def cmd_approve(args):
     text = read(args.outline)
-    probs = outline_problems(parse_outline(text))
+    o = parse_outline(text)
+    probs = outline_problems(o)
     if probs:
         for p in probs:
             print("fail outline: %s" % p)
         return 1
     date = args.date or datetime.date.today().isoformat()
-    body = APPROVED.sub("", text).rstrip() + "\n"
-    new = body + "\napproved: %s %s\n" % (date, body_hash(body))
+    line = "approved: %s %s" % (date, argument_hash(o))
+    if APPROVED.search(text):
+        new = APPROVED.sub(line, text, count=1)
+    else:
+        new = text.rstrip() + "\n\n" + line + "\n"
     with open(args.outline, "w", encoding="utf-8") as f:
         f.write(new)
-    print("approved: %s %s" % (date, body_hash(body)))
+    print(line)
     return 0
+
+
+def chapter_problems(got, want):
+    """Fail when the number of chapters differs or the chapters both lists share come in another order;
+    report each position whose heading wording differs."""
+    gk, wk = [heading_key(h) for h in got], [heading_key(h) for h in want]
+    if len(gk) != len(wk):
+        return [("chapters", "the document has %d chapters %s, the outline %d %s" % (len(got), got, len(want), want))]
+    common = set(gk) & set(wk)
+    if [h for h in gk if h in common] != [h for h in wk if h in common]:
+        return [("chapters", "document chapters %s come in another order than the outline %s" % (got, want))]
+    return [("chapter-wording", "chapter %d is '%s', the outline says '%s'" % (i, g, w))
+            for i, (g, w, a, b) in enumerate(zip(got, want, gk, wk), 1) if a != b]
 
 
 def cmd_check(args):
@@ -219,28 +270,29 @@ def cmd_check(args):
     fails, reports = [], []
 
     m = APPROVED.search(otext)
+    approved = bool(m) and m.group(2) == argument_hash(o)
     if not m:
         fails.append(("approval", "the outline has no approved: line (run approve after the user says yes)"))
-    elif m.group(2) != body_hash(otext):
-        fails.append(("approval", "the outline changed after it was approved (approved %s); get it approved again"
-                      % m.group(1)))
+    elif not approved:
+        fails.append(("approval", "the argument changed after approval on %s (shape, question, reader, scope, "
+                      "conclusion, what would change it, figures, or a chapter's role or claim); get it approved "
+                      "again" % m.group(1)))
     for p in outline_problems(o):
         fails.append(("outline", p))
 
     found = [f for f in o["figures"] if f["ref"] and f["ref"] in dtext]
-    missing = [f for f in o["figures"] if f not in found]
     embeds = standard_embeds(dtext)
     figures = len(found) if found else embeds
-    if figures == 0:
-        fails.append(("figures-zero", "no figure or source clipping in the document"))
-    for f in missing:
-        fails.append(("figure-list", "'%s' from the figure list is not in the document" % f["ref"]))
+    if figures == 0 and not (figures_none(o) and approved):
+        fails.append(("figures-zero", "no figure or source clipping in the document, and no approved "
+                      "'figures: none (<reason>)' in the outline"))
+    for f in o["figures"]:
+        if f not in found:
+            reports.append(("figure-list", "%s '%s' from the outline is not in the document" % (f["kind"], f["ref"])))
 
     title, chapters = split_document(dtext)
-    got = [c["heading"] for c in chapters[1:]]
-    want = [c["heading"] for c in o["chapters"]]
-    if [heading_key(h) for h in got] != [heading_key(h) for h in want]:
-        fails.append(("chapters", "document chapters %s differ from the outline %s" % (got, want)))
+    for item in chapter_problems([c["heading"] for c in chapters[1:]], [c["heading"] for c in o["chapters"]]):
+        (fails if item[0] == "chapters" else reports).append(item)
 
     anchor = norm(k.get("conclusion anchor", ""))
     if k.get("shape") != "inform" and anchor:
@@ -248,13 +300,14 @@ def cmd_check(args):
                       if anchor in norm("\n".join([c["heading"]] + c["lines"]))), None)
         cc = k.get("conclusion chapter", "")
         if first is None:
-            fails.append(("conclusion-chapter", "the conclusion anchor '%s' is not in the document" % anchor))
+            reports.append(("conclusion-chapter", "the conclusion anchor '%s' is not in the document" % anchor))
         else:
             reports.append(("conclusion-first-chapter", str(first)))
             if re.fullmatch(r"[0-9]+", cc) and first != int(cc):
-                fails.append(("conclusion-chapter", "the conclusion anchor first appears in chapter %d, the outline "
-                              "puts the conclusion in chapter %s (0 is the lead)" % (first, cc)))
+                reports.append(("conclusion-chapter", "the conclusion anchor first appears in chapter %d, the "
+                                "outline names chapter %s (0 is the lead)" % (first, cc)))
 
+    reports.append(("changes-after-approval", str(len(o["changes"]))))
     chars = prose_chars(dtext)
     h2, h3 = count_headings(dtext)
     reports += [("prose-chars", str(chars)), ("tables", str(count_tables(dtext))),
@@ -290,12 +343,23 @@ def cmd_skeleton(args):
     o = parse_outline(read(args.outline))
     dtext = read(args.document)
     title, chapters = split_document(dtext)
+    full = set(args.full or [])
+    bad = sorted(n for n in full if not 1 <= n < len(chapters))
+    if bad:
+        print("error: --full %s: the document has chapters 1..%d" % (bad[0], len(chapters) - 1), file=sys.stderr)
+        return 2
     k = o["keys"]
     out = ["# %s" % title, "", "Reader: %s" % k.get("reader", ""),
            "After reading: %s" % k.get("after reading", ""), ""]
     for i, ch in enumerate(chapters):
         if i:
-            out.append("## %s" % ch["heading"])
+            out.append("## %s" % ch["heading"] + (" (full text)" if i in full else ""))
+        raw = "\n".join(ch["lines"])
+        listed = [f for f in o["figures"] if f["ref"] and f["ref"] in raw]
+        if i in full:  # the body as written, without writer comments; listed figures still named
+            out.append(re.sub(r"<!--.*?-->", "", raw, flags=re.S).strip())
+            out += ["[%s: %s]" % (f["kind"], f["what"] or f["ref"]) for f in listed] + [""]
+            continue
         sub, cur, mark = [], [], None
         for line in ch["lines"]:
             was, mark = mark, fence(line, mark)
@@ -313,9 +377,7 @@ def cmd_skeleton(args):
             p = first_paragraph(s[1:])
             if p:
                 out.append(p)
-        raw = "\n".join(ch["lines"])
         text = strip_fences(raw)
-        listed = [f for f in o["figures"] if f["ref"] and f["ref"] in raw]
         for f in listed:
             out.append("[%s: %s]" % (f["kind"], f["what"] or f["ref"]))
         for alt, src in re.findall(r"!\[([^\]]+)\]\(([^)]+)\)", text):
@@ -340,6 +402,9 @@ def main(argv=None):
         p = sp.add_parser(name)
         p.add_argument("document")
         p.add_argument("--outline", required=True)
+        if name == "skeleton":
+            p.add_argument("--full", type=int, action="append", metavar="N",
+                           help="also print chapter N in full (repeatable)")
     args = ap.parse_args(argv)
     return {"approve": cmd_approve, "check": cmd_check, "skeleton": cmd_skeleton}[args.cmd](args)
 

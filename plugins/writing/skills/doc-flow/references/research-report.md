@@ -8,28 +8,30 @@ A report that answers a question from an outside reader (a client, a manager, an
 |---|---|
 | There is no line of argument: the conclusion stands alone in one chapter and the chapters before it do not lead there | Every chapter states a claim that makes the conclusion more likely, in the order of the shape |
 | It is text only: no figures, no clippings from the sources | Figures and clippings are planned in the outline, before writing |
-| Only material that supports the writer's claim is there | Counter-evidence is looked for per chapter and kept where it applies to this reader |
-| A quota ("at least 3 weaknesses") dragged in material irrelevant to the reader's scale | Counter-evidence is chosen by whether it applies at the reader's scale, never by count |
-| Cases come from organizations of a very different scale | Cases are chosen by how close they are to the reader's situation |
+| Only material that supports the writer's claim is there | The gate approves a provisional conclusion, not a fixed one; counter-evidence is looked for per chapter, and material may change the conclusion |
+| A quota ("at least 3 weaknesses") dragged in material irrelevant to the reader | Material is kept when its conditions hold for the reader's; a count that cannot be met that way is answered with the reason |
+| Cases come from organizations of a very different scale | Cases are chosen by how close their conditions are to the reader's |
 
 The number of tables and the length are not targets; they do not decide whether a report is accepted.
 
 ## Outline
 
-- The reader and what they do after reading come from the request and from the reader's block in `writing-playbook.md`. When the reader's organization has no standard of its own for the topic, the report recommends one instead of asking the reader to choose.
-- Each chapter's claim is a sentence that could be wrong, not a topic ("Most leaks at this size start from shared passwords", not "Leak causes").
-- Plan the figures here. A research report usually needs: one figure of the reader's current situation, one figure per finding that carries the argument (a comparison, a trend, a flow), and a clipping of each source a key number comes from (a screenshot of the page or table, with its source and the date it was read).
+- The question, the reader and what they do after reading come from the request and from the reader's block in `writing-playbook.md`. When the reader's organization has no standard of its own for the topic, the report recommends one instead of asking the reader to choose.
+- The conclusion is provisional; `would change if` names the finding that would overturn it, so step 3 knows what to look for.
+- Analysis and judgment chapters state a claim that could be wrong, not a topic ("Most leaks at this size start from shared passwords", not "Leak causes").
+- Plan figures and clippings here, each tied to the chapter claim it supports. A research report usually needs one figure of the reader's current situation, one figure per finding that carries the argument (a comparison, a trend, a flow), and a clipping of each source a key number comes from (a screenshot of the page or table, with its source and the date it was read).
 
 ## Material
 
 - Gather per chapter claim, after the gate. Material that does not bear on any chapter's claim is left out, however good it is.
-- Counter-evidence: for each chapter, look for evidence against its claim. Keep it when it applies at the reader's scale (size, industry, constraints); say in one line that the rest was checked and does not apply. A count asked for in the request ("at least 3") is answered with this rule, and the user is told why the count was not filled.
-- Cases from other organizations: prefer ones close to the reader's scale. A case from a much larger or smaller organization is used only for a point that does not depend on scale, and the difference is stated.
-- Deletion test for every paragraph: if deleting it would not change what the reader decides or does, delete it.
+- Counter-evidence: for each chapter, look for evidence against its claim. Keep it when the conditions under which it holds (size, industry, constraints, period) apply to the reader's; note what was discarded and why in `material.md`. A count asked for in the request ("at least 3") is met with material that applies, or the report says why it was not met.
+- Cases from other organizations: prefer ones whose conditions are close to the reader's. A case from a very different organization is used only for a point that does not depend on the difference, and the difference is stated.
+- Deletion test for every paragraph: if deleting it would leave no hole in the reader's decision, understanding or verification, delete it.
+- When the material contradicts a claim or the conclusion, change the outline and go back to the gate.
 
 ## Body
 
-- The lead says what the report answers and for whom; in `consult` it does not state the recommendation.
-- Each chapter opens with its claim, then the figure or clipping that shows it, then the text that explains it.
+- The lead says what the report answers and for whom; in `consult` it does not state the recommendation unless the reader's block says they want the answer first.
+- As a rule each chapter opens with its claim, then the figure or clipping that shows it, then the text that explains it. A chapter that needs background before its claim can make sense may start with the background.
 - Tables are for comparisons the reader will scan; a list of facts that the reader reads once is prose or a figure.
 - Material that supports the report but does not carry the argument (method, full data, long lists) goes to an appendix.

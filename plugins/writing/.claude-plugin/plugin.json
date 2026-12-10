@@ -1,7 +1,7 @@
 {
   "name": "writing",
   "version": "0.1.0",
-  "description": "Skills for writing documents for outside readers. doc-flow runs the flow and the gates for a research report (proposals next): an argument shape and the project's writing playbook first, an outline the user approves, material gathered per chapter claim, figures planned before writing, a structural check script, a fresh reader who sees only the argument skeleton, and each lesson from a send-back kept as one playbook line. It calls the installed check skills instead of duplicating them",
+  "description": "Skills for writing documents for outside readers. doc-flow runs the flow and the gates for a research report (proposals next): an outline of the question, the reader and a provisional conclusion that the user approves and the material may change, figures and source clippings planned per chapter claim, a structural check script, a fresh reader on another model before the sentence checks, and each lesson from a send-back kept as a scoped playbook line. It calls the installed check skills instead of duplicating them",
   "author": {
     "name": "shibamasa-dev"
   },

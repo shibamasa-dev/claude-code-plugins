@@ -17,38 +17,37 @@ Skills for writing documents for outside readers.
 |---|---|
 | `doc-flow` | Writing a document someone outside the team will read, starting with research reports for a client. It owns the order of the work and the gates, and leaves sentence and layout checks to the check skills you have installed |
 
-`doc-flow` runs eight steps:
+`doc-flow` runs nine steps:
 
-1. **Outline** from an argument shape (`consult`, `compare`, `problem-target`, `inform`), the document type's reference and the project's `writing-playbook.md`: the reader, what they do after reading, the conclusion and the chapter that states it, a claim per chapter, the figure list
-2. **Gate**: you approve the outline. Nothing is gathered or written before that; with nobody to ask, it stops and reports the outline's path
-3. **Material** per chapter claim. Counter-evidence is kept when it applies at the reader's scale, never by a count
-4. **Figures** from the planned list (drawn with the `diagram` plugin when installed)
+1. **Outline** from the document type's reference, the shapes (`consult`, `compare`, `problem-target`, `inform`; one primary shape) and the lines of the project's `writing-playbook.md` that apply: the question, the reader, what they do after reading, the scope, a provisional conclusion and what would change it, a role and claim per chapter, the figures and source clippings with the chapter each supports
+2. **Gate**: you approve the outline. It stops only when nobody can answer, and then reports the outline's path
+3. **Material** per chapter claim. Material is kept when its conditions hold for the reader's; discarded counter-evidence is noted and reported. Material that changes the conclusion or a claim sends the outline back to the gate
+4. **Figures and clippings** from the planned lists (figures drawn with the `diagram` plugin when installed)
 5. **Body** to the approved outline
-6. **Structural check** with `doccheck.py`, then the installed check skills
-7. **Argument read**: a fresh subagent sees only the headings, first paragraphs and figures, and says what conclusion it reads
-8. **Send-back**: each lesson becomes one line in `writing-playbook.md` before the next outline
+6. **Structural check** with `doccheck.py`
+7. **Argument read**: a fresh subagent on another model gets the skeleton, one or two chapters in full and the reader's assumptions, but not the conclusion. A mismatch is diagnosed as the body's writing or the outline's argument
+8. **Check skills**: above the sentence, then the argument line by line, then sentence polishing
+9. **Send-back**: each lesson becomes a playbook line with its scope, the reader's words kept apart; then back to the step the reason points to
 
 ### What the structural check fails on
 
 | Fail | When |
 |---|---|
-| `approval` | the outline has no approval, or changed after it |
-| `outline` | the outline misses a field |
-| `figures-zero` | the document has no figure or source clipping |
-| `figure-list` | a figure from the outline's list is not in the document |
-| `chapters` | the document's H2 chapters differ from the outline |
-| `conclusion-chapter` | the conclusion first appears in another chapter than the outline names |
+| `approval` | the outline has no approval, or its argument changed after it (shape, question, reader, after reading, scope, conclusion, what would change it, `figures: none`, a chapter's role or claim, the number of chapters) |
+| `outline` | the outline misses a field or has a malformed one |
+| `figures-zero` | the document has no figure or source clipping, and the approved outline does not say `figures: none (<reason>)` |
+| `chapters` | the document has another number of H2 chapters than the outline, or has them in another order |
 
-Prose length, tables and heading counts are reported, not judged: they do not decide whether a reader accepts a document, and a minimum number of figures would be a quota. A figure is found by the string the outline's figure list gives for it (an image path, the file name in an include line, a caption), or as a Markdown image, `<img>`, `<svg>`, `<figure>` or a `mermaid` block.
+Everything else is reported, not judged: a heading worded differently from the outline, a planned figure not found, where the conclusion phrase first appears, the changes noted after approval, prose length, tables, headings and figures. Heading wording and figures can change without a new approval; they are noted in the outline and named in the final report. A figure is found by the string the outline gives for it (an image path, the file name in an include line, a caption), or as a Markdown image, `<img>`, `<svg>`, `<figure>` or a `mermaid` block.
 
 ### Check skills it calls
 
 | Layer | Skill, when installed |
 |---|---|
-| Sentence level (Japanese) | `natural-japanese` from [coji/natural-japanese](https://github.com/coji/natural-japanese) |
-| Argument, line by line | `critical-thinking` from the same plugin |
-| Figures | `diagram:typed-diagram`, `diagram:one-page-diagram` from this marketplace |
 | Above the sentence, sources | any document-review or source-collection skill you have |
+| Argument, line by line | `critical-thinking` from [coji/natural-japanese](https://github.com/coji/natural-japanese) |
+| Sentence level (Japanese) | `natural-japanese` from the same plugin |
+| Figures | `diagram:typed-diagram`, `diagram:one-page-diagram` from this marketplace |
 
 A layer with no skill installed is reported as not checked.
 
@@ -61,14 +60,14 @@ No settings and no hooks. Nothing goes into the plugin's data directory.
 | What | Where |
 |---|---|
 | The document | where you keep it |
-| `writing-playbook.md` (lessons, reader assumptions, real before/after pairs) | the folder that holds your documents; the nearest one up to the repo root is used. Commit it with the documents |
-| `outline.md`, `argument-read.md` | `.context/writing/<document name>/` in the document's repo (`.context/` is added to `.git/info/exclude`). Outside a git repo, next to the document as `<document name>.outline.md` and `<document name>.argument-read.md` |
+| `writing-playbook.md` (scoped lessons, reader assumptions, real before/after pairs) | the folder that holds your documents; the nearest one up to the repo root is used. Commit it with the documents |
+| `outline.md`, `material.md`, `argument-read.md` | `.context/writing/<document name>/` in the document's repo (`.context/` is added to `.git/info/exclude`). Outside a git repo, next to the document as `<document name>.outline.md` and so on |
 
 ## Limitations
 
 - Document types: research reports only. Proposals and weekly reports get their own reference files later
 - `doccheck.py` reads Markdown. A document built into HTML is checked from its Markdown source
-- Whether counter-evidence applies at the reader's scale, and whether a chapter builds toward the conclusion, are judgment; the script does not check them
+- Whether material holds for the reader, whether a paragraph leaves a hole when deleted, and whether a chapter builds toward the conclusion are judgment; the script does not check them
 
 ## Requirements
 

@@ -8,19 +8,19 @@ Question: a 40-person company asks whether it should adopt a password manager.
 
 Bad outline:
 
-1. Recommendation: adopt product X company-wide | X is the best fit
-2. Market overview | there are many products
-3. Product comparison (12 rows) | X scores highest
-4. Weaknesses of each product | every product has at least 3 weaknesses
+1. Recommendation: adopt product X company-wide | judgment | X is the best fit
+2. Market overview | context | there are many products
+3. Product comparison (12 rows) | analysis | X scores highest
+4. Weaknesses of each product | analysis | every product has at least 3 weaknesses
 
-Why it is bad: the answer comes before the reader has seen their own situation, chapter 2 does not move the answer, and chapter 4 lists weaknesses to fill a quota, including ones that only matter at a 5,000-person scale.
+Why it is bad: the conclusion was fixed before any material was read, so chapters 2 to 4 can only defend it; chapter 2 does not move the answer; chapter 4 lists weaknesses to fill a quota, including ones that only hold at a 5,000-person scale.
 
-Good outline:
+Good outline (provisional conclusion: adopt one with shared vaults, starting with the finance team; would change if: companies of this size that adopted one still leak through sharing):
 
-1. Your question and your situation | 40 people, shared spreadsheets of passwords, no IT staff
-2. What the incidents in companies of your size show | most leaks start from reused and shared passwords (figure: causes by company size, clipping from the source)
-3. What a password manager changes at your size | shared vaults replace the spreadsheet; the admin work is about an hour a month
-4. Recommendation | adopt one with shared vaults; start with the finance team; revisit if you hire IT staff
+1. Your question and your situation | context | 40 people, shared spreadsheets of passwords, no IT staff
+2. What the incidents in companies of your size show | analysis | most leaks start from reused and shared passwords (figure: causes by company size; clipping: the source's table)
+3. What a password manager changes at your size | analysis | shared vaults replace the spreadsheet; the admin work is about an hour a month
+4. Recommendation | judgment | adopt one with shared vaults; start with the finance team; revisit if you hire IT staff
 
 ## compare
 
@@ -44,4 +44,4 @@ Good: the same briefing ends with conditions: "If you keep customer data only in
 
 Bad: "Include at least 3 weaknesses" answered with three weaknesses, one of which (vendor support in 40 languages) does not matter to a team that works in one.
 
-Good: the two weaknesses that change the decision at the reader's scale, and one line saying the others were checked and do not apply at this size.
+Good: the two weaknesses that change the decision under the reader's conditions, and one line in the report saying a third was looked for, which ones were checked, and why they do not apply to a team of this size.
