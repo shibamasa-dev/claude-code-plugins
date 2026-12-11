@@ -3,12 +3,12 @@
 - type: research-report
 - shape: <consult | compare | problem-target | inform: the primary shape>
 - question: <the question this document answers, in the reader's terms>
-- reader: <who reads it; the name of their block under Readers in writing-playbook.md, if there is one>
+- reader: <who reads it; the name of their block under Readers in writing-guide.md, if there is one>
 - after reading: <what the reader does next>
 - scope: <what the document covers and what it leaves out>
 - conclusion: <the provisional conclusion in one sentence; leave out for inform>
 - would change if: <the finding that would change the conclusion; leave out for inform>
-- playbook: <path to writing-playbook.md, or none>
+- guide: <path to writing-guide.md, or none>
 
 Optional (delete the lines you do not use):
 
@@ -33,6 +33,6 @@ Optional (delete the lines you do not use):
 
 - <a heading reworded, a figure or clipping added or replaced, and why>
 
-## Applied from the playbook
+## Applied from the guide
 
 - <each lesson and reader assumption this outline follows, in a few words>

@@ -16,7 +16,7 @@ The number of tables and the length are not targets; they do not decide whether 
 
 ## Outline
 
-- The question, the reader and what they do after reading come from the request and from the reader's block in `writing-playbook.md`. When the reader's organization has no standard of its own for the topic, the report recommends one instead of asking the reader to choose.
+- The question, the reader and what they do after reading come from the request and from the reader's block in `writing-guide.md`. When the reader's organization has no standard of its own for the topic, the report recommends one instead of asking the reader to choose.
 - The conclusion is provisional; `would change if` names the finding that would overturn it, so step 3 knows what to look for.
 - Analysis and judgment chapters state a claim that could be wrong, not a topic ("Most leaks at this size start from shared passwords", not "Leak causes").
 - Plan figures and clippings here, each tied to the chapter claim it supports. A research report usually needs one figure of the reader's current situation, one figure per finding that carries the argument (a comparison, a trend, a flow), and a clipping of each source a key number comes from (a screenshot of the page or table, with its source and the date it was read).

@@ -28,7 +28,7 @@ import unicodedata
 SHAPES = ("consult", "compare", "problem-target", "inform")
 ROLES = ("context", "analysis", "judgment", "information", "appendix")
 CLAIM_ROLES = ("analysis", "judgment")  # roles whose claim must be one that could turn out wrong
-REQUIRED_KEYS = ("type", "shape", "question", "reader", "after reading", "scope", "playbook")
+REQUIRED_KEYS = ("type", "shape", "question", "reader", "after reading", "scope", "guide")
 CONCLUSION_KEYS = ("conclusion", "would change if")  # not required for inform
 # The argument fields: the approval covers these and the chapters' roles and claims, nothing else. Heading wording,
 # figures, clippings and the Changes after approval section can change without a new approval.

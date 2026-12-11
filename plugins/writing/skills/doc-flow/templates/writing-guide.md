@@ -1,4 +1,4 @@
-# Writing playbook
+# Writing guide
 
 What this project has learned about writing for its readers. doc-flow reads the lines that apply before every outline and adds lines after every send-back. One line per lesson. When a line is added, review the lines with the same scope: merge duplicates, and rewrite or delete what the new line supersedes.
 

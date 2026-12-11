@@ -10,7 +10,7 @@
 - would change if: 同じ規模の会社で、ツールを入れても共有からの漏えいが減っていない
 - conclusion anchor: 経理チームから入れる
 - conclusion chapter: 3
-- playbook: none
+- guide: none
 
 ## Chapters
 
@@ -28,6 +28,6 @@
 
 ## Changes after approval
 
-## Applied from the playbook
+## Applied from the guide
 
 - 推奨を冒頭に置かない (applies to: 総務部長)
