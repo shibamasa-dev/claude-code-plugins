@@ -1,0 +1,38 @@
+# Outline: <document title>
+
+- type: research-report
+- shape: <consult | compare | problem-target | inform: the primary shape>
+- question: <the question this document answers, in the reader's terms>
+- reader: <who reads it; the name of their block under Readers in writing-playbook.md, if there is one>
+- after reading: <what the reader does next>
+- scope: <what the document covers and what it leaves out>
+- conclusion: <the provisional conclusion in one sentence; leave out for inform>
+- would change if: <the finding that would change the conclusion; leave out for inform>
+- playbook: <path to writing-playbook.md, or none>
+
+Optional (delete the lines you do not use):
+
+- figures: none (<why the document needs no figure or clipping>)
+- conclusion anchor: <a short phrase the document will contain where it states the conclusion; check reports where it first appears>
+- conclusion chapter: <the chapter that states the conclusion; 0 is the lead before chapter 1>
+
+## Chapters
+
+1. <H2 heading as it will appear> | <context | analysis | judgment | information | appendix> | <the chapter's claim; required for analysis and judgment, and one that could turn out wrong>
+2. <H2 heading> | <role> | <claim>
+
+## Figures
+
+- <a string found in the document: an image path, an include line's file name or the caption> | chapter <N> | <what it shows>
+
+## Clippings
+
+- <a string found in the document> | chapter <N> | <what it shows, and its source>
+
+## Changes after approval
+
+- <a heading reworded, a figure or clipping added or replaced, and why>
+
+## Applied from the playbook
+
+- <each lesson and reader assumption this outline follows, in a few words>

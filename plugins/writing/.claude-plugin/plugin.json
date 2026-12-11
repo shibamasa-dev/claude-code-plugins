@@ -1,0 +1,18 @@
+{
+  "name": "writing",
+  "version": "0.1.0",
+  "description": "Skills for writing documents for outside readers. doc-flow runs the flow and the gates for a research report (proposals next): an outline of the question, the reader and a provisional conclusion that the user approves and the material may change, figures and source clippings planned per chapter claim, a structural check script, a fresh reader on another model before the sentence checks, and each lesson from a send-back kept as a scoped playbook line. It calls the installed check skills instead of duplicating them",
+  "author": {
+    "name": "shibamasa-dev"
+  },
+  "homepage": "https://github.com/shibamasa-dev/claude-code-plugins/tree/main/plugins/writing",
+  "repository": "https://github.com/shibamasa-dev/claude-code-plugins",
+  "license": "MIT",
+  "keywords": [
+    "writing",
+    "report",
+    "outline",
+    "playbook",
+    "review"
+  ]
+}
