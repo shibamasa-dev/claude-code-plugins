@@ -6,7 +6,7 @@
 - reader: 情報システム部
 - after reading: 社内の手引きに反映する
 - scope: 社内の手引きに載っている埋め込み方
-- playbook: none
+- guide: none
 
 ## Chapters
 
@@ -16,6 +16,6 @@
 
 - img/flow.svg | chapter 1 | いまの流れ
 
-## Applied from the playbook
+## Applied from the guide
 
 - 情報提供の資料に決めていただくことを置かない (applies to: inform)

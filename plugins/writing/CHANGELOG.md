@@ -2,6 +2,11 @@
 
 Changes to the writing plugin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the `version` in plugin.json.
 
+## [0.2.0] - 2026-12-11
+
+### Changed
+- **Breaking:** the per-project file that `doc-flow` reads and offers to create is now `writing-guide.md` (was `writing-playbook.md`), from `templates/writing-guide.md`. The old name is not read and there is no fallback: rename the file in your project. The outline field `playbook:` is now `guide:`, so `doccheck.py` fails an outline that still has `playbook:`. Sections Lessons, Readers and Examples are unchanged
+
 ## [0.1.0] - 2026-12-10
 
 ### Added

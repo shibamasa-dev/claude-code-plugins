@@ -19,7 +19,7 @@ Skills for writing documents for outside readers.
 
 `doc-flow` runs nine steps:
 
-1. **Outline** from the document type's reference, the shapes (`consult`, `compare`, `problem-target`, `inform`; one primary shape) and the lines of the project's `writing-playbook.md` that apply: the question, the reader, what they do after reading, the scope, a provisional conclusion and what would change it, a role and claim per chapter, the figures and source clippings with the chapter each supports
+1. **Outline** from the document type's reference, the shapes (`consult`, `compare`, `problem-target`, `inform`; one primary shape) and the lines of the project's `writing-guide.md` that apply: the question, the reader, what they do after reading, the scope, a provisional conclusion and what would change it, a role and claim per chapter, the figures and source clippings with the chapter each supports
 2. **Gate**: you approve the outline. It stops only when nobody can answer, and then reports the outline's path
 3. **Material** per chapter claim. Material is kept when its conditions hold for the reader's; discarded counter-evidence is noted and reported. Material that changes the conclusion or a claim sends the outline back to the gate
 4. **Figures and clippings** from the planned lists (figures drawn with the `diagram` plugin when installed)
@@ -27,7 +27,7 @@ Skills for writing documents for outside readers.
 6. **Structural check** with `doccheck.py`
 7. **Argument read**: a fresh subagent on another model gets the skeleton, one or two chapters in full and the reader's assumptions, but not the conclusion. A mismatch is diagnosed as the body's writing or the outline's argument
 8. **Check skills**: above the sentence, then the argument line by line, then sentence polishing
-9. **Send-back**: each lesson becomes a playbook line with its scope, the reader's words kept apart; then back to the step the reason points to
+9. **Send-back**: each lesson becomes a guide line with its scope, the reader's words kept apart; then back to the step the reason points to
 
 ### What the structural check fails on
 
@@ -60,7 +60,7 @@ No settings and no hooks. Nothing goes into the plugin's data directory.
 | What | Where |
 |---|---|
 | The document | where you keep it |
-| `writing-playbook.md` (scoped lessons, reader assumptions, real before/after pairs) | the folder that holds your documents; the nearest one up to the repo root is used. Commit it with the documents |
+| `writing-guide.md` (scoped lessons, reader assumptions, real before/after pairs) | the folder that holds your documents; the nearest one up to the repo root is used. Commit it with the documents |
 | `outline.md`, `material.md`, `argument-read.md` | `.context/writing/<document name>/` in the document's repo (`.context/` is added to `.git/info/exclude`). Outside a git repo, next to the document as `<document name>.outline.md` and so on |
 
 ## Limitations

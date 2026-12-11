@@ -3,7 +3,7 @@
 - type: research-report
 - shape: consult
 - reader: 総務部長
-- playbook: none
+- guide: none
 
 ## Chapters
 

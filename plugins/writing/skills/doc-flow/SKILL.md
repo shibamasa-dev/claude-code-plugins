@@ -1,6 +1,6 @@
 ---
 name: doc-flow
-description: Runs the flow and the gates for writing a document for outside readers (a research report for a client first; proposals next). Starts from the question, the reader and a provisional conclusion that the user approves at a gate, lets the material change that conclusion (back through the gate), keeps material whose conditions hold for the reader's, plans figures and source clippings per chapter claim, checks the structure with a script, has a fresh reader on another model read the argument before the sentence checks, and records each lesson from a send-back as a scoped playbook line. Calls the installed check skills instead of duplicating them. Use when asked to write a report, research summary or briefing for a client or another team, when a document was sent back, or in Japanese 「調査レポートを書いて」「客先向けにまとめて」「報告書を作って」「レポートが差し戻された」「書き直して」「論旨が無いと言われた」「図が無いと言われた」. Not for reviewing a finished document only (use a document-review skill) or for sentence-level rewriting.
+description: Runs the flow and the gates for writing a document for outside readers (a research report for a client first; proposals next). Starts from the question, the reader and a provisional conclusion that the user approves at a gate, lets the material change that conclusion (back through the gate), keeps material whose conditions hold for the reader's, plans figures and source clippings per chapter claim, checks the structure with a script, has a fresh reader on another model read the argument before the sentence checks, and records each lesson from a send-back as a scoped guide line. Calls the installed check skills instead of duplicating them. Use when asked to write a report, research summary or briefing for a client or another team, when a document was sent back, or in Japanese 「調査レポートを書いて」「客先向けにまとめて」「報告書を作って」「レポートが差し戻された」「書き直して」「論旨が無いと言われた」「図が無いと言われた」. Not for reviewing a finished document only (use a document-review skill) or for sentence-level rewriting.
 last_reviewed: 2026-12-10
 review_after: 2027-06-10
 ---
@@ -9,14 +9,14 @@ review_after: 2027-06-10
 
 Owns the order of the work and the gates for a document someone outside the team will read. It does not judge sentences or layout itself; the check skills do that. A document can pass every sentence and layout check and still be sent back: when material is gathered before the question is clear, the material shapes the argument; figures added after writing leave the text to carry everything; a quota drags in material that does not apply to the reader. So the question and a provisional answer come first, the material is allowed to change the answer, and the gates sit only where a wrong turn is expensive.
 
-Files of this skill: `references/<document type>.md` (one per type; `research-report.md` now), `references/argument-shapes.md`, `references/examples.md`, `templates/outline.md`, `templates/writing-playbook.md`, `scripts/doccheck.py`. Run the script as `python3 ${CLAUDE_PLUGIN_ROOT}/skills/doc-flow/scripts/doccheck.py`.
+Files of this skill: `references/<document type>.md` (one per type; `research-report.md` now), `references/argument-shapes.md`, `references/examples.md`, `templates/outline.md`, `templates/writing-guide.md`, `scripts/doccheck.py`. Run the script as `python3 ${CLAUDE_PLUGIN_ROOT}/skills/doc-flow/scripts/doccheck.py`.
 
 ## Where files go
 
 | File | Where |
 |---|---|
 | The document | where the user keeps it |
-| `writing-playbook.md` | the folder that holds the documents. Use the nearest one, walking up from the document's folder to the repo root. When there is none, offer to create one from `templates/writing-playbook.md` next to the document; when nobody can answer or the user declines, write `playbook: none` in the outline and say so in the report. It is committed with the documents |
+| `writing-guide.md` | the folder that holds the documents. Use the nearest one, walking up from the document's folder to the repo root. When there is none, offer to create one from `templates/writing-guide.md` next to the document; when nobody can answer or the user declines, write `guide: none` in the outline and say so in the report. It is committed with the documents |
 | `outline.md`, `material.md` (notes per chapter), `argument-read.md` | `.context/writing/<document name>/` in the document's repo; first add `.context/` to the file `git rev-parse --git-path info/exclude` names, unless it is there. Outside a git repo: next to the document, as `<document name>.outline.md` and so on |
 
 ## The flow
@@ -25,14 +25,14 @@ A request to check a finished document starts at step 6, against its approved ou
 
 ### 1. Outline
 
-Read, in this order: the document type's reference (`references/research-report.md`), `references/argument-shapes.md`, `references/examples.md`, and the project's `writing-playbook.md` (the lessons whose scope matches this reader or document type, the reader's block under Readers, and the real pairs under Examples). Then fill `templates/outline.md`, in the document's language:
+Read, in this order: the document type's reference (`references/research-report.md`), `references/argument-shapes.md`, `references/examples.md`, and the project's `writing-guide.md` (the lessons whose scope matches this reader or document type, the reader's block under Readers, and the real pairs under Examples). Then fill `templates/outline.md`, in the document's language:
 
-- `question`, `reader` (their block's name in the playbook, or a short description when there is none), `after reading`, `scope`.
+- `question`, `reader` (their block's name in the guide, or a short description when there is none), `after reading`, `scope`.
 - `shape`: one primary shape; chapters of another shape may sit inside it.
 - For every shape but `inform`: a provisional `conclusion` and `would change if`, one line on the finding that would change it.
 - One line per chapter: the H2 heading as it will appear, its role (`context`, `analysis`, `judgment`, `information`, `appendix`), and its claim. Analysis and judgment chapters need a claim that could turn out wrong.
 - Figures (structure) and clippings (evidence from the sources), each with the string by which it will be found in the document (a planned image path, include file name or caption; use that string when you embed it), the chapter whose claim it supports, and what it shows. When the document really needs none, write `figures: none (<reason>)` instead.
-- Under "Applied from the playbook": each lesson and reader assumption the outline follows.
+- Under "Applied from the guide": each lesson and reader assumption the outline follows.
 
 When the material is already in hand (a proposal, a rewrite), the outline can be final now. Otherwise gather only what is needed to state the question and a provisional answer.
 
@@ -87,7 +87,7 @@ It reads the document as it renders: HTML comments outside code blocks are skipp
 python3 ${CLAUDE_PLUGIN_ROOT}/skills/doc-flow/scripts/doccheck.py skeleton <document.md> --outline <outline.md> --full <N> [--full <N>]
 ```
 
-The skeleton holds the title, the reader, the after-reading action, every heading with its first paragraph, the figures, and the full text of the chapters named with `--full` (one or two, the ones carrying the most weight). Add the reader's block from the playbook. Give this to a new subagent (not a fork), on a Claude model other than the one writing when the Agent tool takes a model (for example `sonnet` when the writer is Opus). Give it nothing else: not the outline's conclusion, not the material. An outside model (Gemini, Codex) reads it only when the user agrees to send the text out.
+The skeleton holds the title, the reader, the after-reading action, every heading with its first paragraph, the figures, and the full text of the chapters named with `--full` (one or two, the ones carrying the most weight). Add the reader's block from the guide. Give this to a new subagent (not a fork), on a Claude model other than the one writing when the Agent tool takes a model (for example `sonnet` when the writer is Opus). Give it nothing else: not the outline's conclusion, not the material. An outside model (Gemini, Codex) reads it only when the user agrees to send the text out.
 
 Ask for this, in this form:
 
@@ -115,6 +115,6 @@ Then report to the user: the check results and the reports that matter, the argu
 
 ### 9. Send-back
 
-When the reader sends the document back, record the lessons before changing anything else. With no playbook, offer again to create one; when that is declined or nobody can answer, put the lessons in the report to the user instead, in the same form. One line per lesson under Lessons in `writing-playbook.md`, with its scope (a reader, a document type, or all), where the send-back is recorded, and the reader's own words kept apart from the lesson drawn from them. A standing assumption about the reader goes under their block in Readers. Then take stock of the lines with the same scope: merge duplicates, and rewrite or delete what the new line supersedes.
+When the reader sends the document back, record the lessons before changing anything else. With no guide, offer again to create one; when that is declined or nobody can answer, put the lessons in the report to the user instead, in the same form. One line per lesson under Lessons in `writing-guide.md`, with its scope (a reader, a document type, or all), where the send-back is recorded, and the reader's own words kept apart from the lesson drawn from them. A standing assumption about the reader goes under their block in Readers. Then take stock of the lines with the same scope: merge duplicates, and rewrite or delete what the new line supersedes.
 
 Go back by the reason: the argument → step 1; the material → step 3; the figures → step 4; the sentences → step 8.

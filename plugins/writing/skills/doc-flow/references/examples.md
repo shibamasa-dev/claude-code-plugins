@@ -1,6 +1,6 @@
 # Good and bad examples
 
-Short, general examples per shape, written for this file. Read them in step 1 next to `argument-shapes.md`. They are models to write from, not test answers. Real before/after pairs of a project stay in that project's repo, listed under `## Examples` in its `writing-playbook.md`; read those first when they exist, because they show this reader's own taste.
+Short, general examples per shape, written for this file. Read them in step 1 next to `argument-shapes.md`. They are models to write from, not test answers. Real before/after pairs of a project stay in that project's repo, listed under `## Examples` in its `writing-guide.md`; read those first when they exist, because they show this reader's own taste.
 
 ## consult
 

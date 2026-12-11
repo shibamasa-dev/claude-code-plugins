@@ -62,7 +62,7 @@ class Base(unittest.TestCase):
 
 OUTLINE = ("- type: research-report\n- shape: consult\n- question: どう変えるか\n- reader: 総務部\n"
            "- after reading: 決める\n- scope: 社内\n- conclusion: 入れる\n- would change if: 効果が無い\n"
-           "- playbook: none\n%s\n## Chapters\n\n%s\n%s")
+           "- guide: none\n%s\n## Chapters\n\n%s\n%s")
 
 
 class Approve(Base):
@@ -170,7 +170,7 @@ class Check(Base):
         with open(path, encoding="utf-8") as f:
             text = f.read()
         text = re.sub(r"## Figures.*?(?=## Changes)", "", text, flags=re.S)
-        self.write("outline-consult.md", text.replace("- playbook: none", "- playbook: none\n"
+        self.write("outline-consult.md", text.replace("- guide: none", "- guide: none\n"
                                                       "- figures: none (メールで返す短い回答)"))
         rc, out = self.check("doc-zero-figures.md", path)
         self.assertEqual(rc, 1, out)  # not approved yet: the exemption does not apply
@@ -231,7 +231,7 @@ class Check(Base):
 
     def test_heading_that_starts_with_a_number_keeps_it(self):
         path = self.write("outline.md", "- type: research-report\n- shape: inform\n- question: 何があるか\n"
-                          "- reader: 総務部\n- after reading: 読む\n- scope: 社内\n- playbook: none\n\n"
+                          "- reader: 総務部\n- after reading: 読む\n- scope: 社内\n- guide: none\n\n"
                           "## Chapters\n\n1. 3 つの選択肢 | information | 選択肢は 3 つある\n\n"
                           "## Figures\n\n- a.png | chapter 1 | 選択肢\n")
         run("approve", path, "--date", "2026-12-10")
