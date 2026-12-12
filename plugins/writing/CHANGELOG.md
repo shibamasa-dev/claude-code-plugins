@@ -5,7 +5,7 @@ Changes to the writing plugin. The format follows [Keep a Changelog](https://kee
 ## [0.7.0] - 2026-12-12
 
 ### Added
-- A user-level guide, `~/.claude/writing/writing-guide.md`, for what the user promotes for all of their projects. Step 1 reads it after the project's guide; the project's guide wins when they disagree. It is created from `templates/writing-guide.md` the first time something is promoted to it, and uninstalling the plugin leaves it
+- A user-level guide, `~/.claude/writing/writing-guide.md`, for what the user promotes for all of their projects. Steps 1, 4 and 5 read it after the project's guide (in steps 4 and 5, its Notation and layout section and its `elements` lessons); the project's guide wins when they disagree. It is created from `templates/writing-guide.md` the first time something is promoted to it, and uninstalling the plugin leaves it
 - `templates/writing-guide.md`: a Types and shapes section, a `### other (<name>)` block per type or shape kept in a guide
 - `doccheck.py gaps` prints `promoted before: <date> to <scope>` under a candidate that was promoted before and kept coming back
 

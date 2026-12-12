@@ -6,10 +6,10 @@ Who decides what:
 
 - This file: the form of an element (how a table, a figure or a link is written).
 - The type's reference: whether the type needs the element, how much of it and where (a proposal's prose limit, an article's link cards).
-- The project's `writing-guide.md`, under Notation and layout: the values a project chooses (the date format, the figure label, the cover fields, the terms).
+- The project's `writing-guide.md`, under Notation and layout: the values a project chooses (the date format, the figure label, the cover fields, the terms). The user's guide (`~/.claude/writing/writing-guide.md`) has the same section for values the user keeps in every project.
 - Other skills: how to make it (a diagram skill draws figures, a chart skill draws charts, a sentence skill polishes prose).
 
-When they disagree, the guide wins over the type's reference, and the type's reference over this file.
+When they disagree, the project's guide wins over the user's guide, the user's guide over the type's reference, and the type's reference over this file.
 
 Three rules here are adapted from [minorun365/minorun-blog-skill](https://github.com/minorun365/minorun-blog-skill) (Apache-2.0): splitting paragraphs, a number next to its source, and an error message quoted as printed. See the plugin's `THIRD-PARTY-NOTICES.md`.
 

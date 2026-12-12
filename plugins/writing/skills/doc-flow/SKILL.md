@@ -68,13 +68,13 @@ When a skill that saves and numbers sources is installed, use it. Otherwise put 
 
 ### 4. Figures
 
-Read `references/elements.md` (Figures, Data charts, Screenshots and clippings, Figure and table numbers) and, in the guide, the Notation and layout section and the lessons scoped to `elements`, first.
+Read `references/elements.md` (Figures, Data charts, Screenshots and clippings, Figure and table numbers) and, in the project's guide and then the user's guide, the Notation and layout section and the lessons scoped to `elements`, first.
 
 Draw figures with `diagram:typed-diagram` (notation: flow, sequence, comparison) or `diagram:one-page-diagram` (overview) when the `diagram` plugin is installed; otherwise tell the user it is available from this marketplace and draw them another way. Hand a chart of data to a chart or data-visualization skill when one is installed; when none is, make it from the data with a plotting library, or put the numbers in a table and say in the report that no chart was made. Never draw a chart by hand: its values must come from the data. Clippings come from the saved sources. A figure is no substitute for a clipping, or the other way round: each supports its chapter's claim in its own way.
 
 ### 5. Body
 
-Read the sections of `references/elements.md` for the elements the body uses (headings, tables, code, links, terms and so on) and, in the guide, the Notation and layout section and the lessons scoped to `elements`, then write to the approved outline, chapters in order. As a rule each chapter opens with its claim and then its figure; a chapter that needs background first may start with it.
+Read the sections of `references/elements.md` for the elements the body uses (headings, tables, code, links, terms and so on) and, in the project's guide and then the user's guide, the Notation and layout section and the lessons scoped to `elements`, then write to the approved outline, chapters in order. As a rule each chapter opens with its claim and then its figure; a chapter that needs background first may start with it.
 
 ### 6. Structural check
 
