@@ -58,10 +58,9 @@ class Scan(unittest.TestCase):
         self.assertLess(after["summary"]["findings"], before["summary"]["findings"])
 
     def test_a_number_followed_by_a_unit_is_a_quantity(self):
-        # "1.5 倍" in both proposals, and "3.1" is an item heading in the sent-back one: neither is a reference
-        _, r = scan("proposal-sent-back.md")
-        self.assertNotIn("1.5", [f["text"] for f in r["findings"]])
-        self.assertNotIn("3.1", [f["text"] for f in r["findings"]])
+        # 1.5 is an item heading here, so only the unit decides that "1.5 倍" is a quantity, not a reference
+        r = scan_files({"doc.md": "# 提案\n\n## 1. 前提\n\n### 1.5 前提の数字\n\n通数は 1.5 倍になる。1.5 の条件を満たすときに送る。\n"})
+        self.assertEqual([f["text"] for f in r["findings"] if f["kind"] == "item_xref"], ["1.5"])
 
     def test_contract_gets_no_label_or_reference_findings(self):
         for name in ("contract.md", "contract-en.md"):
@@ -162,7 +161,10 @@ class Render(unittest.TestCase):
             os.chmod(browser, 0o755)
             p = subprocess.run(["bash", RENDER, page, out] + list(args), capture_output=True, text=True,
                                env=dict(os.environ, CHROME=browser))
-            frame = open(kept).read() if os.path.exists(kept) else ""
+            frame = ""
+            if os.path.exists(kept):
+                with open(kept) as f:
+                    frame = f.read()
         return p, frame
 
     def test_a_part_keeps_the_height_of_the_whole_render(self):
