@@ -34,4 +34,5 @@ The number of tables and the length are not targets; they do not decide whether 
 
 - The lead says what the report answers and for whom; in `consult` it does not state the recommendation unless the reader's block says they want the answer first.
 - As a rule each chapter opens with its claim, then the figure or clipping that shows it, then the text that explains it. A chapter that needs background before its claim can make sense may start with the background.
+- Tables, figures and clippings take the form `elements.md` gives (a table is for what the reader compares).
 - Material that supports the report but does not carry the argument (method, full data, long lists) goes to an appendix.

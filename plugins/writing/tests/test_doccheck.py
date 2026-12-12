@@ -335,19 +335,19 @@ class Elements(Base):
 
     def test_a_number_referred_to_with_no_caption_is_reported(self):
         out = self.report("社員 40 名で、パスワードは表計算のファイルで共有しています（図1）。部署ごとの内訳は表2 のとおりです。\n\n"
-                          "![図1 いまのパスワードの置き場](img/now.png)")
+                          "![いまのパスワードの置き場](img/now.png)\n\n図1：いまのパスワードの置き場")
         self.assertEqual(re.findall(r"(?m)^report xref-undefined: (\S+)", out), ["表2"])
 
     def test_a_number_given_by_two_captions_is_reported(self):
-        out = self.report("いまの置き場は図1 のとおりです。\n\n![図1 いまのパスワードの置き場](img/now.png)\n\n"
-                          "共有の流れも見ておきます。\n\n![図1 共有の流れ](img/flow.png)")
+        out = self.report("いまの置き場は図1 のとおりです。\n\n![いまのパスワードの置き場](img/now.png)\n\n"
+                          "図1：いまのパスワードの置き場\n\n共有の流れも見ておきます。\n\n![共有の流れ](img/flow.png)\n\n"
+                          "図1：共有の流れ")
         self.assertEqual(re.findall(r"(?m)^report xref-duplicate: (\S+)", out), ["図1"])
 
     def test_captioned_numbers_that_are_referred_to_report_nothing(self):
-        # three ways to caption: the alt text, a caption line next to the table (with the alt text of the same
-        # image counted once), and a figcaption
+        # caption lines below an image and above a table, and a figcaption
         out = self.report("置き場は図1、使っている人の数は表1 にまとめました。\n\n"
-                          "![図1 いまのパスワードの置き場](img/now.png)\n\n図1: いまのパスワードの置き場\n\n"
+                          "![いまのパスワードの置き場](img/now.png)\n\n図1: いまのパスワードの置き場\n\n"
                           "表1: 部署ごとの利用者\n\n| 部署 | 人数 |\n|---|---|\n| 経理 | 6 |\n| 営業 | 18 |",
                           ch2="漏えいの原因の内訳は図2 のとおりです。\n\n<figure><img src=\"img/causes.png\">"
                               "<figcaption>図2 漏えいの原因の内訳</figcaption></figure>")
@@ -357,6 +357,24 @@ class Elements(Base):
         out = self.report("代表1名と、地図1枚ぶんの拠点の情報を、表計算のファイルで共有しています。\n\n"
                           "![いまのパスワードの置き場](img/now.png)")
         self.assertNotIn("xref-undefined", ids(out, "report"))
+
+    def test_a_number_only_in_alt_text_is_not_a_caption(self):
+        # alt text is not seen on a rendered or printed page, so the reader has no Figure 1 to look at
+        out = self.report("いまの置き場は図1 のとおりです。\n\n![図1 いまのパスワードの置き場](img/now.png)")
+        self.assertEqual(re.findall(r"(?m)^report xref-undefined: (\S+)", out), ["図1"])
+
+    def test_a_caption_whose_title_starts_with_a_counter_word_is_a_caption(self):
+        out = self.report("部署ごとの人数は図1、件数の推移は表1 のとおりです。\n\n![人数](img/now.png)\n\n"
+                          "図1：人数の内訳\n\n表1：件数の推移\n\n| 月 | 件数 |\n|---|---|\n| 10 月 | 12 |",
+                          ch2="構成は図2 のとおりです。\n\n<figure><img src=\"img/prod.png\">"
+                              "<figcaption>図2 本番環境の構成</figcaption></figure>")
+        self.assertFalse({"xref-undefined", "xref-duplicate"} & ids(out, "report"), out)
+
+    def test_a_sentence_that_starts_with_the_label_is_a_reference(self):
+        out = self.report("Passwords sit in one shared spreadsheet.\n\nFigure 1 shows who opens the file.\n\n"
+                          "![Who opens the file](img/now.png)\n\nFigure 1: Who opens the file\n\n"
+                          "図1 は、開く人の内訳です。")
+        self.assertFalse({"xref-undefined", "xref-duplicate"} & ids(out, "report"), out)
 
     def test_a_count_after_the_label_is_not_a_number(self):
         out = self.report("照合で残った表 0 件、確認した表 83 行、作り直した図 3 つ、差し替えが要る図 4 以上を、"

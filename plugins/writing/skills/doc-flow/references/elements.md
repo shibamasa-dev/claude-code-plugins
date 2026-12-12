@@ -11,7 +11,7 @@ Who decides what:
 
 When they disagree, the guide wins over the type's reference, and the type's reference over this file.
 
-The rule on splitting paragraphs is adapted from [minorun365/minorun-blog-skill](https://github.com/minorun365/minorun-blog-skill) (Apache-2.0); see the plugin's `THIRD-PARTY-NOTICES.md`.
+Three rules here are adapted from [minorun365/minorun-blog-skill](https://github.com/minorun365/minorun-blog-skill) (Apache-2.0): splitting paragraphs, a number next to its source, and an error message quoted as printed. See the plugin's `THIRD-PARTY-NOTICES.md`.
 
 ## Headings
 
@@ -33,9 +33,7 @@ Not for: a callout or bold to make up for a sentence that buries its point. Rewr
 
 ## Lists
 
-- Items of one list are parallel: the same kind of thing, in the same grammatical form.
 - Numbered only when the order matters (steps, a ranking); otherwise bullets.
-- An item that needs more than two sentences is a paragraph or a section.
 - Three or more items that each carry the same attributes (a name, a cost, an owner) are a table, not a list.
 
 Not for: two items. Write them in the sentence.
@@ -48,7 +46,6 @@ Not for: two items. Write them in the sentence.
 - A note below the table that sends the reader back into it belongs in the cell it is about.
 - A number that is in a table is not repeated in the text; the text says what the number means.
 - Every row has the same number of columns. A `|` inside a cell, or a cell edited after the table was built, shifts every column after it: look at the rendered table.
-- A table that gives the overview of a topic comes at the start of that topic, not at its end.
 
 Not for: one or two rows, or a single column. Write a sentence or a list.
 
@@ -67,7 +64,6 @@ Not for: what one sentence says as well, or a list of words in boxes with no rel
 ## Data charts
 
 - A title that says what the chart shows, units on every axis, and the source and date of the data under it.
-- The values come from the data. The chart is made by a chart skill or a plotting library from the data, never drawn by hand.
 
 Not for: two or three numbers. Put them in a sentence or a small table.
 
@@ -83,7 +79,6 @@ Not for: a page the reader can open themselves, when the text only needs to poin
 
 - Code, commands, file paths and settings in code formatting: a fenced block with its language, or inline code.
 - A command the reader will run is written as it runs: no prompt sign, no output mixed into the same block. Output goes in its own block, marked as output.
-- A value the reader must replace is marked as a placeholder (`<your-project-id>`) and named in the text.
 - An error message is quoted exactly as printed, in a code block, so a reader can search for it.
 - Say which version the code or command was run with when the result depends on it.
 
@@ -93,7 +88,6 @@ Not for: a long listing in the body. Link the file, or move it to an appendix, a
 
 - A claim or a number from a source names the source where the claim or number is: in the same sentence, the same cell, or a footnote marker on it. Not one list of sources at the end for the whole document.
 - A quote is marked as a quote and keeps the exact words. A cut inside it is marked, and a quote is not reworded to fit the sentence.
-- A reader's or a client's own words are kept apart from what the writer draws from them.
 
 Not for: quoting where a summary with the source would do.
 
@@ -102,9 +96,7 @@ Not for: quoting where a summary with the source would do.
 - The link text says where it leads ("the release notes for 2.3"), not "here" or a bare URL in running text.
 - When the document goes out as paper or PDF, the URL is written out next to the link text, because the reader cannot click it.
 - A page that changes (a price, a status, a document under revision) carries the date it was read.
-- A link the reader cannot open (an internal tool, a private repository) is not given to an outside reader; say what is there instead.
-
-Not for: a link to a page that only repeats what the text says.
+Not for: a page the outside reader cannot open (an internal tool, a private repository). Say what is there instead.
 
 ## Terms and abbreviations
 
@@ -119,7 +111,7 @@ Not for: defining what every reader of this document already knows.
 ## Open items
 
 - One marker form for what is still open: `[TODO: what is open]`, unless the guide names another.
-- None is left in what is sent. `doccheck.py check` reports `open-items` for `TODO`, `TBD`, `FIXME`, `XXX` and `要確認` outside code blocks and comments.
+- None is left in what is sent. `doccheck.py check` reports `open-items` for `TODO`, `TBD`, `FIXME`, `XXX` and `要確認` outside code and comments.
 - What stays open for the reader (a price not published yet, a decision of theirs) is not a marker: it is written as a fact, next to the item it is about ("price not announced as of 2026-12-12").
 
 Not for: hiding a gap in the material. A claim that needs a fact you do not have goes back to step 3.
@@ -133,7 +125,7 @@ Not for: fields the delivery format already shows (a CMS that prints the author 
 ## Figure and table numbers
 
 - Number figures and tables only when the text refers to them by number. Then every figure (or every table) is numbered, in order, with one label: `Figure 2`, or `図2`, as the guide sets.
-- The caption starts with the label and number (`Figure 2: How requests flow today`). A caption is the line just above or below the image or table, a `<figcaption>` or `<caption>`, or the image's alt text.
+- The caption starts with the label, the number and a colon or a period (`Figure 2: How requests flow today`, `図2：いまの流れ`). It is the line just above or below the image, table or code block, or a `<figcaption>` or `<caption>`. A number only in the alt text is not a caption: the page does not show it.
 - Every number referred to has exactly one caption. `doccheck.py check` reports `xref-undefined` for a number referred to with no caption, and `xref-duplicate` for a number given by two captions.
 - Refer by number and say what is there ("Figure 2 shows the four hand-offs"), so the reader need not go back to find out.
 
@@ -145,4 +137,4 @@ Not for: a short document with one or two figures that sit next to the text abou
 - A rate comes with its count: "12 of 40 (30%)", not "30%". Say what the whole is ("of the 40 staff", "of the tickets in March").
 - Numbers measured under different conditions (another environment, another period) are not set side by side as if comparable; the condition is written next to each.
 
-Not for: the precision of the number itself. Round to what the reader decides on.
+Not for: a notation the guide has not chosen yet. Pick one, use it throughout, and add it to the guide's Notation and layout.

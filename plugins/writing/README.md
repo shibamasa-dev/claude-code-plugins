@@ -61,7 +61,7 @@ Everything else is reported, not judged: a heading worded differently from the o
 
 A layer with no skill installed is reported as not checked.
 
-The article kinds, the per-section plan and the page rules in `references/blog-article.md` are adapted from [minorun365/minorun-blog-skill](https://github.com/minorun365/minorun-blog-skill) (Apache-2.0). Its NOTICE and the license text are in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+The article kinds, the per-section plan and the page rules in `references/blog-article.md`, and three rules in `references/elements.md`, are adapted from [minorun365/minorun-blog-skill](https://github.com/minorun365/minorun-blog-skill) (Apache-2.0). Its NOTICE and the license text are in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 ## Configuration
 
@@ -82,7 +82,7 @@ No settings and no hooks.
 - The gap log counts only identical lessons (after normalizing width, case and spacing and dropping a closing period; other symbols count); lessons worded differently are compared by Claude when it reads the log. A document is recognized by its question line only, so one whose question changes before it is approved again is counted twice
 - `doccheck.py` reads Markdown. A document built into HTML is checked from its Markdown source
 - HTML comments outside code blocks are skipped, so headings and images inside them do not count, and nor do images or `mermaid` blocks shown inside a code block. The one exception is an include line, a one-line `<!-- name: file -->`
-- `open-items` looks for `TODO`, `TBD`, `FIXME`, `XXX` and `要確認` only; a marker the guide names instead is not found. Figure and table numbers are read from the labels `Figure`, `Fig.`, `Table`, `図` and `表`; a reference to another document's figure ("Table 2-8 of the datasheet") is reported too, and a number followed by a counter (`表 3 件`) is read as a count, not a reference
+- `open-items` looks for `TODO`, `TBD`, `FIXME`, `XXX` and `要確認` only; a marker the guide names instead is not found. Figure and table numbers are read from the labels `Figure`, `Fig.`, `Table`, `図` and `表`, and a caption only in the form `elements.md` gives (a line next to the figure or table that starts with the label, the number and a colon or a period, or a `<figcaption>` or `<caption>`; not alt text); a reference to another document's figure ("Table 2-8 of the datasheet") is reported too, and a number followed by a counter (`表 3 件`) is read as a count, not a reference
 - Whether material holds for the reader, whether a paragraph leaves a hole when deleted, and whether a chapter builds toward the conclusion are judgment; the script does not check them
 
 ## Requirements

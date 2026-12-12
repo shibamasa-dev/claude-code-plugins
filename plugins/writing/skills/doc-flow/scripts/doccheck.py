@@ -374,12 +374,14 @@ def count_headings(text):
 # ---------- elements (references/elements.md) ----------
 
 # A figure or table number: 図2, 表1, Figure 2, Fig. 2, Table 1 (also 2.1 or 2-1). Not a number: 図 and 表 right after
-# another kanji (地図1枚, 代表1名), an English label glued to its number (table136, an identifier), a number that
-# starts with 0, or a number followed by a counter (COUNTERS), which makes it a count.
+# another kanji (地図1枚, 代表1名), an English label glued to its number (table136, an identifier), or a number that
+# starts with 0. In running text a number followed by a counter (COUNTERS) is a count, not a reference ("表 0 件",
+# "図 3 つ"); a caption's title may start with one ("図1：人数の内訳").
 COUNTERS = "件|行|列|つ|個|枚|名|人|本|回|点|種|項|以上|以下|未満"
-XREF = re.compile(r"(?:(?<![々㐀-鿿])(図|表)\s*|(?<![A-Za-z])(Figure\s|Table\s|Fig\.)\s*)"
-                  r"([1-9]\d*(?:[.-]\d+)*)(?![\d.-]*\d)(?!\s*(?:%s))" % COUNTERS, re.I)
-XREF_SEP = re.compile(r"[:：.．\s]|$")  # what may follow the number in a caption line
+LABEL = r"(?:(?<![々㐀-鿿])(図|表)\s*|(?<![A-Za-z])(Figure\s|Table\s|Fig\.)\s*)([1-9]\d*(?:[.-]\d+)*)(?![\d.-]*\d)"
+XREF_DEF = re.compile(LABEL, re.I)
+XREF = re.compile(LABEL + r"(?!\s*(?:%s))" % COUNTERS, re.I)
+CAPTION_SEP = re.compile(r"\s*[:：.．](?!\d)")  # a caption line: the label, the number, then a colon or a period
 MD_IMAGE = re.compile(r"!\[([^\]]*)\]\([^)]*\)")
 HTML_CAPTION = re.compile(r"<(figcaption|caption)\b[^>]*>(.*?)</\1>", re.I | re.S)
 OPEN_ITEM = re.compile(r"(?<![A-Za-z])(?:TODO|TBD|FIXME|XXX)(?![A-Za-z])|要確認")
@@ -420,33 +422,24 @@ def neighbors(lines, i):
 
 
 def xref_problems(text):
-    """Figure and table numbers referred to with no caption, or given by two captions. A caption is the alt text of
-    a Markdown image, a <figcaption> or <caption>, or a line that starts with the label and number next to an image,
-    a table or a code block; a caption line and the alt text of the image next to it count once. Every other
-    mention is a reference."""
+    """Figure and table numbers referred to with no caption, or given by two captions. A caption is a <figcaption>
+    or <caption>, or a line next to an image, a table or a code block that starts with the label, the number and a
+    colon or a period ("Figure 2: ..."). Alt text is not a caption: a rendered or printed page does not show it.
+    Every other mention is a reference, a sentence that starts with the label ("Figure 1 shows ...") included."""
     lines, objects = element_lines(text)
-    defs, refs = {}, {}
-    alts = {}
-    for i, line in enumerate(lines):
-        for alt in MD_IMAGE.findall(line):
-            m = XREF.match(norm(alt))
-            if m:
-                alts.setdefault(i, set()).add(xref_key(m))
-                defs.setdefault(xref_key(m), []).append((i, m.group(0)))
-    body = []
+    defs, refs, body = {}, {}, []
     for i, line in enumerate(lines):
         bare = norm(re.sub(r"<[^>]+>|^[\s>*_]+", "", line))
-        m = XREF.match(bare)
-        if m and not objects[i] and XREF_SEP.match(bare[m.end():]) and any(objects[j] for j in neighbors(lines, i)):
-            key = xref_key(m)
-            if not any(key in alts.get(j, ()) for j in neighbors(lines, i)):
-                defs.setdefault(key, []).append((i, m.group(0)))
+        m = XREF_DEF.match(bare)
+        if (m and not objects[i] and CAPTION_SEP.match(bare[m.end():])
+                and any(objects[j] for j in neighbors(lines, i))):
+            defs.setdefault(xref_key(m), []).append((i, m.group(0)))
             body.append("")
             continue
         body.append(MD_IMAGE.sub("", line))
     joined = "\n".join(body)
     for m in HTML_CAPTION.finditer(joined):
-        c = XREF.match(norm(re.sub(r"<[^>]+>", "", m.group(2))).strip())
+        c = XREF_DEF.match(norm(re.sub(r"<[^>]+>", "", m.group(2))).strip())
         if c:
             defs.setdefault(xref_key(c), []).append((joined.count("\n", 0, m.start()), c.group(0)))
     joined = HTML_CAPTION.sub(lambda m: "\n" * m.group(0).count("\n"), joined)

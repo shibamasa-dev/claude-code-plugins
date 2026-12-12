@@ -61,7 +61,7 @@
 
 スキルが入っていない層は「検査していない」と報告する。
 
-`references/blog-article.md` の記事の種類・節ごとの筋書き・紙面の作法は、[minorun365/minorun-blog-skill](https://github.com/minorun365/minorun-blog-skill)（Apache-2.0）を元に書き直したもの。元の NOTICE とライセンスの全文は [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) にある。
+`references/blog-article.md` の記事の種類・節ごとの筋書き・紙面の作法と、`references/elements.md` の 3 つの決まりは、[minorun365/minorun-blog-skill](https://github.com/minorun365/minorun-blog-skill)（Apache-2.0）を元に書き直したもの。元の NOTICE とライセンスの全文は [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) にある。
 
 ## 設定
 
@@ -82,7 +82,7 @@
 - gap log が同じ教訓として数えるのは、全角半角・大文字小文字・空白をそろえ、文末の句点を除いて一致するものだけ（ほかの記号は区別する）。言い方の違う教訓は、Claude が記録を読んで見比べる。文書は問いの行だけで見分けるので、問いを変えて承認し直した文書は 2 回数える
 - `doccheck.py` が読むのは Markdown。HTML に組み立てる文書は、元の Markdown を検査する
 - コードブロックの外の HTML コメントは読み飛ばすので、中の見出しや画像は数えない。コードブロックの中に例として書いた画像や `mermaid` のブロックも図に数えない。例外は差し込みの行で、1 行の `<!-- name: file -->` の形のものだけ
-- `open-items` が探すのは `TODO`・`TBD`・`FIXME`・`XXX`・`要確認` だけで、guide で別の印を決めても見つけない。図表の番号は `Figure`・`Fig.`・`Table`・`図`・`表` のラベルから読む。ほかの文書の図表への参照（「データシートの Table 2-8」）も出る。番号のあとに助数詞が続くもの（`表 3 件`）は参照でなく数として読む
+- `open-items` が探すのは `TODO`・`TBD`・`FIXME`・`XXX`・`要確認` だけで、guide で別の印を決めても見つけない。図表の番号は `Figure`・`Fig.`・`Table`・`図`・`表` のラベルから読み、キャプションは `elements.md` の形のものだけを読む（図や表の隣の行で、ラベル・番号・コロンかピリオドで始まるもの、または `<figcaption>`・`<caption>`。代替テキストは読まない）。ほかの文書の図表への参照（「データシートの Table 2-8」）も出る。番号のあとに助数詞が続くもの（`表 3 件`）は参照でなく数として読む
 - 材料が読み手に当てはまるか、段落を消すと穴が開くか、章が結論へ向かっているかは判断の仕事で、スクリプトは見ない
 
 ## 必要なもの
