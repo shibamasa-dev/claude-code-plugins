@@ -7,6 +7,7 @@ Pick one primary shape in step 1 and build the outline from it. The shape gives 
 | `consult` | asked a question and wants an answer they can follow | the last chapter |
 | `compare` | has to choose between named options | chapter 1, or the lead |
 | `problem-target` | has a problem and needs to see where to move | the chapter that names the target |
+| `argue` | asked nothing, and is to be persuaded of a claim they may doubt (an essay, an opinion piece) | the chapter that states the claim, early |
 | `inform` | asked to be kept informed; no reply is expected | none |
 
 When none fits as the primary shape, say so to the user at the gate.
@@ -60,6 +61,18 @@ Weaknesses of an option are listed when they change the outcome under the reader
 2. The target state, concrete enough that the reader can tell when they are there. The conclusion is stated here.
 3. The path: the steps from now to the target, in order, each with what it needs.
 4. What happens if nothing changes.
+
+## argue: state a claim and defend it
+
+For a reader who did not ask a question and is not choosing between options: the writer has a claim and the reader may doubt it.
+
+1. The problem: the reader's situation that makes the claim matter, in a few paragraphs.
+2. The claim, stated so it could be wrong. The conclusion is stated here.
+3. How it works, or why: the mechanism or the evidence, one chapter per line of support.
+4. Trade-offs and objections: the strongest objection, answered or conceded, and where the claim does not hold.
+5. What it changes for the reader in practice.
+
+Unlike `consult`, the claim comes early: the reader did not ask, so they read on only once they know what is claimed. Unlike `problem-target`, there is no target state to reach, only a claim to accept or reject. An objection chapter that answers only weak objections reads as a straw man; take the one a doubting reader would raise.
 
 ## inform: provide information
 

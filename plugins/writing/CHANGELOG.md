@@ -2,6 +2,17 @@
 
 Changes to the writing plugin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the `version` in plugin.json.
 
+## [0.5.0] - 2026-12-12
+
+### Added
+- `references/blog-article.md`: the document type for a long-form public article (a tech blog post, an essay, a how-to, a release explainer, a trial-and-error log, an introduction to your own tool, a know-how roundup), picked with `type: blog-article`. The narrator is decided before the outline (whose name the article is published under; the voice from the user's own voice file or skill or the guide's Voice section; nothing written for a named person who did not say it). A three-line plan per chapter for articles of three or more chapters (the reader's problem in the chapter's claim, the real source in the Clippings list or `material.md`, how it is shown in the Figures list or `material.md`). Articles built on the writer's work run from the reader's problem to what was done, what happened, and the current way. A skeleton per kind with its shape, chapter roles and conclusion chapter; page rules; and a preflight list. Adapted from [minorun365/minorun-blog-skill](https://github.com/minorun365/minorun-blog-skill) (Apache-2.0)
+- `argument-shapes.md`: the `argue` shape (state a claim and defend it), for essays: the problem, the claim early, how it works, the strongest objection, what it changes. `examples.md` has a pair for it
+- `templates/outline.md`: an optional `narrator:` line, not part of the approval hash. `templates/writing-guide.md`: a Voice section
+- `doc-flow` triggers on blog and technical article requests (「ブログ記事を書いて」「技術記事を書いて」「記事にまとめて」), and is not for social posts
+
+### Changed
+- SKILL.md step 6: go through the type reference's Check section, when it has one. Step 9 names who sends an article back
+
 ## [0.4.0] - 2026-12-12
 
 ### Added
