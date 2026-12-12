@@ -68,9 +68,24 @@ A new plugin whose skill will meet cases its references or skill do not cover ye
 
 1. Record: when the skill meets such a case, it logs it mechanically under the plugin's data directory (see "Where plugins write"), with only the fields needed to recognize the case again, never the user's content or names.
 2. Count: a command prints the open cases per kind and name, and says when one reaches a threshold.
-3. Promote: at a moment the skill already stops (its start, or the end of the work), Claude offers to turn a repeated case into a reference or skill change and open a PR to this repo, with every private name removed. Only on the user's yes; promoted entries stop counting.
+3. Promote: the count surfaces candidates; it does not decide. Repeats from one client may be that client's rule, and one serious case may qualify on its own. Claude offers at the end of the work or when the user asks for a review, never at the start of a new piece of work, and promotes only on the user's yes, to the scope the user picks:
+   - this project: the project's own file
+   - all of the user's projects: a user-level file the plugin defines, placed as "the user's own documents" in "Where plugins write", so uninstalling leaves it
+   - every user: this repo's references or skills through a PR, with private names removed and the diff itself read for anything else that identifies the user or a client (a quoted phrase, a detail of the case), not just the names deleted
 
-Existing plugins are not retrofitted. Examples: `workflow`'s runbook hook (raw steps logged by a hook, a nag at Stop, `promote` into a skill) and `writing`'s gap log (`doccheck.py approve` logs `other (<name>)`, `gaps` counts, `gap done` marks promoted).
+   Promoted entries stop counting.
+
+Existing plugins are not retrofitted. Examples: `workflow`'s runbook hook (raw steps logged by a hook, a nag at Stop, `promote` into a skill) and `writing`'s gap log (`doccheck.py approve` logs `other (<name>)`, `gaps` counts, `gap done` marks promoted; it still offers at the start of a document and only through a PR, tracked in #203).
+
+## Plugins that call other skills
+
+A plugin here must work with only this marketplace's public plugins installed. The author's own runs don't show that, because the author's machine has other skills too.
+
+1. A step that uses another skill names where it comes from (a plugin in this marketplace), or says it is optional.
+2. The step says what happens when that skill is missing: a minimal check the plugin does itself, or an explicit "not checked" in its report. Never a silent pass.
+3. A plugin whose flow calls other skills keeps one eval or test run with only public plugins installed.
+
+Example: `writing`'s doc-flow review step calls a document-structure review skill that is not published. For public users that layer always reports "not checked", the author's runs never showed it, and the plugin has no structure check of its own and no public-only run yet (#201).
 
 ## Where plugins write
 
