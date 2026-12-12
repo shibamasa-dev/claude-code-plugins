@@ -1,6 +1,6 @@
 ---
 name: motion-video
-description: Renders motion-graphics videos (intros, product demos, vertical shorts, loops) from product images, screenshots, logos and live-action clips by drawing each frame in code. Headless Chrome captures a Canvas seek(t) renderer at 60fps into H.264; BGM and beat-synced sound effects are composed in code. Also gives screen-recording demos zoom, pan, a framed window, a redrawn cursor and transitions. Flow: brief, feasibility test, a cut sheet iterated with a human, final render in 9:16 / 1:1 / 16:9. Always use it for "make a video", "intro video", "promo video", "motion graphics", "logo animation", "vertical video", "for Reels / Shorts", "animate these screenshots", "export to mp4", "storyboard", "cut sheet", "zoom into my screen recording", or in Japanese 「動画を作って」「紹介動画」「プロモ動画」「モーショングラフィックス」「モーションデザイン」「アニメーション動画」「ロゴアニメ」「縦動画」「リール / ショート用」「スクショを動かして見せたい」「mp4 で書き出して」「絵コンテ」「カット表」「動画に BGM を付けて」「画面録画に寄せ・引きを付けて」「Screen Studio 風に」. Not for generative-AI video or narration; it calls no image-generation API.
+description: Renders motion-graphics videos (intros, product demos, vertical shorts, loops) from product images, screenshots, logos and live-action clips by drawing each frame in code. Headless Chrome captures a Canvas seek(t) renderer at 60fps into H.264; BGM and beat-synced sound effects are composed in code. Also gives screen-recording demos zoom, pan, a framed window, click ripples and transitions. Flow: brief, feasibility test, a cut sheet iterated with a human, final render in 9:16 / 1:1 / 16:9. Always use it for "make a video", "intro video", "promo video", "motion graphics", "logo animation", "vertical video", "for Reels / Shorts", "animate these screenshots", "export to mp4", "storyboard", "cut sheet", "zoom into my screen recording", or in Japanese 「動画を作って」「紹介動画」「プロモ動画」「モーショングラフィックス」「モーションデザイン」「アニメーション動画」「ロゴアニメ」「縦動画」「リール / ショート用」「スクショを動かして見せたい」「mp4 で書き出して」「絵コンテ」「カット表」「動画に BGM を付けて」「画面録画に寄せ・引きを付けて」「Screen Studio 風に」. Not for generative-AI video or narration; it calls no image-generation API.
 last_reviewed: 2026-11-17
 review_after: 2027-05-16
 ---
@@ -15,7 +15,7 @@ Unlike generative-AI video, **the same input gives the same mp4 every time** (ha
 - Installing the BGM soundfont and impulse responses, and their licenses: `references/audio-assets.md`
 - Entry point (rough notes / brief template): `references/brief-template.md` / music brief: `references/music-brief.md` / self-review: `references/self-review.md`
 - Example brand settings: `references/brand.example.json`
-- Screen-recording demos (fast-forward, zoom and pan, framed window, redrawn cursor, transitions, highlights, key overlay): `references/screen-techniques.md`
+- Screen-recording demos (fast-forward, zoom and pan, framed window, click ripples, optional redrawn cursor, transitions, highlights, key overlay): `references/screen-techniques.md`
 
 ## Prerequisites
 

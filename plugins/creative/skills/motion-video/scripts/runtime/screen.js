@@ -475,8 +475,13 @@ export function transitionAt(ctx, t, at, dur, kind, drawA, drawB, opts = {}) {
   const { g, W, H } = ctx;
   const A = offscreen(ctx, 0);
   const B = offscreen(ctx, 1);
+  // Each side gets the clean state the harness gives the main canvas, and nothing it leaves set leaks out
+  A.c.g.save();
   drawA(A.c, Math.min(t, at - 1e-6));
+  A.c.g.restore();
+  B.c.g.save();
   drawB(B.c, Math.max(t, at));
+  B.c.g.restore();
   g.save();
   if (kind === 'crossfade') {
     g.drawImage(A.canvas, 0, 0);
@@ -523,6 +528,10 @@ function offscreen(ctx, slot) {
   g.globalAlpha = 1;
   g.globalCompositeOperation = 'source-over';
   g.filter = 'none';
+  g.shadowBlur = 0;
+  g.shadowOffsetX = 0;
+  g.shadowOffsetY = 0;
+  g.shadowColor = 'rgba(0,0,0,0)';
   g.clearRect(0, 0, ctx.W, ctx.H);
   const c = { ...ctx, g, text: (s, x, y, o) => ctx.D.text(g, s, x, y, o), image: (im, box, o) => ctx.D.image(g, im, box, o) };
   return { canvas, c };

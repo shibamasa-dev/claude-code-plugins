@@ -16,7 +16,7 @@ Skills for making images and videos.
 | Skill | Use it for |
 |---|---|
 | `image-generation-prompt` | Proposes image assets when they would improve a page, deck or document, generates only after you approve, and structures the prompt for the route you configured (Codex, Gemini API, OpenAI Image API, fal.ai). Searches the image history before planning and records every attempt, with reference images kept as compact proxies |
-| `motion-video` | Draws motion-graphics videos in code and renders them, with your product images, screenshots, logos or live-action clips; gives screen-recording demos zoom, pan, a framed window, a redrawn cursor and transitions |
+| `motion-video` | Draws motion-graphics videos in code and renders them, with your product images, screenshots, logos or live-action clips; gives screen-recording demos zoom, pan, a framed window, click ripples, an optional redrawn cursor and transitions |
 
 `DESIGN.md` linting moved to the `lint` plugin. To keep it, run `/plugin install lint@shibamasa-plugins`.
 
