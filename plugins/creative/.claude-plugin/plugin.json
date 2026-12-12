@@ -1,6 +1,6 @@
 {
   "name": "creative",
-  "version": "0.8.1",
+  "version": "0.9.0",
   "description": "Skills for structuring image-generation prompts, with an image history (SQLite by default, or Postgres/Supabase directly or through a claude.ai connector), and for rendering motion-graphics videos from code",
   "author": {
     "name": "shibamasa-dev"
