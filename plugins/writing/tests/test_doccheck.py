@@ -507,6 +507,21 @@ class Gaps(Base):
         self.assertTrue(m, out)
         self.assertEqual(set(m.group(1).split(",")), set(re.findall(r"(?m)^lesson (\d+) ", out)))
 
+    def test_concurrent_writers_get_distinct_ids_and_lose_nothing(self):
+        # two sessions share the data directory: every add keeps its own id, and a done running alongside the adds
+        # neither drops an appended line nor marks one it was not given
+        run("gap", "add", "--kind", "lesson", "--scope", "all", "--text", "最初の教訓")
+        cmd = [sys.executable, "-I", SCRIPT, "gap", "add", "--kind", "lesson", "--scope", "all", "--text"]
+        procs = [subprocess.Popen(cmd + ["教訓 %d" % i], env=ENV, stdout=subprocess.DEVNULL) for i in range(30)]
+        procs.append(subprocess.Popen([sys.executable, "-I", SCRIPT, "gap", "done", "--id", "1"], env=ENV,
+                                      stdout=subprocess.DEVNULL))
+        for p in procs:
+            p.wait()
+        entries = self.gaps()
+        self.assertEqual(len(entries), 31)
+        self.assertEqual(len({e["id"] for e in entries}), 31)
+        self.assertEqual([e["text"] for e in entries if e.get("promoted")], ["最初の教訓"])
+
     def test_another_plugins_data_dir_is_not_used(self):
         other = os.path.join(SANDBOX, "testing-inline")
         env = dict(ENV, CLAUDE_PLUGIN_DATA=other)

@@ -24,7 +24,7 @@ Known types are the files in references/ other than argument-shapes.md and examp
 "## <name>: ..." headings of argument-shapes.md. A promoted reference is known as soon as it is added.
 `type` and `shape` also take "other (<name>)" for a case no reference covers yet.
 
-Gap log: <data>/doc-flow/gaps.jsonl, one JSON object per line. <data> is $CLAUDE_PLUGIN_DATA when it names this
+Gap log: <data>/doc-flow/gaps.jsonl, one JSON object per line; writers hold <data>/doc-flow/gaps.jsonl.lock. <data> is $CLAUDE_PLUGIN_DATA when it names this
 plugin's own directory (`writing-<marketplace>` or `writing-inline`), else ~/.claude/state/writing: a command run
 through Bash may carry another plugin's value, or none. Fields: id, date, kind (type, shape or lesson), then
 name and question (type, shape) or scope and text (lesson), and promoted (a date) once `gap done` marks it.
@@ -39,6 +39,7 @@ are normalized), that reached PROMOTE_AT open entries.
 Stdlib only; Python 3.9 or later.
 """
 import argparse
+import contextlib
 import datetime
 import hashlib
 import json
@@ -46,6 +47,12 @@ import os
 import re
 import sys
 import unicodedata
+
+try:
+    import fcntl
+except ImportError:  # Windows
+    fcntl = None
+    import msvcrt
 
 PLUGIN = "writing"
 FEATURE = "doc-flow"
@@ -551,6 +558,28 @@ def gaps_path():
     return os.path.join(data_root(), FEATURE, "gaps.jsonl")
 
 
+@contextlib.contextmanager
+def gaps_lock():
+    """Hold an exclusive lock on <log>.lock for a whole read-modify-write: two sessions share the data directory,
+    and without it they allocate the same id or a rewrite by `gap done` drops a line appended meanwhile."""
+    path = gaps_path() + ".lock"
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "a+") as f:
+        if fcntl:
+            fcntl.flock(f, fcntl.LOCK_EX)
+        else:
+            f.seek(0)
+            msvcrt.locking(f.fileno(), msvcrt.LK_LOCK, 1)
+        try:
+            yield
+        finally:
+            if fcntl:
+                fcntl.flock(f, fcntl.LOCK_UN)
+            else:
+                f.seek(0)
+                msvcrt.locking(f.fileno(), msvcrt.LK_UNLCK, 1)
+
+
 def load_gaps():
     try:
         with open(gaps_path(), encoding="utf-8") as f:
@@ -577,18 +606,23 @@ def log_other(o, date):
     the approval, which is already recorded."""
     question = re.sub(r"\s+", " ", norm(o["keys"].get("question", "")))
     try:
-        entries = load_gaps()
-        for kind in ("type", "shape"):
-            name = other_name(o["keys"].get(kind, ""))
-            if name is None:
-                continue
-            if any(e.get("kind") == kind and e.get("name") == name and e.get("question") == question
-                   and not e.get("promoted") for e in entries):
-                continue
-            entry = append_gap(entries, {"date": date, "kind": kind, "name": name, "question": question})
-            print("gap logged: %s other (%s), id %d" % (kind, name, entry["id"]))
+        with gaps_lock():
+            log_other_locked(o, date, question)
     except (OSError, SystemExit) as e:
         print("warning: could not write the gap log %s: %s" % (gaps_path(), e), file=sys.stderr)
+
+
+def log_other_locked(o, date, question):
+    entries = load_gaps()
+    for kind in ("type", "shape"):
+        name = other_name(o["keys"].get(kind, ""))
+        if name is None:
+            continue
+        if any(e.get("kind") == kind and e.get("name") == name and e.get("question") == question
+               and not e.get("promoted") for e in entries):
+            continue
+        entry = append_gap(entries, {"date": date, "kind": kind, "name": name, "question": question})
+        print("gap logged: %s other (%s), id %d" % (kind, name, entry["id"]))
 
 
 def lesson_key(text):
@@ -601,9 +635,9 @@ def cmd_gap_add(args):
     if not scope or not text:
         print("error: --scope and --text must not be empty", file=sys.stderr)
         return 2
-    entries = load_gaps()
     date = args.date or datetime.date.today().isoformat()
-    entry = append_gap(entries, {"date": date, "kind": "lesson", "scope": scope, "text": text})
+    with gaps_lock():
+        entry = append_gap(load_gaps(), {"date": date, "kind": "lesson", "scope": scope, "text": text})
     print("gap logged: lesson %s, id %d" % (scope, entry["id"]))
     return 0
 
@@ -644,7 +678,12 @@ def cmd_gap_done(args):
         print("error: the kind is type or shape, followed by the name", file=sys.stderr)
         return 2
     name = re.sub(r"\s+", " ", norm(" ".join(args.name or []))).lower()
-    entries, date, marked = load_gaps(), args.date or datetime.date.today().isoformat(), 0
+    with gaps_lock():
+        return mark_promoted(args, name, args.date or datetime.date.today().isoformat())
+
+
+def mark_promoted(args, name, date):
+    entries, marked = load_gaps(), 0
     for e in entries:
         if e.get("promoted"):
             continue
