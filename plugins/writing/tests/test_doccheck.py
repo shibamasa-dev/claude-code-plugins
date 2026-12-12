@@ -266,15 +266,40 @@ class Check(Base):
                 self.assertEqual(rc, 0, out)
                 self.assertNotIn("conclusion-strength", ids(out, "report"))
 
-    def test_english_hedges_and_certainty_words_are_read_too(self):
+    def english_outline(self, conclusion):
         outline = self.write("outline-en.md", "\n".join([
             "- type: research-report", "- shape: consult", "- question: How should the team share passwords?",
             "- reader: the office manager", "- after reading: put it to the director", "- scope: the office's own systems",
-            "- conclusion: a shared vault is likely to cut password sharing if one team tries it first",
+            "- conclusion: " + conclusion,
             "- would change if: the trial team still shares passwords in spreadsheets", "- conclusion anchor: shared vault",
             "- figures: none (a two-paragraph note)", "- guide: none", "", "## Chapters", "",
             "1. Recommendation | judgment | one team tries a shared vault first", ""]))
         self.assertEqual(run("approve", outline)[0], 0)
+        return outline
+
+    def strength(self, outline, chapter):
+        doc = self.write("doc-en.md", "# Passwords\n\n## %s\n" % chapter)
+        rc, out = self.check(doc, outline)
+        self.assertEqual(rc, 0, out)
+        m = re.search(r"^report conclusion-strength: (.*)$", out, re.M)
+        return m.group(1) if m else ""
+
+    def test_the_strength_report_reads_the_conclusion_the_reader_reads(self):
+        hedged = self.english_outline("a shared vault is likely to cut password sharing if one team tries it first")
+        # a code example quoting the hedged sentence is not the conclusion: the paragraph after it is
+        said = self.strength(hedged, "Recommendation\n\n```\nA shared vault is likely to cut sharing if one team tries it first.\n```\n\n"
+                                     "A shared vault will always stop leaks.")
+        self.assertIn("always", said)
+        # the anchor only in the heading: nothing in the body to compare, and the report says so
+        said = self.strength(hedged, "A shared vault first\n\nIt is likely to help if one team tries it first.")
+        self.assertIn("not compared", said)
+        self.assertNotIn("no hedge", said)
+        # the same word in capitals is not a new word
+        strong = self.english_outline("every team must move to a shared vault")
+        self.assertEqual(self.strength(strong, "Recommendation\n\nEvery team MUST move to a shared vault."), "")
+
+    def test_english_hedges_and_certainty_words_are_read_too(self):
+        outline = self.english_outline("a shared vault is likely to cut password sharing if one team tries it first")
         bodies = (("A shared vault is likely to cut sharing if one team tries it first.", False),
                   ("A shared vault will always stop leaks, and every team must move to it now.", True))
         # the anchor in the chapter heading too: the paragraph under it is still the one compared

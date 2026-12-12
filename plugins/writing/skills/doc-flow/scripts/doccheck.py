@@ -576,7 +576,7 @@ def cmd_check(args):
     anchor = norm(k.get("conclusion anchor", ""))
     if k.get("shape") != "inform" and anchor:
         first = next((i for i, c in enumerate(chapters)
-                      if anchor in norm("\n".join([c["heading"]] + c["lines"]))), None)
+                      if anchor in norm(c["heading"] + "\n" + strip_fences("\n".join(c["lines"])))), None)
         cc = k.get("conclusion chapter", "")
         if first is None:
             reports.append(("conclusion-chapter", "the conclusion anchor '%s' is not in the document" % anchor))
@@ -585,9 +585,12 @@ def cmd_check(args):
             if re.fullmatch(r"[0-9]+", cc) and first != int(cc):
                 reports.append(("conclusion-chapter", "the conclusion anchor first appears in chapter %d, the "
                                 "outline names chapter %s (0 is the lead)" % (first, cc)))
-            strength = conclusion_strength(k.get("conclusion", ""), anchor_paragraph(chapters[first], anchor))
-            if strength:
-                reports.append(("conclusion-strength", strength))
+            para = anchor_paragraph(chapters[first], anchor)
+            if not para:
+                reports.append(("conclusion-strength", "the anchor is only in the heading of chapter %d: the body's "
+                                "statement of the conclusion was not compared with the outline's" % first))
+            elif conclusion_strength(k.get("conclusion", ""), para):
+                reports.append(("conclusion-strength", conclusion_strength(k.get("conclusion", ""), para)))
 
     reports += heading_skips(dtext) + open_items(dtext) + xref_problems(dtext)
     reports.append(("changes-after-approval", str(len(o["changes"]))))
@@ -607,10 +610,11 @@ def cmd_check(args):
 
 def anchor_paragraph(chapter, anchor):
     """The paragraph (lines between blank lines) of a chapter's prose where the conclusion anchor first appears.
-    Headings are not prose: an anchor in the chapter's title says nothing about how strongly the body states it."""
-    para = []
+    Headings and fenced code are not prose: they separate paragraphs and are never the one returned."""
+    para, mark = [], None
     for line in chapter["lines"] + [""]:
-        if line.strip() and not line.lstrip().startswith("#"):
+        was, mark = mark, fence(line, mark)
+        if line.strip() and not line.lstrip().startswith("#") and was is None and mark is None:
             para.append(line)
             continue
         if anchor in norm("\n".join(para)):
@@ -625,7 +629,8 @@ def conclusion_strength(outline_text, body_text):
     if HEDGES.search(outline_text) and not HEDGES.search(body_text):
         said.append("the outline's conclusion is hedged (%s) and the paragraph with the anchor has no hedge"
                     % HEDGES.search(outline_text).group(0))
-    added = sorted({m.group(0) for m in STRONG.finditer(body_text)} - {m.group(0) for m in STRONG.finditer(outline_text)})
+    outline_words = {m.group(0).casefold() for m in STRONG.finditer(outline_text)}
+    added = sorted({m.group(0) for m in STRONG.finditer(body_text) if m.group(0).casefold() not in outline_words})
     if added:
         said.append("the paragraph with the anchor adds %s, which the outline's conclusion does not say"
                     % ", ".join("'%s'" % w for w in added))
