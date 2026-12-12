@@ -85,15 +85,33 @@ def read_lines(path):
     left out of the body."""
     with open(path, encoding="utf-8") as f:
         raw = f.read().splitlines()
-    lines, in_code = [], False
+    lines, in_code, in_comment = [], False, False
     for no, text in enumerate(raw, 1):
-        if text.lstrip().startswith("```"):
+        if not in_comment and text.lstrip().startswith("```"):
             in_code = not in_code
             continue
         if in_code:
             continue
-        lines.append((no, COMMENT.sub("", text), bool(HEADING.match(text))))
+        shown, in_comment = strip_comments(text, in_comment)
+        lines.append((no, shown, bool(HEADING.match(shown))))
     return raw, lines
+
+
+def strip_comments(text, in_comment):
+    """The part of a line outside HTML comments, and whether a comment is still open at its end."""
+    shown, rest = "", text
+    while rest:
+        if in_comment:
+            end = rest.find("-->")
+            if end < 0:
+                return shown, True
+            rest, in_comment = rest[end + 3:], False
+        else:
+            start = rest.find("<!--")
+            if start < 0:
+                return shown + rest, False
+            shown, rest, in_comment = shown + rest[:start], rest[start + 4:], True
+    return shown, in_comment
 
 
 def parse_sections(lines):

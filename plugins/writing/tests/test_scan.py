@@ -82,11 +82,44 @@ class Scan(unittest.TestCase):
         r = json.loads(p.stdout)
         self.assertEqual([f["text"] for f in r["findings"] if f["kind"] == "item_xref"], ["1.1"])
 
+    def test_a_multiline_comment_is_not_part_of_the_document(self):
+        # three commented-out article headings must not make a proposal a contract
+        text = ("# Proposal\n\n## 1. Summary\n\nOption A and Option B are the two choices. Plan A starts small, "
+                "Plan B starts everywhere.\n\n<!--\n## Article 1 Purpose\n## Article 2 Fees\n## Article 3 Term\n-->\n")
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "commented.md")
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(text)
+            p = subprocess.run([sys.executable, "-I", SCRIPT, path, "--json"], capture_output=True, text=True)
+        r = json.loads(p.stdout)
+        self.assertEqual(r["doctype"], "general")
+        self.assertIn("label_systems", kinds(r))
+
     def test_unreadable_input_exits_1(self):
         missing = os.path.join(tempfile.gettempdir(), "doc-review-no-such-file.md")
         p = subprocess.run([sys.executable, "-I", SCRIPT, missing], capture_output=True, text=True)
         self.assertEqual(p.returncode, 1)
         self.assertIn("cannot read", p.stderr)
+
+
+RENDER = os.path.join(HERE, "..", "skills", "doc-review", "scripts", "render.sh")
+
+
+class Render(unittest.TestCase):
+    def test_a_failed_browser_leaves_no_old_image_behind(self):
+        with tempfile.TemporaryDirectory() as d:
+            page, out, browser = (os.path.join(d, n) for n in ("page.html", "out.png", "browser"))
+            with open(page, "w") as f:
+                f.write("<p>page</p>")
+            with open(out, "wb") as f:
+                f.write(b"an image from an earlier review")
+            with open(browser, "w") as f:
+                f.write("#!/bin/sh\nexit 1\n")
+            os.chmod(browser, 0o755)
+            p = subprocess.run(["bash", RENDER, page, out], capture_output=True, text=True,
+                               env=dict(os.environ, CHROME=browser))
+            self.assertEqual(p.returncode, 1, p.stdout + p.stderr)
+            self.assertIn("rendering failed", p.stderr)
 
 
 if __name__ == "__main__":

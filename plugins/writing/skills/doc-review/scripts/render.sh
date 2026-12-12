@@ -5,6 +5,7 @@
 #   Render the whole page once to find the figures, then each figure on its own, at full size.
 # Give it the built page, not a figure on its own: colors and spacing often come from the page.
 # A browser may fail to start inside a sandbox; then run it outside.
+# CHROME names the browser when it is not in one of the usual places.
 set -euo pipefail
 if [ $# -lt 2 ]; then
   echo "usage: $0 <page.html> <out.png> [width] [height] [top]" >&2
@@ -12,8 +13,8 @@ if [ $# -lt 2 ]; then
 fi
 src="$1"; out="$2"; width="${3:-1200}"; height="${4:-4000}"; top="${5:-0}"
 
-chrome=""
-for c in "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \
+chrome="${CHROME:-}"
+[ -n "$chrome" ] || for c in "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \
          "/Applications/Chromium.app/Contents/MacOS/Chromium" \
          google-chrome google-chrome-stable chromium chromium-browser; do
   if [ -x "$c" ] || command -v "$c" >/dev/null 2>&1; then chrome="$c"; break; fi
@@ -43,10 +44,12 @@ fi
 # The page may come from someone else: a fresh profile keeps its scripts away from other local files
 "$chrome" --headless=new --disable-gpu --no-first-run --hide-scrollbars \
   --user-data-dir="$work/profile" --window-size="$width,$height" \
-  --screenshot="$out" "$url" >/dev/null 2>&1 || true
+  --screenshot="$work/shot.png" "$url" >/dev/null 2>&1 || true
 
-if [ ! -s "$out" ]; then
-  echo "rendering failed: $out was not written. Inside a sandbox, run it outside." >&2
+# Only an image this run made counts: an old file at the output path must not pass for the current page
+if [ ! -s "$work/shot.png" ]; then
+  echo "rendering failed: no image was made, $out is left as it was. Inside a sandbox, run it outside." >&2
   exit 1
 fi
+mv "$work/shot.png" "$out"
 echo "$out"
