@@ -15,7 +15,7 @@ Files of this skill: `references/<document type>.md` (one per type: `research-re
 CLAUDE_PLUGIN_DATA='${CLAUDE_PLUGIN_DATA}' python3 ${CLAUDE_PLUGIN_ROOT}/skills/doc-flow/scripts/doccheck.py <command>
 ```
 
-Keep the `CLAUDE_PLUGIN_DATA=` prefix on every call: `approve`, `gaps` and `gap` write or read the gap log in the plugin's data directory, and a command run through Bash does not get that variable otherwise. `doccheck.py` below is short for this whole command.
+Keep the `CLAUDE_PLUGIN_DATA=` prefix on every call: `approve`, `gaps` and `gap` write or read the gap log in the plugin's data directory, and a command run through Bash does not get that variable otherwise. In the text below, `doccheck.py` is short for this whole command; the code blocks spell it out.
 
 ## Where files go
 
@@ -32,7 +32,7 @@ A request to check a finished document starts at step 6, against its approved ou
 
 ### 1. Outline
 
-First run `doccheck.py gaps`. When it prints a `promote` line, tell the user what has reached the threshold (a type or shape that needed `other (...)` three times, or the same lesson logged three times) and offer to promote it (see "Promote" below) before or after this document, as they prefer. Lessons it lists for this document's type or `all` apply to this outline like the guide's lessons. Lessons that read alike but are worded differently are not counted together by the script: judge them yourself, and when three say the same thing, offer them too.
+First run `doccheck.py gaps`. When it prints a `promote` line, tell the user what has reached the threshold (a type or shape that needed `other (...)` three times, or the same lesson logged three times) and offer to promote it (see "Promote" below) before or after this document, as they prefer. Lessons that read alike but are worded differently are not counted together by the script: judge them yourself, and when three say the same thing, offer them too.
 
 Decide the document type (a research report, or a proposal that asks the reader to decide) and write it as the outline's `type`, the name of its reference file. When no reference fits (a manual, a postmortem), write `type: other (<name>)` with a short generic name, read the reference closest to it, and say in the final report that no reference covers this type yet. Then read, in this order: that type's reference (`references/research-report.md` or `references/proposal.md`), `references/argument-shapes.md`, `references/examples.md`, and the project's `writing-guide.md` (the lessons whose scope matches this reader or document type, the reader's block under Readers, and the real pairs under Examples). Then fill `templates/outline.md`, in the document's language:
 
@@ -76,7 +76,7 @@ Write to the approved outline, chapters in order. As a rule each chapter opens w
 ### 6. Structural check
 
 ```bash
-doccheck.py check <document.md> --outline <outline.md>
+CLAUDE_PLUGIN_DATA='${CLAUDE_PLUGIN_DATA}' python3 ${CLAUDE_PLUGIN_ROOT}/skills/doc-flow/scripts/doccheck.py check <document.md> --outline <outline.md>
 ```
 
 It reads the document as it renders: HTML comments outside code blocks are skipped, except an include line, a one-line `<!-- name: file -->` that the build replaces.
@@ -93,7 +93,7 @@ It reads the document as it renders: HTML comments outside code blocks are skipp
 ### 7. Argument read
 
 ```bash
-doccheck.py skeleton <document.md> --outline <outline.md> --full <N> [--full <N>]
+CLAUDE_PLUGIN_DATA='${CLAUDE_PLUGIN_DATA}' python3 ${CLAUDE_PLUGIN_ROOT}/skills/doc-flow/scripts/doccheck.py skeleton <document.md> --outline <outline.md> --full <N> [--full <N>]
 ```
 
 The skeleton holds the title, the reader, the after-reading action, every heading with its first paragraph, the figures, and the full text of the chapters named with `--full` (one or two, the ones carrying the most weight). Add the reader's block from the guide. Give this to a new subagent (not a fork), on a Claude model other than the one writing when the Agent tool takes a model (for example `sonnet` when the writer is Opus). Give it nothing else: not the outline's conclusion, not the material. An outside model (Gemini, Codex) reads it only when the user agrees to send the text out.
@@ -129,7 +129,7 @@ When the reader sends the document back, record the lessons before changing anyt
 Also log each lesson whose scope is a document type or all, whether or not there is a guide:
 
 ```bash
-doccheck.py gap add --kind lesson --scope <type, or all> --text "<lesson>"
+CLAUDE_PLUGIN_DATA='${CLAUDE_PLUGIN_DATA}' python3 ${CLAUDE_PLUGIN_ROOT}/skills/doc-flow/scripts/doccheck.py gap add --kind lesson --scope <type, or all> --text "<lesson>"
 ```
 
 The scope is the outline's `type` (for `other (<name>)`, the name) or `all`; a lesson about one reader is not logged. Write the general lesson only, in one sentence: no company, client or person names, no reader's words, nothing quoted from the document.
@@ -144,7 +144,9 @@ A case that keeps coming back belongs in the plugin's references, where every us
    - a type: a new `references/<name>.md` laid out like `proposal.md` (what sends it back, outline, material, body). `doccheck.py` knows a type by its reference file, so the new file is all it needs.
    - a shape: a new `## <name>: <what it does>` section in `argument-shapes.md` with its chapter order and roles, and a short pair in `examples.md`. `doccheck.py` knows a shape by that heading.
    - a lesson: a row or a line in the reference of its scope (`all`: `argument-shapes.md`).
-   Build it from what the logged cases share and from the user's description of them, not from any one document.
+   Build it from what the logged cases share (`gaps` prints each one's question line) and from the user's description of them, not from any one document.
 2. Remove every company, client, product and person name and anything that would identify a reader. The repository is public.
 3. Follow that repository's contribution rules (its CLAUDE.md and CONTRIBUTING.md: version bump, CHANGELOG, tests) and open a PR. Do not merge it.
 4. Mark the entries promoted, so they stop counting: `doccheck.py gap done <type|shape> <name>`, or `doccheck.py gap done --id <N> [--id <N> ...]` for lessons.
+
+Until the PR is merged and the plugin updated, documents of that type or shape still use `other (<name>)` and are logged again; read the drafted reference from the PR for them, and do not offer the same promotion while that PR is open.

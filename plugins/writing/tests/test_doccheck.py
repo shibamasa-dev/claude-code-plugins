@@ -382,6 +382,17 @@ class Skeleton(Base):
         self.assertNotIn("二段落目の説明です。", out)
         self.assertNotIn("中の行", out)  # a table after the first paragraph stays out
 
+    def test_a_table_that_opens_a_subsection_stays_out_of_the_skeleton(self):
+        doc = self.write("doc.md", "# 題\n\n## 1. 進め方\n\n三段階で進めます。\n\n### 第一段階\n\n"
+                         "| 作業 | 担当 |\n|---|---|\n| 段階の中の作業 | 情報システム部 |\n\n段階の説明です。\n\n"
+                         "### 第二段階\n\n作業 | 担当\n---|---\n外枠の無い表の作業 | 総務部\n\n二段階目の説明です。\n")
+        rc, out = run("skeleton", doc, "--outline", self.outline("outline-inform.md"))
+        self.assertEqual(rc, 0)
+        self.assertIn("段階の説明です。", out)
+        self.assertNotIn("段階の中の作業", out)
+        self.assertIn("二段階目の説明です。", out)
+        self.assertNotIn("外枠の無い表の作業", out)
+
     def test_full_with_a_chapter_the_document_lacks_exits_2(self):
         rc, _ = run("skeleton", os.path.join(FIX, "doc-pass.md"), "--outline", self.outline("outline-consult.md"),
                     "--full", "9")
@@ -400,6 +411,20 @@ class Gaps(Base):
         text = text.replace("- question: どう変えるか", "- question: " + question)
         old = {"type": "- type: research-report", "shape": "- shape: consult"}[kind]
         return self.write("outline.md", text.replace(old, "- %s: %s" % (kind, value)))
+
+    def test_every_shipped_type_and_shape_is_accepted(self):
+        # the four shapes of argument-shapes.md and the two document types of references/
+        for kind, values in (("type", ("research-report", "proposal")),
+                             ("shape", ("consult", "compare", "problem-target", "inform"))):
+            for value in values:
+                with self.subTest(value):
+                    rc, out = run("approve", self.other_outline(kind=kind, value=value))
+                    self.assertEqual(rc, 0, out)
+        for kind, value in (("type", "argument-shapes"), ("type", "examples"), ("shape", "chapter roles")):
+            with self.subTest(value):
+                rc, out = run("approve", self.other_outline(kind=kind, value=value))
+                self.assertEqual(rc, 1, out)  # references that are not a type, sections that are not a shape
+        self.assertEqual(self.gaps(), [])
 
     def test_known_type_and_shape_log_nothing(self):
         rc, out = run("approve", self.outline("outline-consult.md", approve=False))
@@ -459,6 +484,7 @@ class Gaps(Base):
             run("approve", self.other_outline(question=q))
         rc, out = run("gaps")
         self.assertIn("open type manual: 2", out)
+        self.assertEqual(re.findall(r"(?m)^  question \d+ \S+: (.*)$", out), ["一", "二"])
         rc, out = run("gap", "done", "type", "manual")
         self.assertEqual(rc, 0, out)
         rc, out = run("gaps")

@@ -71,7 +71,7 @@ No settings and no hooks.
 ## Limitations
 
 - Document types: research reports (`references/research-report.md`) and proposals (`references/proposal.md`), picked by the outline's `type`. Any other type or shape is written as `other (<name>)` and gets no type- or shape-specific guidance until it is promoted
-- The gap log counts only identical lessons (after normalizing width, case and spacing); lessons worded differently are compared by Claude when it reads the log
+- The gap log counts only identical lessons (after normalizing width, case and spacing); lessons worded differently are compared by Claude when it reads the log. A document is recognized by its question line only, so one whose question changes before it is approved again is counted twice
 - `doccheck.py` reads Markdown. A document built into HTML is checked from its Markdown source
 - HTML comments outside code blocks are skipped, so headings and images inside them do not count, and nor do images or `mermaid` blocks shown inside a code block. The one exception is an include line, a one-line `<!-- name: file -->`
 - Whether material holds for the reader, whether a paragraph leaves a hole when deleted, and whether a chapter builds toward the conclusion are judgment; the script does not check them

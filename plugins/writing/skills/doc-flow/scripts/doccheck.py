@@ -30,7 +30,8 @@ through Bash may carry another plugin's value, or none. Fields: id, date, kind (
 name and question (type, shape) or scope and text (lesson), and promoted (a date) once `gap done` marks it.
 approve appends one type or shape line per "other (<name>)", unless an open line with the same kind, name and
 question is there already (re-approving one document does not count twice).
-Output of gaps: "open <kind> <name>: <count>" per type and shape, the lessons grouped by scope newest first as
+Output of gaps: "open <kind> <name>: <count>" per type and shape, each followed by its logged questions as
+"  question <id> <date>: <question>", the lessons grouped by scope newest first as
 "lesson <id> <date> <scope>: <text>", then "promote <kind> <name>: <count>" for each type or shape, and
 "promote lesson <scope>: <count> ids <id,id,...>" for each set of identical lessons (after NFKC, case and spacing
 are normalized), that reached PROMOTE_AT open entries.
@@ -450,9 +451,10 @@ def cmd_check(args):
     return 1 if fails else 0
 
 
-def first_paragraph(lines):
-    """The opening of a section for the skeleton: a table that comes before any paragraph (a proposal's first
-    chapter may open with the "what we want to confirm" table), then the first paragraph."""
+def first_paragraph(lines, opening_table=False):
+    """The first paragraph of a section for the skeleton. With opening_table (a chapter, not a subsection), a table
+    that comes before any paragraph is kept too: a proposal's first chapter may open with the "what we want to
+    confirm" table."""
     block, table = [], []
     lines = re.sub(r"<!--.*?-->", "", strip_fences("\n".join(lines)), flags=re.S).splitlines()
     tables = table_rows(lines)
@@ -461,7 +463,8 @@ def first_paragraph(lines):
         if i in tables:
             if block:
                 break
-            table.append(s)
+            if opening_table:
+                table.append(s)
             continue
         if not s:
             if block:
@@ -505,7 +508,7 @@ def cmd_skeleton(args):
             else:
                 cur.append(line)
         sub.append(cur)
-        first = first_paragraph(sub[0])
+        first = first_paragraph(sub[0], opening_table=True)
         if first:
             out.append(first)
         for s in sub[1:]:
@@ -554,6 +557,9 @@ def load_gaps():
             return [json.loads(line) for line in f if line.strip()]
     except FileNotFoundError:
         return []
+    except ValueError as e:
+        print("error: %s has a line that is not JSON (%s); fix or remove that line" % (gaps_path(), e), file=sys.stderr)
+        sys.exit(2)
 
 
 def append_gap(entries, entry):
@@ -581,7 +587,7 @@ def log_other(o, date):
                 continue
             entry = append_gap(entries, {"date": date, "kind": kind, "name": name, "question": question})
             print("gap logged: %s other (%s), id %d" % (kind, name, entry["id"]))
-    except (OSError, ValueError) as e:
+    except (OSError, SystemExit) as e:
         print("warning: could not write the gap log %s: %s" % (gaps_path(), e), file=sys.stderr)
 
 
@@ -615,6 +621,9 @@ def cmd_gaps(args):
             groups.setdefault((e["scope"], lesson_key(e["text"])), []).append(e)
     for (kind, name), n in sorted(counts.items()):
         print("open %s %s: %d" % (kind, name, n))
+        for e in entries:
+            if e["kind"] == kind and e.get("name") == name:
+                print("  question %d %s: %s" % (e["id"], e["date"], e["question"]))
     lessons = sorted((e for e in entries if e["kind"] == "lesson"), key=lambda e: (e["scope"], -e["id"]))
     for e in lessons:
         print("lesson %d %s %s: %s" % (e["id"], e["date"], e["scope"], e["text"]))
