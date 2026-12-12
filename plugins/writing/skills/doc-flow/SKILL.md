@@ -25,7 +25,7 @@ A request to check a finished document starts at step 6, against its approved ou
 
 ### 1. Outline
 
-Read, in this order: the reference for the outline's `type` (`references/research-report.md` or `references/proposal.md`), `references/argument-shapes.md`, `references/examples.md`, and the project's `writing-guide.md` (the lessons whose scope matches this reader or document type, the reader's block under Readers, and the real pairs under Examples). Then fill `templates/outline.md`, in the document's language:
+Decide the document type first (a research report, or a proposal that asks the reader to decide) and write it as the outline's `type`. Then read, in this order: that type's reference (`references/research-report.md` or `references/proposal.md`), `references/argument-shapes.md`, `references/examples.md`, and the project's `writing-guide.md` (the lessons whose scope matches this reader or document type, the reader's block under Readers, and the real pairs under Examples). Then fill `templates/outline.md`, in the document's language:
 
 - `question`, `reader` (their block's name in the guide, or a short description when there is none), `after reading`, `scope`.
 - `shape`: one primary shape; chapters of another shape may sit inside it.
