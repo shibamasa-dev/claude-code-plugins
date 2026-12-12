@@ -9,13 +9,15 @@ review_after: 2027-06-12
 
 Owns the order of the work and the gates for a document someone outside the team will read. It does not judge sentences or layout itself; the check skills do that. A document can pass every sentence and layout check and still be sent back: when material is gathered before the question is clear, the material shapes the argument; figures added after writing leave the text to carry everything; a quota drags in material that does not apply to the reader. So the question and a provisional answer come first, the material is allowed to change the answer, and the gates sit only where a wrong turn is expensive.
 
-Files of this skill: `references/<document type>.md` (one per type: `research-report.md`, `proposal.md`, `blog-article.md`), `references/argument-shapes.md`, `references/examples.md`, `templates/outline.md`, `templates/writing-guide.md`, `scripts/doccheck.py`. Run the script as
+Files of this skill: `references/<document type>.md` (one per type: `research-report.md`, `proposal.md`, `blog-article.md`), `references/argument-shapes.md`, `references/examples.md`, `references/elements.md` (the form of each element: headings, tables, figures, links and the rest), `templates/outline.md`, `templates/writing-guide.md`, `scripts/doccheck.py`. Run the script as
 
 ```bash
 CLAUDE_PLUGIN_DATA='${CLAUDE_PLUGIN_DATA}' python3 ${CLAUDE_PLUGIN_ROOT}/skills/doc-flow/scripts/doccheck.py <command>
 ```
 
 Keep the `CLAUDE_PLUGIN_DATA=` prefix on every call: `approve`, `gaps` and `gap` write or read the gap log in the plugin's data directory, and a command run through Bash does not get that variable otherwise. In the text below, `doccheck.py` is short for this whole command; the code blocks spell it out.
+
+When the project's `writing-guide.md`, the type's reference and `elements.md` disagree, the guide wins over the type's reference, and the type's reference over `elements.md`.
 
 ## Where files go
 
@@ -67,11 +69,13 @@ When a skill that saves and numbers sources is installed, use it. Otherwise put 
 
 ### 4. Figures
 
-Draw figures with `diagram:typed-diagram` (notation: flow, sequence, comparison) or `diagram:one-page-diagram` (overview) when the `diagram` plugin is installed; otherwise tell the user it is available from this marketplace and draw them another way. Clippings are screenshots or excerpts of the saved sources, each with its source and the date it was read. A figure is no substitute for a clipping, or the other way round: each supports its chapter's claim in its own way.
+Read `references/elements.md` (Figures, Data charts, Screenshots and clippings, Figure and table numbers) and the guide's Notation and layout section first.
+
+Draw figures with `diagram:typed-diagram` (notation: flow, sequence, comparison) or `diagram:one-page-diagram` (overview) when the `diagram` plugin is installed; otherwise tell the user it is available from this marketplace and draw them another way. Hand a chart of data to a chart or data-visualization skill when one is installed; when none is, make it from the data with a plotting library, or put the numbers in a table and say in the report that no chart was made. Never draw a chart by hand: its values must come from the data. Clippings come from the saved sources. A figure is no substitute for a clipping, or the other way round: each supports its chapter's claim in its own way.
 
 ### 5. Body
 
-Write to the approved outline, chapters in order. As a rule each chapter opens with its claim and then its figure; a chapter that needs background first may start with it.
+Read the sections of `references/elements.md` for the elements the body uses (headings, tables, code, links, terms and so on) and the guide's Notation and layout section, then write to the approved outline, chapters in order. As a rule each chapter opens with its claim and then its figure; a chapter that needs background first may start with it.
 
 ### 6. Structural check
 
@@ -88,7 +92,7 @@ It reads the document as it renders: HTML comments outside code blocks are skipp
 | `figures-zero` | no figure or clipping, and no approved `figures: none (<reason>)` | 4 |
 | `chapters` | the number of chapters differs from the outline, or they come in another order | 5, or 1 if the outline should change |
 
-`report` lines are information, not targets: `chapter-wording` (a heading differs from the outline), `figure-list` (a planned figure is not found), `conclusion-chapter` and `conclusion-first-chapter` (where the conclusion anchor appears), `changes-after-approval`, and prose characters, tables, headings, figures, prose per figure. Length and the number of tables do not decide whether a reader accepts a document, and a minimum number of figures would be a quota. Name the reports that matter in the final report.
+`report` lines are information, not targets: `chapter-wording` (a heading differs from the outline), `figure-list` (a planned figure is not found), `conclusion-chapter` and `conclusion-first-chapter` (where the conclusion anchor appears), `changes-after-approval`, and prose characters, tables, headings, figures, prose per figure. Three come from `elements.md`; fix what they find before sending, unless the finding does not hold (a reference to another document's figure): `heading-skip` (a heading level skipped), `open-items` (an open-item marker left in) and `xref-undefined` / `xref-duplicate` (a figure or table number referred to with no caption, or given by two captions). Length and the number of tables do not decide whether a reader accepts a document, and a minimum number of figures would be a quota. Name the reports that matter in the final report.
 
 When the type's reference has a Check section (a blog article's preflight list, a proposal's prose count), go through it now.
 
@@ -110,7 +114,13 @@ Ask for this, in this form:
 
 Save the answer as `argument-read.md`. A mismatch with the outline's conclusion, or a "no", is a diagnosis, not an automatic restart: decide whether the body's writing is at fault (fix it in step 5) or the outline's argument is (step 1, then the gate), and say which in the report. An "unclear" chapter is rewritten and the read runs once more; if it is still unclear, show the user. After any change to the body, run step 6 again, so the final report gives the results for the document as sent.
 
-### 8. Check skills
+### 8. Look at it as the reader will
+
+Open the deliverable the way the reader will receive it: the built HTML in a browser, the PDF, the CMS preview, the slide or the printout. Look at the composed page, not a figure on its own: a figure whose colors or spacing come from the page looks different alone. Check every figure, table and screenshot at full size against `elements.md`: nothing overlaps or is cut off, the smallest text can be read, every table has its columns in place, colors still read in black and white when it will be printed, and nothing in an image must not leave. When the reader may open it on a phone, look at a narrow width too.
+
+Fix what you find in step 5 and run step 6 again. When the deliverable cannot be opened here (no browser, no build, no access to the CMS), report "not visually checked" and what was not looked at; never say it was looked at.
+
+### 9. Check skills
 
 Run the installed check skills in this order:
 
@@ -122,21 +132,21 @@ Run the installed check skills in this order:
 
 Never imitate a missing check skill; a check that did not run is reported as not run.
 
-Then report to the user: the check results and the reports that matter, the argument read and what was done about it, the counter-evidence discarded and why, the changes after approval, any requested count not met and why, and the layers not checked.
+Then report to the user: the check results and the reports that matter, whether the deliverable was looked at as rendered (or "not visually checked"), the argument read and what was done about it, the counter-evidence discarded and why, the changes after approval, any requested count not met and why, and the layers not checked.
 
-### 9. Send-back
+### 10. Send-back
 
 When the reader sends the document back (for an article: an editor, a reviewer, or the author after reading the draft), record the lessons before changing anything else. With no guide, offer again to create one; when that is declined or nobody can answer, put the lessons in the report to the user instead, in the same form. One line per lesson under Lessons in `writing-guide.md`, with its scope (a reader, a document type, or all), where the send-back is recorded, and the reader's own words kept apart from the lesson drawn from them. A standing assumption about the reader goes under their block in Readers. Then take stock of the lines with the same scope: merge duplicates, and rewrite or delete what the new line supersedes.
 
-Also log each lesson whose scope is a document type or all, whether or not there is a guide:
+Also log each lesson whose scope is a document type, the elements, or all, whether or not there is a guide:
 
 ```bash
-CLAUDE_PLUGIN_DATA='${CLAUDE_PLUGIN_DATA}' python3 ${CLAUDE_PLUGIN_ROOT}/skills/doc-flow/scripts/doccheck.py gap add --kind lesson --scope <type, or all> --text "<lesson>"
+CLAUDE_PLUGIN_DATA='${CLAUDE_PLUGIN_DATA}' python3 ${CLAUDE_PLUGIN_ROOT}/skills/doc-flow/scripts/doccheck.py gap add --kind lesson --scope <type, elements, or all> --text "<lesson>"
 ```
 
-The scope is the outline's `type` (for `other (<name>)`, the name) or `all`; a lesson about one reader is not logged. Write the general lesson only, in one sentence: no company, client or person names, no reader's words, nothing quoted from the document.
+The scope is the outline's `type` (for `other (<name>)`, the name); `elements` for a lesson about the form of one element whatever the type (a table, a figure, a link); or `all`. A lesson about one reader is not logged. Write the general lesson only, in one sentence: no company, client or person names, no reader's words, nothing quoted from the document.
 
-Go back by the reason: the argument → step 1; the material → step 3; the figures → step 4; the sentences → step 8. Whichever step you go back to, first read the reference for the outline's `type` again, and record what it asks to compare after a rewrite (for a proposal, the prose lines and characters) before changing the document.
+Go back by the reason: the argument → step 1; the material → step 3; the figures → step 4; the layout as rendered → step 5, then step 8; the sentences → step 9. Whichever step you go back to, first read the reference for the outline's `type` again, and record what it asks to compare after a rewrite (for a proposal, the prose lines and characters) before changing the document.
 
 ## Promote
 
@@ -145,7 +155,7 @@ A case that keeps coming back belongs in the plugin's references, where every us
 1. Draft the change in a clone of the plugin's repository, https://github.com/shibamasa-dev/claude-code-plugins (a fork when you cannot push there), under `plugins/writing/skills/doc-flow/references/`:
    - a type: a new `references/<name>.md` laid out like `proposal.md` (what sends it back, outline, material, body). `doccheck.py` knows a type by its reference file, so the new file is all it needs.
    - a shape: a new `## <name>: <what it does>` section in `argument-shapes.md` with its chapter order and roles, and a short pair in `examples.md`. `doccheck.py` knows a shape by that heading.
-   - a lesson: a row or a line in the reference of its scope (`all`: `argument-shapes.md`).
+   - a lesson: a row or a line in the reference of its scope (`elements`: `elements.md`, under the element it is about; `all`: `argument-shapes.md`).
    Build it from what the logged cases share (`gaps` prints each one's question line) and from the user's description of them, not from any one document.
 2. Remove every company, client, product and person name and anything that would identify a reader. The repository is public.
 3. Follow that repository's contribution rules (its CLAUDE.md and CONTRIBUTING.md: version bump, CHANGELOG, tests) and open a PR. Do not merge it.

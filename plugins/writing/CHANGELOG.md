@@ -2,6 +2,20 @@
 
 Changes to the writing plugin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the `version` in plugin.json.
 
+## [0.6.0] - 2026-12-12
+
+### Added
+- `references/elements.md`: the form of each element wherever it appears, for every document type: headings, paragraphs and emphasis, lists, tables, figures, data charts, screenshots and clippings, code and commands, citations and quotes, links, terms and abbreviations, open items, document metadata, figure and table numbers, and numbers, units and dates. Each element has its rules and when not to use it. Steps 4 and 5 read it. When the guide, the type's reference and `elements.md` disagree, the guide wins, then the type's reference
+- SKILL.md step 8, "Look at it as the reader will": open the deliverable the way the reader receives it (the built HTML, the PDF, the CMS preview) and look at every figure, table and screenshot at full size; when it cannot be opened, report "not visually checked". The check skills move to step 9 and the send-back to step 10
+- Step 4 hands a chart of data to a chart skill when one is installed; otherwise the chart is made from the data with a plotting library, or the numbers go in a table and the report says so. A chart is never drawn by hand
+- `doccheck.py check` reports, only when there is a finding: `heading-skip` (a heading level skipped), `open-items` (`TODO`, `TBD`, `FIXME`, `XXX` or `要確認` outside code and comments) and `xref-undefined` / `xref-duplicate` (a figure or table number referred to with no caption, or given by two captions; a caption is the image's alt text, a `<figcaption>` or `<caption>`, or a line starting with the label next to the image, table or code block)
+- `templates/writing-guide.md`: a Notation and layout section for the values a project chooses (dates, numbers, units, figure labels, the open-item marker, cover or article metadata, emoji, terms). Lessons may be scoped to `elements`
+- `gap add --scope elements` logs a lesson about the form of one element; Promote puts it into `elements.md`
+
+### Changed
+- Rules about the form of an element moved out of the type references into `elements.md`, with a pointer left where they were: the sentences before a screenshot and alt text not counting as them (`proposal.md`, `blog-article.md`), one-line figure captions and one or two items per table cell (`proposal.md`), tables for what the reader compares (`research-report.md`), a clipping's source and date (SKILL.md step 4, `research-report.md`, `blog-article.md`), a paragraph's one point, a number's source and an error message as printed (`blog-article.md`). How much of an element a type has, and where, stays in the type
+- `elements` is not a document type: `type: elements` fails `outline`
+
 ## [0.5.0] - 2026-12-12
 
 ### Added

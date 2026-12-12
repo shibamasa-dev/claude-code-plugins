@@ -7,10 +7,10 @@ A document that asks an outside reader (a client, a manager, an approver) to dec
 | The reader sends it back when | So |
 |---|---|
 | It reads like an essay: paragraphs explain what a figure or a table could show | Figures and tables carry the proposal; the prose of a chapter is its one-sentence point plus at most one or two sentences |
-| The paragraphs were moved into table cells, and the table is now as hard to read as the text was | A cell holds one or two items. Moving text into a table is not a fix; cutting it is |
+| The paragraphs were moved into table cells, and the table is now as hard to read as the text was | Moving text into a table is not a fix; cutting it is (cells: Tables in `elements.md`) |
 | The chapter list is long because each phase got its own chapter | Phases are not chapters; they are tables under headings inside the "how to proceed" chapter |
 | Specs or architecture were cut for being too detailed, and an approver then asked for them | Specs stay, as a table, in a section or an appendix; architecture the reader already understands moves to an appendix but is not deleted |
-| A screenshot does not say what it shows | One or two sentences above each image say which operation it shows and in what state |
+| A screenshot does not say what it shows | Every screenshot is introduced as Screenshots and clippings in `elements.md` says |
 | It lists "decisions you must make", including items for which no options were ever given | The first chapter lists only what you want to confirm, with your recommendation, and only for items whose options the proposal gives |
 | It asks the reader for a standard they do not have | Recommend one and ask only for facts of how they work today (see "Readers with no standard of their own" in `argument-shapes.md`) |
 | Verification results fill pages the reader did not ask for | A proposal does not report PoC findings; at most one short note says the design was checked |
@@ -45,13 +45,11 @@ A document that asks an outside reader (a client, a manager, an approver) to dec
 
 ## Body
 
-- Prose per chapter: the chapter's point in one sentence, then at most one or two sentences. Everything else is a figure or a table. The sentences above each screenshot and the one-line figure notes do not count toward this limit.
-- A table cell holds one or two items. When a cell needs a sentence of explanation, the explanation belongs in the one-sentence point above the table, or the row belongs in another table.
+- Prose per chapter: the chapter's point in one sentence, then at most one or two sentences. Everything else is a figure or a table.
 - The first chapter may open with a table of what you want to confirm: "what we want to confirm / our recommendation / details" (the details column names the chapter that explains it). Call it what you want to confirm, not decisions the reader must make, and list only items for which the proposal gives options. The skeleton for the argument read (step 7) shows a table only when it opens the chapter; when the chapter's point comes before the table, pass the chapter with `--full`.
 - Options compared: one table with every option in a column and the same rows for each, including initial cost and running cost (per month or per year). The recommendation and its reason sit above the table in one or two sentences.
 - Specs: a "category / item / spec" table, in a section of its own or in the appendix.
-- Screenshots: one or two sentences above each image saying which operation it shows and in what state ("After the approver presses Approve: the request moves to the Done list"). Alt text is not seen in a rendered or printed document, so it does not count as the explanation.
-- Figure notes are one line each. A note that needs more is part of the chapter's point, or the figure is the wrong one.
+- Screenshots, figure captions and table cells follow `elements.md`; the sentences above each screenshot and the one-line captions do not count toward the prose limit above.
 - What we ask of you: what the reader decides, by when, and the facts of how they work today that you need. Not a standard they do not have, and not a list of open questions you could answer with a recommendation. When the plan includes a prototype, build it on the recommendation and show it rather than asking first.
 
 ## Check

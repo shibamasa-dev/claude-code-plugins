@@ -17,21 +17,26 @@ Skills for writing documents for outside readers.
 |---|---|
 | `doc-flow` | Writing a document someone outside the team will read: a research report or a proposal for a client, or a long-form public article (a tech blog post, an essay, a how-to; not social posts). It owns the order of the work and the gates, and leaves sentence and layout checks to the check skills you have installed |
 
-`doc-flow` runs nine steps:
+`doc-flow` runs ten steps:
 
 1. **Outline** from the document type's reference, the shapes (`consult`, `compare`, `problem-target`, `argue`, `inform`; one primary shape) and the lines of the project's `writing-guide.md` that apply: the question, the reader, what they do after reading, the scope, a provisional conclusion and what would change it, a role and claim per chapter, the figures and source clippings with the chapter each supports
 2. **Gate**: you approve the outline. It stops only when nobody can answer, and then reports the outline's path
 3. **Material** per chapter claim. Material is kept when its conditions hold for the reader's; discarded counter-evidence is noted and reported. Material that changes the conclusion or a claim sends the outline back to the gate
-4. **Figures and clippings** from the planned lists (figures drawn with the `diagram` plugin when installed)
-5. **Body** to the approved outline
+4. **Figures and clippings** from the planned lists, in the form `references/elements.md` gives (figures drawn with the `diagram` plugin when installed; a chart of data made by a chart skill or from the data, never by hand)
+5. **Body** to the approved outline, each element (headings, tables, code, links, terms) in the form `elements.md` gives
 6. **Structural check** with `doccheck.py`
 7. **Argument read**: a fresh subagent on another model gets the skeleton, one or two chapters in full and the reader's assumptions, but not the conclusion. A mismatch is diagnosed as the body's writing or the outline's argument
-8. **Check skills**: above the sentence, then the argument line by line, then sentence polishing
-9. **Send-back**: each lesson becomes a guide line with its scope, the reader's words kept apart; then back to the step the reason points to
+8. **Look at it as the reader will**: open the deliverable the way the reader receives it (the built HTML, the PDF, the CMS preview) and look at every figure, table and screenshot; when it cannot be opened, it is reported as not visually checked
+9. **Check skills**: above the sentence, then the argument line by line, then sentence polishing
+10. **Send-back**: each lesson becomes a guide line with its scope, the reader's words kept apart; then back to the step the reason points to
+
+### Rules per element
+
+`references/elements.md` says how each element is written, whatever the document type: headings, paragraphs and emphasis, lists, tables, figures, data charts, screenshots and clippings, code and commands, citations and quotes, links, terms and abbreviations, open items, document metadata, figure and table numbers, and numbers, units and dates. Each element has its rules and when not to use it. The type's reference says whether a type needs an element, how much of it and where; the project's `writing-guide.md` holds the values a project chooses (date format, figure labels, cover fields, terms) under Notation and layout. When they disagree, the guide wins, then the type's reference, then `elements.md`.
 
 ### Cases the references do not cover yet
 
-When no reference fits the document, the outline says `type: other (<name>)` or `shape: other (<name>)` instead of forcing it into a listed one (`<name>` is a short English name in lowercase, words joined by `-`, as a reference file would be named); such an outline is approved and checked like the others. Approving it adds a line to a gap log, and so does each general lesson from a send-back (scoped to a document type or to all documents, never to one reader). At the start of the next run, `doc-flow` reads the log with `doccheck.py gaps`; once a type, a shape or the same lesson has come up three times, it offers to promote it into the plugin's references through a PR to this repository, with every name removed, and only on your yes. Promoted entries stop counting.
+When no reference fits the document, the outline says `type: other (<name>)` or `shape: other (<name>)` instead of forcing it into a listed one (`<name>` is a short English name in lowercase, words joined by `-`, as a reference file would be named); such an outline is approved and checked like the others. Approving it adds a line to a gap log, and so does each general lesson from a send-back (scoped to a document type, to the form of an element, or to all documents, never to one reader). At the start of the next run, `doc-flow` reads the log with `doccheck.py gaps`; once a type, a shape or the same lesson has come up three times, it offers to promote it into the plugin's references through a PR to this repository, with every name removed, and only on your yes. Promoted entries stop counting.
 
 ### What the structural check fails on
 
@@ -42,7 +47,7 @@ When no reference fits the document, the outline says `type: other (<name>)` or 
 | `figures-zero` | the document has no figure or source clipping, and the approved outline does not say `figures: none (<reason>)` |
 | `chapters` | the document has another number of H2 chapters than the outline, or has them in another order |
 
-Everything else is reported, not judged: a heading worded differently from the outline, a planned figure not found, where the conclusion phrase first appears, the changes noted after approval, prose length, tables, headings and figures. Heading wording and figures can change without a new approval; they are noted in the outline and named in the final report. Adding or dropping `figures: none` does need a new approval. A figure is found by the string the outline gives for it (an image path, the file name in an include line, a caption), or as a Markdown image, `<img>`, `<svg>`, `<figure>` or a `mermaid` block.
+Everything else is reported, not judged: a heading worded differently from the outline, a planned figure not found, where the conclusion phrase first appears, the changes noted after approval, prose length, tables, headings and figures. Three reports come from `elements.md` and appear only when there is a finding: `heading-skip` (a heading level skipped), `open-items` (an open-item marker left in) and `xref-undefined` / `xref-duplicate` (a figure or table number referred to with no caption, or given by two captions). Heading wording and figures can change without a new approval; they are noted in the outline and named in the final report. Adding or dropping `figures: none` does need a new approval. A figure is found by the string the outline gives for it (an image path, the file name in an include line, a caption), or as a Markdown image, `<img>`, `<svg>`, `<figure>` or a `mermaid` block.
 
 ### Check skills it calls
 
@@ -52,6 +57,7 @@ Everything else is reported, not judged: a heading worded differently from the o
 | Argument, line by line | `critical-thinking` from [coji/natural-japanese](https://github.com/coji/natural-japanese) |
 | Sentence level (Japanese) | `natural-japanese` from the same plugin |
 | Figures | `diagram:typed-diagram`, `diagram:one-page-diagram` from this marketplace |
+| Charts of data | any chart or data-visualization skill you have |
 
 A layer with no skill installed is reported as not checked.
 
@@ -66,7 +72,7 @@ No settings and no hooks.
 | What | Where |
 |---|---|
 | The document | where you keep it |
-| `writing-guide.md` (scoped lessons, reader assumptions, an article's voice, real before/after pairs) | the folder that holds your documents; the nearest one up to the repo root is used. Commit it with the documents |
+| `writing-guide.md` (scoped lessons, notation and layout values, reader assumptions, an article's voice, real before/after pairs) | the folder that holds your documents; the nearest one up to the repo root is used. Commit it with the documents |
 | `outline.md`, `material.md`, `argument-read.md` | `.context/writing/<document name>/` in the document's repo (`.context/` is added to `.git/info/exclude`). Outside a git repo, next to the document as `<document name>.outline.md` and so on |
 | The gap log, `gaps.jsonl` (dates, type and shape names, each outline's question line, general lessons with their scope) | `doc-flow/` in the plugin's data directory (`~/.claude/plugins/data/<id>/`), or `~/.claude/state/writing/doc-flow/` when a command runs without that directory. Uninstalling the plugin from the last place it is installed deletes the data directory and the log with it, unless you pass `--keep-data`; a log under `~/.claude/state/` is not touched |
 
@@ -76,6 +82,7 @@ No settings and no hooks.
 - The gap log counts only identical lessons (after normalizing width, case and spacing and dropping a closing period; other symbols count); lessons worded differently are compared by Claude when it reads the log. A document is recognized by its question line only, so one whose question changes before it is approved again is counted twice
 - `doccheck.py` reads Markdown. A document built into HTML is checked from its Markdown source
 - HTML comments outside code blocks are skipped, so headings and images inside them do not count, and nor do images or `mermaid` blocks shown inside a code block. The one exception is an include line, a one-line `<!-- name: file -->`
+- `open-items` looks for `TODO`, `TBD`, `FIXME`, `XXX` and `要確認` only; a marker the guide names instead is not found. Figure and table numbers are read from the labels `Figure`, `Fig.`, `Table`, `図` and `表`; a reference to another document's figure ("Table 2-8 of the datasheet") is reported too, and a number followed by a counter (`表 3 件`) is read as a count, not a reference
 - Whether material holds for the reader, whether a paragraph leaves a hole when deleted, and whether a chapter builds toward the conclusion are judgment; the script does not check them
 
 ## Requirements

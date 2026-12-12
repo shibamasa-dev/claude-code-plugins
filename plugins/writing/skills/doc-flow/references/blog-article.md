@@ -52,7 +52,7 @@ For `analysis` and `judgment` chapters the claim stays one that could turn out w
 
 A chapter for which lines 1 and 3 cannot be written at the outline answers nothing the reader asked, or has nothing to show: drop it before the gate. A chapter whose source cannot be confirmed in step 3 either lacks material or is not needed: find the material, or cut the chapter, which changes the outline and goes back to the gate. Keep the claim column to one line; the outline reads everything after the second `|` as the claim.
 
-Screenshots of your own runs (a terminal, a screen, a log) are clippings: their source is the run, with the date it was taken.
+Screenshots of your own runs are clippings too (see Screenshots and clippings in `elements.md`).
 
 ### Kinds and their skeletons
 
@@ -80,7 +80,7 @@ A short close without a moral, in the last chapter, not a chapter of its own.
 **How-to** (`inform`). The lead says in one or two sentences what the reader can do after it and how long it takes.
 
 1. Before you start | `information` | what is needed, including the steps people trip on (creating an account); costs up front, as a note with an estimate, when a step is billed
-2. One chapter per stage | `information` | numbered steps; say when a default can be left as it is; where people get stuck, the error message as printed and the fix, inside that step
+2. One chapter per stage | `information` | numbered steps; say when a default can be left as it is; where people get stuck, the error message and the fix, inside that step
 3. Clean up | `information` | the resources to delete
 
 What the thing is gets one or two lines and a link, not a chapter.
@@ -114,16 +114,16 @@ Explain each change as problem → what changed → what it solves. A before/aft
 ## Material
 
 - Experience is written from records (logs, issues, commits, screens), not from memory. A detail filled in by guess is marked as a point to confirm with the author, not written as fact.
-- Each number sits next to its source. A time taken says whether the whole time was spent on the task.
+- A time taken says whether the whole time was spent on the task.
 - Counter-evidence: for `argue`, the strongest objection is part of the outline; for a log, the turns that failed stay in.
 
 ## Body
 
+The form of paragraphs, images, screenshots, code and links follows `elements.md`; the rules below are about where they go and how much of them an article has.
+
 - Open from the reader's situation (a common problem, a recent change), in two paragraphs at most. No opening that announces the article ("In this article I will introduce ...").
 - The reader does not scroll through text only before the first figure, screenshot or link card.
-- A paragraph holds one claim and its reason. Before splitting a long paragraph, cut what the reader does not need; do not cut a fact they need for the next step.
 - No three short chapters in a row without a figure or a table; merge short ones into their neighbors.
-- One or two sentences after a heading before its image, saying what the image shows.
 - No two link cards in a row: split the explanation and put one card after each part.
 - Notes and preconditions sit at the end of the chapter they apply to, not collected at the end of the article.
 - No mechanical "Summary" chapter. The close is the next step, or a call to the reader.
@@ -139,6 +139,6 @@ After the structural check (step 6), before the argument read:
 - The kind was chosen and its skeleton followed; the article runs in the reader's order, not the research order.
 - The lead reaches the reader's problem within two paragraphs, and a figure, screenshot or link card comes before a full screen of text.
 - Each chapter moves the article on; no chapter only repeats an earlier one.
-- Technical claims are specific enough to be checked: versions, commands, numbers with their source.
+- Technical claims are specific enough to be checked: versions, commands, numbers.
 - The article has enough context to be read months later: dates, versions, links.
 - The close is not a summary.

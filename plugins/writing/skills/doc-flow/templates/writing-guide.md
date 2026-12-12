@@ -4,7 +4,20 @@ What this project has learned about writing for its readers. doc-flow reads the 
 
 ## Lessons
 
-- <lesson> (applies to: <a reader | a document type | all>; from: <date>, <where the send-back is recorded>; reader said: "<their words>")
+- <lesson> (applies to: <a reader | a document type | elements | all>; from: <date>, <where the send-back is recorded>; reader said: "<their words>")
+
+## Notation and layout
+
+The values this project chooses for the rules in doc-flow's `references/elements.md`. Delete the lines you do not use; a line left as a placeholder decides nothing.
+
+- Dates: <the format, for example 2026-12-12>
+- Numbers: <thousands separator, decimal mark, full-width or half-width digits>
+- Units and currency: <how they are written, and whether with every number or once in a column heading>
+- Figure and table labels: <for example "Figure 1" and "Table 1">
+- Open-item marker: <the marker for what is still open, if not [TODO: ...]>
+- Cover or article metadata: <the fields this project's documents carry, in order>
+- Emoji: <allowed or not, and where>
+- Terms: <the name to use | what it means | names not to use>
 
 ## Readers
 
