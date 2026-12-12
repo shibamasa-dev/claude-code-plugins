@@ -15,6 +15,7 @@ Changes to the writing plugin. The format follows [Keep a Changelog](https://kee
 ### Changed
 - Rules about the form of an element moved out of the type references into `elements.md`, with a pointer left where they were: the sentences before a screenshot and alt text not counting as them (`proposal.md`, `blog-article.md`), one-line figure captions and one or two items per table cell (`proposal.md`), tables for what the reader compares (`research-report.md`), a clipping's source and date (SKILL.md step 4, `research-report.md`, `blog-article.md`), a paragraph's one point, a number's source and an error message as printed (`blog-article.md`). How much of an element a type has, and where, stays in the type
 - `elements` is not a document type: `type: elements` fails `outline`
+- `references/proposal.md`: the chapter table is the default set for a new proposal, not a fixed order. The chapters follow the chosen shape's order, and chapters may be added. Proposal kinds, picked first like a blog article's: a new proposal, a re-proposal after a rejection (opens with what changed and why), an answer to a given table of contents (the client's chapters and order win, each given the role of the default chapter it stands for) and a one- or two-page decision memo
 
 ## [0.5.0] - 2026-12-12
 

@@ -20,7 +20,7 @@ A document that asks an outside reader (a client, a manager, an approver) to dec
 - `conclusion`: the option or plan you recommend, and what you ask the reader to decide, in one sentence. `would change if`: the fact about the reader that would change the recommendation (a budget limit, a constraint of how they work today, a cost found later).
 - `conclusion chapter`: the number of the "Options compared" chapter, where the recommendation is argued; or 1 when the first chapter opens with the "what we want to confirm" table, which states it first.
 - When the reader has no standard of their own for the topic, write it on the `reader:` line. The proposal then recommends one; it does not ask the reader to choose.
-- Chapters, in the usual order. Merge or drop chapters the proposal does not need, but keep the order.
+- Chapters: pick the kind first (Kinds, below), then build on its chapters. For a new proposal, the table below is the default set, listed in the order a `problem-target` proposal takes. Another shape puts them in its own order (`argument-shapes.md`): `compare` brings the recommendation and Options compared forward, `consult` keeps the recommendation for the last chapter, `argue` states the claim in the second chapter. Merge, drop or add chapters as the proposal needs; an added chapter takes a role like any other.
 
 | Chapter | Role | Holds |
 |---|---|---|
@@ -32,6 +32,15 @@ A document that asks an outside reader (a client, a manager, an approver) to dec
 | How to proceed | `information` | the phases, each as its own table under a heading, with what each needs and who does it |
 | What we ask of you, and assumptions | `information` | what the reader decides or provides, and the assumptions the plan rests on, written as conditions |
 | Appendix: specs, architecture | `appendix` | the "category / item / spec" table and the detailed architecture |
+
+### Kinds
+
+| Kind | Chapters |
+|---|---|
+| New proposal | the default set above, in the shape's order |
+| Re-proposal after a rejection | the default set, opened by a chapter on what changed since the last proposal and why (`context`) |
+| Answer to a given table of contents (an RFP, a required template) | the client's chapters, in the client's order and under the client's headings. Give each the role of the default chapter it stands for, and end its claim with that chapter's name in parentheses. A default chapter with no place in the given list goes into the closest given chapter |
+| Decision memo (one or two pages) | what to decide (`context`), the recommendation (`judgment`), the options table (`judgment`), what it needs (`information`); no appendix |
 
 - Phases are not chapters. The structural check counts H2 chapters, so an outline with one chapter per phase makes every new phase a change of the argument. Give the phases H3 headings or table captions inside "How to proceed".
 - Plan the figures here: the overall picture, one figure or screenshot per operation in "how it works", the options table, and a phase table per phase. Screenshots go in the figures list with the caption that will sit above them.

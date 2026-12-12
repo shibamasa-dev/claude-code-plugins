@@ -409,12 +409,13 @@ def element_lines(text):
     return lines, objects
 
 
-def neighbors(lines, i):
-    """The nearest non-blank line above and below line i."""
+def neighbors(lines, objects, i):
+    """The nearest line above and below line i that is not blank or is an object (a blanked code block or include
+    line still counts)."""
     out = []
     for step in (-1, 1):
         j = i + step
-        while 0 <= j < len(lines) and not lines[j].strip():
+        while 0 <= j < len(lines) and not lines[j].strip() and not objects[j]:
             j += step
         if 0 <= j < len(lines):
             out.append(j)
@@ -432,7 +433,7 @@ def xref_problems(text):
         bare = norm(re.sub(r"<[^>]+>|^[\s>*_]+", "", line))
         m = XREF_DEF.match(bare)
         if (m and not objects[i] and CAPTION_SEP.match(bare[m.end():])
-                and any(objects[j] for j in neighbors(lines, i))):
+                and any(objects[j] for j in neighbors(lines, objects, i))):
             defs.setdefault(xref_key(m), []).append((i, m.group(0)))
             body.append("")
             continue

@@ -358,6 +358,12 @@ class Elements(Base):
                           "![いまのパスワードの置き場](img/now.png)")
         self.assertNotIn("xref-undefined", ids(out, "report"))
 
+    def test_a_caption_next_to_a_mermaid_block_or_an_include_line_is_a_caption(self):
+        out = self.report("共有の流れは図1、原因の内訳は図2 のとおりです。\n\n![いまのパスワードの置き場](img/now.png)\n\n"
+                          "```mermaid\nflowchart LR\n  総務 --> 営業\n```\n\n図1：共有の流れ",
+                          ch2="漏えいの原因です。\n\n<!-- html: parts/clip-causes.html -->\n\n図2：漏えいの原因の内訳")
+        self.assertFalse({"xref-undefined", "xref-duplicate"} & ids(out, "report"), out)
+
     def test_a_number_only_in_alt_text_is_not_a_caption(self):
         # alt text is not seen on a rendered or printed page, so the reader has no Figure 1 to look at
         out = self.report("いまの置き場は図1 のとおりです。\n\n![図1 いまのパスワードの置き場](img/now.png)")
@@ -409,6 +415,29 @@ class Elements(Base):
                                        "## 2. 資料が示していること\n\n使い回しが多い。\n\n## 3. 提言\n\n入れます。\n")
         rc, out = self.check(doc, self.outline("outline-consult.md"))
         self.assertNotIn("heading-skip", ids(out, "report"))
+
+
+class Proposal(Base):
+    # an answer to the client's required table of contents: their chapters in their order, each mapped to a role
+    OUTLINE = ("# Outline: 経費精算の電子化のご提案\n\n- type: proposal\n"
+               "- shape: problem-target\n- question: 経費精算をどう電子化するか\n- reader: 経理部長\n"
+               "- after reading: 採用する案を決める\n- scope: 本社の経費精算。給与計算は含めない\n"
+               "- conclusion: クラウドの精算サービスを、まず本社の営業部で使い始める\n"
+               "- would change if: 社内の承認経路が三段より深い\n- guide: none\n\n## Chapters\n\n"
+               "1. 提案の概要 | judgment | まず営業部でクラウドの精算サービスを使い始める (Options compared)\n"
+               "2. 現状の課題 | context | 紙の精算に二週間かかっている (Background and problem)\n"
+               "3. 費用 | judgment | 月額の費用は紙の保管費より安い (Options compared)\n"
+               "4. 導入の進め方 | information | 三か月で本社に広げる (How to proceed)\n\n"
+               "## Figures\n\n- img/flow.png | chapter 2 | いまの精算の流れ\n")
+    DOC = ("# 経費精算の電子化のご提案\n\n## 1. 提案の概要\n\nまず営業部で使い始めます。\n\n"
+           "## 2. 現状の課題\n\n紙の精算に二週間かかっています。\n\n![いまの精算の流れ](img/flow.png)\n\n"
+           "## 3. 費用\n\n| 案 | 月額 |\n|---|---|\n| クラウド | 3 万円 |\n\n## 4. 導入の進め方\n\n三か月で広げます。\n")
+
+    def test_a_given_table_of_contents_is_checked_in_its_own_order(self):
+        outline = self.write("outline.md", self.OUTLINE)
+        run("approve", outline, "--date", "2026-12-12")
+        rc, out = self.check(self.write("proposal.md", self.DOC), outline)
+        self.assertEqual(rc, 0, out)
 
 
 class Skeleton(Base):
