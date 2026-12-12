@@ -318,6 +318,144 @@ class Check(Base):
         self.assertEqual(rc, 2)
 
 
+class Elements(Base):
+    """Report lines for the rules of references/elements.md that can be counted: figure and table numbers, open-item
+    markers, heading levels. They only report; a document that trips them still passes."""
+
+    REPORT = ("# 社内のパスワード管理について\n\n総務部からいただいたご相談に、集めた資料からお答えします。\n\n"
+              "## 1. ご相談と現状\n\n%s\n\n## 2. 資料が示していること\n\n%s\n\n## 3. 提言\n\n%s\n")
+
+    def report(self, ch1, ch2="同じ規模の会社では、漏えいの多くが使い回しと共有から始まっています。\n\n"
+                              "<!-- html: parts/clip-causes.html -->",
+               ch3="共有の保管庫を持つツールを、経理チームから入れることをお勧めします。"):
+        doc = self.write("report.md", self.REPORT % (ch1, ch2, ch3))
+        rc, out = self.check(doc, self.outline("outline-consult.md"))
+        self.assertEqual(rc, 0, out)  # report lines never fail the check
+        return out
+
+    def test_a_number_referred_to_with_no_caption_is_reported(self):
+        out = self.report("社員 40 名で、パスワードは表計算のファイルで共有しています（図1）。部署ごとの内訳は表2 のとおりです。\n\n"
+                          "![いまのパスワードの置き場](img/now.png)\n\n図1：いまのパスワードの置き場")
+        self.assertEqual(re.findall(r"(?m)^report xref-undefined: (\S+)", out), ["表2"])
+
+    def test_a_number_given_by_two_captions_is_reported(self):
+        out = self.report("いまの置き場は図1 のとおりです。\n\n![いまのパスワードの置き場](img/now.png)\n\n"
+                          "図1：いまのパスワードの置き場\n\n共有の流れも見ておきます。\n\n![共有の流れ](img/flow.png)\n\n"
+                          "図1：共有の流れ")
+        self.assertEqual(re.findall(r"(?m)^report xref-duplicate: (\S+)", out), ["図1"])
+
+    def test_captioned_numbers_that_are_referred_to_report_nothing(self):
+        # caption lines below an image and above a table, and a figcaption
+        out = self.report("置き場は図1、使っている人の数は表1 にまとめました。\n\n"
+                          "![いまのパスワードの置き場](img/now.png)\n\n図1: いまのパスワードの置き場\n\n"
+                          "表1: 部署ごとの利用者\n\n| 部署 | 人数 |\n|---|---|\n| 経理 | 6 |\n| 営業 | 18 |",
+                          ch2="漏えいの原因の内訳は図2 のとおりです。\n\n<figure><img src=\"img/causes.png\">"
+                              "<figcaption>図2 漏えいの原因の内訳</figcaption></figure>")
+        self.assertFalse({"xref-undefined", "xref-duplicate"} & ids(out, "report"), out)
+
+    def test_words_that_contain_the_label_character_are_not_numbers(self):
+        out = self.report("代表1名と、地図1枚ぶんの拠点の情報を、表計算のファイルで共有しています。\n\n"
+                          "![いまのパスワードの置き場](img/now.png)")
+        self.assertNotIn("xref-undefined", ids(out, "report"))
+
+    def test_a_caption_next_to_a_mermaid_block_or_an_include_line_is_a_caption(self):
+        out = self.report("共有の流れは図1、原因の内訳は図2 のとおりです。\n\n![いまのパスワードの置き場](img/now.png)\n\n"
+                          "```mermaid\nflowchart LR\n  総務 --> 営業\n```\n\n図1：共有の流れ",
+                          ch2="漏えいの原因です。\n\n<!-- html: parts/clip-causes.html -->\n\n図2：漏えいの原因の内訳")
+        self.assertFalse({"xref-undefined", "xref-duplicate"} & ids(out, "report"), out)
+
+    def test_a_caption_with_a_bold_label_is_a_caption(self):
+        out = self.report("いまの置き場は図1 のとおりです。\n\n![いまのパスワードの置き場](img/now.png)\n\n**図1**：いまの置き場",
+                          ch2="Figure 2 shows the causes.\n\n![causes](img/causes.png)\n\n__Figure 2__: Causes of leaks")
+        self.assertFalse({"xref-undefined", "xref-duplicate"} & ids(out, "report"), out)
+
+    def test_a_number_only_in_alt_text_is_not_a_caption(self):
+        # alt text is not seen on a rendered or printed page, so the reader has no Figure 1 to look at
+        out = self.report("いまの置き場は図1 のとおりです。\n\n![図1 いまのパスワードの置き場](img/now.png)")
+        self.assertEqual(re.findall(r"(?m)^report xref-undefined: (\S+)", out), ["図1"])
+
+    def test_a_caption_whose_title_starts_with_a_counter_word_is_a_caption(self):
+        out = self.report("部署ごとの人数は図1、件数の推移は表1 のとおりです。\n\n![人数](img/now.png)\n\n"
+                          "図1：人数の内訳\n\n表1：件数の推移\n\n| 月 | 件数 |\n|---|---|\n| 10 月 | 12 |",
+                          ch2="構成は図2 のとおりです。\n\n<figure><img src=\"img/prod.png\">"
+                              "<figcaption>図2 本番環境の構成</figcaption></figure>")
+        self.assertFalse({"xref-undefined", "xref-duplicate"} & ids(out, "report"), out)
+
+    def test_a_sentence_that_starts_with_the_label_is_a_reference(self):
+        out = self.report("Passwords sit in one shared spreadsheet.\n\nFigure 1 shows who opens the file.\n\n"
+                          "![Who opens the file](img/now.png)\n\nFigure 1: Who opens the file\n\n"
+                          "図1 は、開く人の内訳です。")
+        self.assertFalse({"xref-undefined", "xref-duplicate"} & ids(out, "report"), out)
+
+    def test_a_count_after_the_label_is_not_a_number(self):
+        out = self.report("照合で残った表 0 件、確認した表 83 行、作り直した図 3 つ、差し替えが要る図 4 以上を、"
+                          "表計算のファイルにまとめています。\n\n![いまのパスワードの置き場](img/now.png)")
+        self.assertNotIn("xref-undefined", ids(out, "report"))
+
+    def test_a_word_that_starts_with_a_counter_is_not_a_count(self):
+        out = self.report("図1 人員の配置を示します。表2 回答の内訳です。差し替えは図 2 枚目と表 3 件です。\n\n"
+                          "![いまのパスワードの置き場](img/now.png)")
+        self.assertEqual(len(re.findall(r"(?m)^report xref-undefined: ", out)), 2, out)
+
+    def test_english_labels_are_read_the_same_way(self):
+        out = self.report("Passwords sit in a shared spreadsheet (Fig. 1); Figure 3 shows who opens it.\n\n"
+                          "![Where passwords are kept](img/now.png)\n\nFigure 1: Where passwords are kept")
+        self.assertEqual(re.findall(r"(?m)^report xref-undefined: (\S+ \S+)", out), ["Figure 3"])
+
+    def test_open_item_markers_are_reported(self):
+        out = self.report("社員 40 名で、パスワードは表計算のファイルで共有しています。[TODO: 部署ごとの人数]\n\n"
+                          "![いまのパスワードの置き場](img/now.png)",
+                          ch3="共有の保管庫を持つツールを、経理チームから入れることをお勧めします。費用は要確認。")
+        self.assertEqual(len(re.findall(r"(?m)^report open-items: ", out)), 2, out)
+
+    def test_markers_in_code_and_comments_are_not_open_items(self):
+        out = self.report("社員 40 名で、パスワードは表計算のファイルで共有しています。<!-- TODO 人数を確かめる -->\n\n"
+                          "![いまのパスワードの置き場](img/now.png)\n\n設定ファイルの例です。\n\n"
+                          "```yaml\nvault: shared  # TODO: name\n```\n\n画面には `TODO` の欄があります。")
+        self.assertNotIn("open-items", ids(out, "report"))
+
+    def test_markers_in_code_spans_with_longer_delimiters_are_not_open_items(self):
+        out = self.report("社員 40 名で、パスワードは表計算のファイルで共有しています。\n\n"
+                          "![いまのパスワードの置き場](img/now.png)\n\n"
+                          "画面には ``TODO`` の欄と ``a `TODO` b`` の欄があります。")
+        self.assertNotIn("open-items", ids(out, "report"))
+
+    def test_a_skipped_heading_level_is_reported(self):
+        out = self.report("社員 40 名で、パスワードは表計算のファイルで共有しています。\n\n"
+                          "![いまのパスワードの置き場](img/now.png)\n\n#### 経理チームの場合\n\n月末に共有が増えます。")
+        self.assertEqual(len(re.findall(r"(?m)^report heading-skip: ", out)), 1, out)
+
+    def test_a_document_without_a_title_may_start_at_h2(self):
+        doc = self.write("article.md", "## 1. ご相談と現状\n\n社員 40 名です。\n\n![置き場](img/now.png)\n\n"
+                                       "### 経理チームの場合\n\n月末に共有が増えます。\n\n"
+                                       "## 2. 資料が示していること\n\n使い回しが多い。\n\n## 3. 提言\n\n入れます。\n")
+        rc, out = self.check(doc, self.outline("outline-consult.md"))
+        self.assertNotIn("heading-skip", ids(out, "report"))
+
+
+class Proposal(Base):
+    # an answer to the client's required table of contents: their chapters in their order, each mapped to a role
+    OUTLINE = ("# Outline: 経費精算の電子化のご提案\n\n- type: proposal\n"
+               "- shape: problem-target\n- question: 経費精算をどう電子化するか\n- reader: 経理部長\n"
+               "- after reading: 採用する案を決める\n- scope: 本社の経費精算。給与計算は含めない\n"
+               "- conclusion: クラウドの精算サービスを、まず本社の営業部で使い始める\n"
+               "- would change if: 社内の承認経路が三段より深い\n- guide: none\n\n## Chapters\n\n"
+               "1. 提案の概要 | judgment | まず営業部でクラウドの精算サービスを使い始める (Options compared)\n"
+               "2. 現状の課題 | context | 紙の精算に二週間かかっている (Background and problem)\n"
+               "3. 費用 | judgment | 月額の費用は紙の保管費より安い (Options compared)\n"
+               "4. 導入の進め方 | information | 三か月で本社に広げる (How to proceed)\n\n"
+               "## Figures\n\n- img/flow.png | chapter 2 | いまの精算の流れ\n")
+    DOC = ("# 経費精算の電子化のご提案\n\n## 1. 提案の概要\n\nまず営業部で使い始めます。\n\n"
+           "## 2. 現状の課題\n\n紙の精算に二週間かかっています。\n\n![いまの精算の流れ](img/flow.png)\n\n"
+           "## 3. 費用\n\n| 案 | 月額 |\n|---|---|\n| クラウド | 3 万円 |\n\n## 4. 導入の進め方\n\n三か月で広げます。\n")
+
+    def test_a_given_table_of_contents_is_checked_in_its_own_order(self):
+        outline = self.write("outline.md", self.OUTLINE)
+        run("approve", outline, "--date", "2026-12-12")
+        rc, out = self.check(self.write("proposal.md", self.DOC), outline)
+        self.assertEqual(rc, 0, out)
+
+
 class Skeleton(Base):
     def test_skeleton_holds_the_argument_and_not_the_outline_conclusion(self):
         rc, out = run("skeleton", os.path.join(FIX, "doc-pass.md"), "--outline", self.outline("outline-consult.md"))
@@ -456,7 +594,8 @@ class Gaps(Base):
                 with self.subTest(value):
                     rc, out = run("approve", self.other_outline(kind=kind, value=value))
                     self.assertEqual(rc, 0, out)
-        for kind, value in (("type", "argument-shapes"), ("type", "examples"), ("shape", "chapter roles")):
+        for kind, value in (("type", "argument-shapes"), ("type", "examples"), ("type", "elements"),
+                            ("shape", "chapter roles")):
             with self.subTest(value):
                 rc, out = run("approve", self.other_outline(kind=kind, value=value))
                 self.assertEqual(rc, 1, out)  # references that are not a type, sections that are not a shape
@@ -572,6 +711,14 @@ class Gaps(Base):
             run("gap", "add", "--kind", "lesson", "--scope", "all", "--text", text)
         rc, out = run("gaps")
         self.assertNotIn("promote", out)
+
+    def test_element_lessons_are_counted_apart_from_all(self):
+        for _ in range(3):
+            run("gap", "add", "--kind", "lesson", "--scope", "elements", "--text", "表のセルは一、二項目にする")
+        run("gap", "add", "--kind", "lesson", "--scope", "all", "--text", "表のセルは一、二項目にする")
+        rc, out = run("gaps")
+        self.assertRegex(out, r"(?m)^promote lesson elements: 3 ids ")
+        self.assertNotIn("promote lesson all", out)
 
     def test_another_plugins_data_dir_is_not_used(self):
         other = os.path.join(SANDBOX, "testing-inline")

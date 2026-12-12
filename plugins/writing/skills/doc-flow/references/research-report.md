@@ -20,7 +20,7 @@ The number of tables and the length are not targets; they do not decide whether 
 - The question, the reader and what they do after reading come from the request and from the reader's block in `writing-guide.md`. When the reader's organization has no standard of its own for the topic, the report recommends one instead of asking the reader to choose (see "Readers with no standard of their own" in `argument-shapes.md`).
 - The conclusion is provisional; `would change if` names the finding that would overturn it, so step 3 knows what to look for.
 - Analysis and judgment chapters state a claim that could be wrong, not a topic ("Most leaks at this size start from shared passwords", not "Leak causes").
-- Plan figures and clippings here, each tied to the chapter claim it supports. A research report usually needs one figure of the reader's current situation, one figure per finding that carries the argument (a comparison, a trend, a flow), and a clipping of each source a key number comes from (a screenshot of the page or table, with its source and the date it was read).
+- Plan figures and clippings here, each tied to the chapter claim it supports. A research report usually needs one figure of the reader's current situation, one figure per finding that carries the argument (a comparison, a trend, a flow), and a clipping of each source a key number comes from (a screenshot of the page or table; see Screenshots and clippings in `elements.md`).
 
 ## Material
 
@@ -34,5 +34,5 @@ The number of tables and the length are not targets; they do not decide whether 
 
 - The lead says what the report answers and for whom; in `consult` it does not state the recommendation unless the reader's block says they want the answer first.
 - As a rule each chapter opens with its claim, then the figure or clipping that shows it, then the text that explains it. A chapter that needs background before its claim can make sense may start with the background.
-- Tables are for comparisons the reader will scan; a list of facts that the reader reads once is prose or a figure.
+- Tables, figures and clippings take the form `elements.md` gives (a table is for what the reader compares).
 - Material that supports the report but does not carry the argument (method, full data, long lists) goes to an appendix.

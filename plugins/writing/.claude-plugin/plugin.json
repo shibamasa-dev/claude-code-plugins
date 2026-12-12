@@ -1,7 +1,7 @@
 {
   "name": "writing",
-  "version": "0.5.0",
-  "description": "Skills for writing documents for outside readers. doc-flow runs the flow and the gates for a research report, a proposal or a blog article: an outline of the question, the reader and a provisional conclusion that the user approves and the material may change, figures and source clippings planned per chapter claim, a structural check script, a fresh reader on another model before the sentence checks, each lesson from a send-back kept as a scoped guide line, and a log of what the references do not cover yet, so a case that keeps coming back can be promoted into them. It calls the installed check skills instead of duplicating them",
+  "version": "0.6.0",
+  "description": "Skills for writing documents for outside readers. doc-flow runs the flow and the gates for a research report, a proposal or a blog article: an outline of the question, the reader and a provisional conclusion that the user approves and the material may change, figures and source clippings planned per chapter claim, rules for the form of each element (headings, tables, figures, links, terms and the rest), a structural check script, a look at the deliverable as the reader receives it, a fresh reader on another model before the sentence checks, each lesson from a send-back kept as a scoped guide line, and a log of what the references do not cover yet, so a case that keeps coming back can be promoted into them. It calls the installed check skills instead of duplicating them",
   "author": {
     "name": "shibamasa-dev"
   },

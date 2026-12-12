@@ -1,12 +1,12 @@
 # Third-party notices
 
-The writing plugin is MIT-licensed (see the repository's LICENSE). One file in it is adapted from a work under the Apache License 2.0.
+The writing plugin is MIT-licensed (see the repository's LICENSE). Two files in it are adapted, in part, from a work under the Apache License 2.0.
 
 ## minorun-blog-skill
 
 - Source: https://github.com/minorun365/minorun-blog-skill (commit 2bb7d9efed8e44317913248ad77a89c14c1b72cb)
 - License: Apache License 2.0 (full text below)
-- Used in: `skills/doc-flow/references/blog-article.md`. The article kinds and their skeletons, the per-section plan and the page rules are adapted from it.
+- Used in: `skills/doc-flow/references/blog-article.md`. The article kinds and their skeletons, the per-section plan and the page rules are adapted from it. Three of those page rules (splitting paragraphs, a number next to its source, an error message quoted as printed) now sit in `skills/doc-flow/references/elements.md`.
 - Changes: rewritten in English, generalized (no personal voice, names or audience), and fitted to doc-flow's outline, figure plan, shapes and checks. Nothing is copied verbatim.
 
 The upstream NOTICE file, verbatim:

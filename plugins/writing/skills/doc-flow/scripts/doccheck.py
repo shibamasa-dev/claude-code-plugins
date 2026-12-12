@@ -18,9 +18,10 @@ Exit status: 0 no failures, 1 at least one failure, 2 a file could not be read o
 
 Fail ids: approval, outline, figures-zero, chapters.
 Report ids: chapter-wording, figure-list, conclusion-chapter, conclusion-first-chapter, changes-after-approval,
-prose-chars, tables, headings, figures, prose-per-figure.
+prose-chars, tables, headings, figures, prose-per-figure; and, only when there is a finding, the rules of
+references/elements.md that can be counted: heading-skip, open-items, xref-undefined, xref-duplicate.
 
-Known types are the files in references/ other than argument-shapes.md and examples.md; known shapes are the
+Known types are the files in references/ other than argument-shapes.md, examples.md and elements.md; known shapes are the
 "## <name>: ..." headings of argument-shapes.md. A promoted reference is known as soon as it is added.
 `type` and `shape` also take "other (<name>)" for a case no reference covers yet.
 
@@ -57,7 +58,7 @@ except ImportError:  # Windows
 PLUGIN = "writing"
 FEATURE = "doc-flow"
 REFERENCES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "references")
-NOT_TYPES = ("argument-shapes", "examples")  # references that are not a document type
+NOT_TYPES = ("argument-shapes", "examples", "elements")  # references that are not a document type
 OTHER = re.compile(r"^other\s*\(\s*([^()]*?\S)\s*\)$", re.I)
 # A type is references/<name>.md and a shape a "## <name>:" heading; other (<name>) follows the same rule, so a
 # promoted name is the one already logged.
@@ -370,6 +371,117 @@ def count_headings(text):
     return len(re.findall(r"^##\s+\S", t, re.M)), len(re.findall(r"^###\s+\S", t, re.M))
 
 
+# ---------- elements (references/elements.md) ----------
+
+# A figure or table number: 図2, 表1, Figure 2, Fig. 2, Table 1 (also 2.1 or 2-1). Not a number: 図 and 表 right after
+# another kanji (地図1枚, 代表1名), an English label glued to its number (table136, an identifier), or a number that
+# starts with 0. In running text a number followed by a counter (COUNTERS) is a count, not a reference ("表 0 件",
+# "図 3 つ", "図 2 枚目"); a word that only starts with one is not ("図1 人員の配置"). A caption's title may start with
+# one ("図1：人数の内訳").
+COUNTERS = "件|行|列|つ|個|枚|名|人|本|回|点|種|項|以上|以下|未満"
+LABEL = r"(?:(?<![々㐀-鿿])(図|表)\s*|(?<![A-Za-z])(Figure\s|Table\s|Fig\.)\s*)([1-9]\d*(?:[.-]\d+)*)(?![\d.-]*\d)"
+XREF_DEF = re.compile(LABEL, re.I)
+XREF = re.compile(LABEL + r"(?!\s*(?:%s)[目分]?(?![々㐀-鿿]))" % COUNTERS, re.I)
+CAPTION_SEP = re.compile(r"\s*[:：.．](?!\d)")  # a caption line: the label, the number, then a colon or a period
+MD_IMAGE = re.compile(r"!\[([^\]]*)\]\([^)]*\)")
+HTML_CAPTION = re.compile(r"<(figcaption|caption)\b[^>]*>(.*?)</\1>", re.I | re.S)
+OPEN_ITEM = re.compile(r"(?<![A-Za-z])(?:TODO|TBD|FIXME|XXX)(?![A-Za-z])|要確認")
+INLINE_CODE = re.compile(r"(`+)[^\n]*?(?<!`)\1(?!`)")  # a code span: the same run of backticks on both ends
+
+
+def xref_key(m):
+    return ("table" if (m.group(1) or m.group(2)).strip().lower() in ("表", "table") else "figure", m.group(3))
+
+
+def element_lines(text):
+    """The rendered document's lines with fenced code blocks blanked out, and a flag per line for whether it holds a
+    figure or a table (an image, a figure element, an include line, a table row, a code block): the things a
+    caption line sits next to. Include lines are blanked too: the build replaces them. Line numbers stay those of
+    the file."""
+    lines, objects, mark = [], [], None
+    for line in text.splitlines():
+        was, mark = mark, fence(line, mark)
+        fenced = was is not None or mark is not None
+        lines.append("" if fenced else INCLUDE.sub("", line))
+        objects.append(fenced or bool(MD_IMAGE.search(line) or INCLUDE.search(line)
+                                      or re.search(r"<(?:img|svg|figure)\b|</figure>", line, re.I)))
+    for i in table_rows(lines):
+        objects[i] = True
+    return lines, objects
+
+
+def neighbors(lines, objects, i):
+    """The nearest line above and below line i that is not blank or is an object (a blanked code block or include
+    line still counts)."""
+    out = []
+    for step in (-1, 1):
+        j = i + step
+        while 0 <= j < len(lines) and not lines[j].strip() and not objects[j]:
+            j += step
+        if 0 <= j < len(lines):
+            out.append(j)
+    return out
+
+
+def xref_problems(text):
+    """Figure and table numbers referred to with no caption, or given by two captions. A caption is a <figcaption>
+    or <caption>, or a line next to an image, a table or a code block that starts with the label, the number and a
+    colon or a period ("Figure 2: ..."). Alt text is not a caption: a rendered or printed page does not show it.
+    Every other mention is a reference, a sentence that starts with the label ("Figure 1 shows ...") included."""
+    lines, objects = element_lines(text)
+    defs, refs, body = {}, {}, []
+    for i, line in enumerate(lines):
+        bare = norm(re.sub(r"<[^>]+>|[*_]+|^[\s>]+", "", line))
+        m = XREF_DEF.match(bare)
+        if (m and not objects[i] and CAPTION_SEP.match(bare[m.end():])
+                and any(objects[j] for j in neighbors(lines, objects, i))):
+            defs.setdefault(xref_key(m), []).append((i, m.group(0)))
+            body.append("")
+            continue
+        body.append(MD_IMAGE.sub("", line))
+    joined = "\n".join(body)
+    for m in HTML_CAPTION.finditer(joined):
+        c = XREF_DEF.match(norm(re.sub(r"<[^>]+>", "", m.group(2))).strip())
+        if c:
+            defs.setdefault(xref_key(c), []).append((joined.count("\n", 0, m.start()), c.group(0)))
+    joined = HTML_CAPTION.sub(lambda m: "\n" * m.group(0).count("\n"), joined)
+    joined = re.sub(r"<[^>]+>", "", re.sub(r"\]\([^)]*\)", "]", joined))
+    for i, line in enumerate(joined.splitlines()):
+        for m in XREF.finditer(norm(line)):
+            refs.setdefault(xref_key(m), (i, m.group(0)))
+    out = []
+    for key, (i, label) in sorted(refs.items(), key=lambda kv: kv[1][0]):
+        if key not in defs:
+            out.append(("xref-undefined", "%s is referred to (line %d) but no caption gives it" % (label, i + 1)))
+    for key, found in sorted(defs.items(), key=lambda kv: kv[1][0][0]):
+        if len(found) > 1:
+            out.append(("xref-duplicate", "%s is given by %d captions (lines %s)"
+                        % (found[0][1], len(found), ", ".join(str(i + 1) for i, _ in found))))
+    return out
+
+
+def open_items(text):
+    """Open-item markers left in what the reader sees: outside code blocks, inline code and comments."""
+    lines, _ = element_lines(text)
+    return [("open-items", "line %d: %s" % (i + 1, m.group(0)))
+            for i, line in enumerate(lines) for m in OPEN_ITEM.finditer(INLINE_CODE.sub("", line))]
+
+
+def heading_skips(text):
+    """Headings that go down more than one level. A document may start at H2 when its title lives outside the body."""
+    lines, _ = element_lines(text)
+    out, prev = [], 1
+    for i, line in enumerate(lines):
+        m = re.match(r"^(#{1,6})\s+\S", line)
+        if not m:
+            continue
+        level = len(m.group(1))
+        if level > prev + 1:
+            out.append(("heading-skip", "line %d: H%d after H%d: %s" % (i + 1, level, prev, line.strip())))
+        prev = level
+    return out
+
+
 # ---------- commands ----------
 
 def cmd_approve(args):
@@ -451,6 +563,7 @@ def cmd_check(args):
                 reports.append(("conclusion-chapter", "the conclusion anchor first appears in chapter %d, the "
                                 "outline names chapter %s (0 is the lead)" % (first, cc)))
 
+    reports += heading_skips(dtext) + open_items(dtext) + xref_problems(dtext)
     reports.append(("changes-after-approval", str(len(o["changes"]))))
     chars = prose_chars(dtext)
     h2, h3 = count_headings(dtext)
@@ -729,7 +842,8 @@ def main(argv=None):
     g = sp.add_parser("gap").add_subparsers(dest="gap_cmd", required=True)
     add = g.add_parser("add")
     add.add_argument("--kind", required=True, choices=("lesson",))
-    add.add_argument("--scope", required=True, help="a document type, or all; never a reader")
+    add.add_argument("--scope", required=True,
+                     help="a document type, elements (the form of one element, for every type), or all; never a reader")
     add.add_argument("--text", required=True, help="the general lesson, without names or the reader's words")
     add.add_argument("--date")
     done = g.add_parser("done")
