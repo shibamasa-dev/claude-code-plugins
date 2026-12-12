@@ -22,6 +22,17 @@ def scan(name, *extra):
     return p.returncode, json.loads(p.stdout) if p.returncode == 0 else p.stderr
 
 
+def scan_files(files, name="doc.md"):
+    """Scan a document written to a temporary folder, with the other files next to it."""
+    with tempfile.TemporaryDirectory() as d:
+        for rel, text in files.items():
+            with open(os.path.join(d, rel), "w", encoding="utf-8") as f:
+                f.write(text)
+        p = subprocess.run([sys.executable, "-I", SCRIPT, os.path.join(d, name), "--json"],
+                           capture_output=True, text=True)
+    return json.loads(p.stdout)
+
+
 def kinds(result, key="findings"):
     return [item["kind"] for item in result[key]]
 
@@ -95,6 +106,24 @@ class Scan(unittest.TestCase):
         self.assertEqual(r["doctype"], "general")
         self.assertIn("label_systems", kinds(r))
 
+    def test_tilde_and_longer_fences_hide_their_contents(self):
+        options = "# Proposal\n\n## 1. Summary\n\nOption A and Option B are the two choices. Plan A starts small, Plan B starts everywhere.\n\n"
+        articles = "## Article 1 Purpose\n## Article 2 Fees\n## Article 3 Term\n"
+        for name, block in (("tilde", "~~~markdown\n" + articles + "~~~\n"),
+                            ("longer", "````\n```\n" + articles + "```\n````\n")):
+            with self.subTest(name):
+                r = scan_files({"doc.md": options + block})
+                self.assertEqual(r["doctype"], "general")
+                self.assertIn("label_systems", kinds(r))
+
+    def test_only_figures_the_reader_sees_are_counted(self):
+        r = scan_files({"fig.html": "<div>a box</div>", "doc.md": "\n".join([
+            "# Report", "", "```markdown", "![example](fig.html)", "```", "",
+            "<!-- ![an old figure](fig.html) -->", "", "<!--", "![another old one](fig.html)", "-->", "",
+            "<!-- figure: fig.html -->", ""])})
+        self.assertEqual(r["figures"], 1)
+        self.assertEqual([f["line"] for f in r["findings"] if f["kind"] == "figure_no_icon"], [13])
+
     def test_unreadable_input_exits_1(self):
         missing = os.path.join(tempfile.gettempdir(), "doc-review-no-such-file.md")
         p = subprocess.run([sys.executable, "-I", SCRIPT, missing], capture_output=True, text=True)
@@ -120,6 +149,35 @@ class Render(unittest.TestCase):
                                env=dict(os.environ, CHROME=browser))
             self.assertEqual(p.returncode, 1, p.stdout + p.stderr)
             self.assertIn("rendering failed", p.stderr)
+
+    def render_part(self, *args):
+        """Run render.sh with a stub browser that keeps the page it was given; return the result and that page."""
+        with tempfile.TemporaryDirectory() as d:
+            page, out, browser, kept = (os.path.join(d, n) for n in ("page.html", "out.png", "browser", "kept.html"))
+            with open(page, "w") as f:
+                f.write("<p>page</p>")
+            with open(browser, "w") as f:
+                f.write('#!/bin/sh\nfor a; do case "$a" in --screenshot=*) printf x > "${a#--screenshot=}";; '
+                        'file://*) cp "${a#file://}" "%s";; esac; done\n' % kept)
+            os.chmod(browser, 0o755)
+            p = subprocess.run(["bash", RENDER, page, out] + list(args), capture_output=True, text=True,
+                               env=dict(os.environ, CHROME=browser))
+            frame = open(kept).read() if os.path.exists(kept) else ""
+        return p, frame
+
+    def test_a_part_keeps_the_height_of_the_whole_render(self):
+        # a page sized in vh moves when its viewport changes, so the frame keeps the whole render's height
+        for args, view in ((("1200", "900", "1650"), 4000), (("1200", "900", "5200", "8000"), 8000)):
+            with self.subTest(args=args):
+                p, frame = self.render_part(*args)
+                self.assertEqual(p.returncode, 0, p.stderr)
+                self.assertIn("height:%dpx" % view, frame)
+                self.assertIn("margin-top:-%spx" % args[2], frame)
+
+    def test_a_part_below_the_whole_render_is_refused(self):
+        p, _ = self.render_part("1200", "900", "3500")
+        self.assertEqual(p.returncode, 2)
+        self.assertIn("whole render", p.stderr)
 
 
 if __name__ == "__main__":

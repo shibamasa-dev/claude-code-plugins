@@ -33,6 +33,7 @@ SEC_NUM = re.compile(r"^(\d+(?:\.\d+)*)\.?(?:\s|$)")
 ARTICLE_HEAD = re.compile(r"^\s*(?:第\s*([0-9０-９一二三四五六七八九十百]+)\s*条|Article\s+(\d+)\b)")
 ARTICLE_REF = re.compile(r"第\s*([0-9０-９一二三四五六七八九十百]+)\s*条|\bArticle\s+(\d+)\b")
 COMMENT = re.compile(r"<!--.*?-->")
+FENCE = re.compile(r"^\s*(`{3,}|~{3,})(.*)$")
 FIG_INCLUDE = re.compile(r"<!--\s*[\w-]+:\s*(\S+?\.(?:html?|svg))\s*-->", re.I)
 FIG_IMAGE = re.compile(r"!\[[^\]]*\]\(([^)\s]+)\)")
 
@@ -81,20 +82,26 @@ def article_of(m):
 
 
 def read_lines(path):
-    """Return the raw lines and (line number, text, is heading) for the body. Code blocks and HTML comments are
-    left out of the body."""
+    """Return (line number, text, is heading) for the body, and the figures each line's include comments name.
+    Code blocks and HTML comments are left out of the body."""
     with open(path, encoding="utf-8") as f:
         raw = f.read().splitlines()
-    lines, in_code, in_comment = [], False, False
+    lines, includes, fence, in_comment = [], {}, None, False
     for no, text in enumerate(raw, 1):
-        if not in_comment and text.lstrip().startswith("```"):
-            in_code = not in_code
+        m = FENCE.match(text)
+        if fence:
+            # a fence closes on the same character, at least as long, with nothing after it
+            if m and m.group(1)[0] == fence[0] and len(m.group(1)) >= len(fence) and not m.group(2).strip():
+                fence = None
             continue
-        if in_code:
+        if m and not in_comment and not (m.group(1)[0] == "`" and "`" in m.group(2)):
+            fence = m.group(1)
             continue
+        if not in_comment:
+            includes[no] = FIG_INCLUDE.findall(text)
         shown, in_comment = strip_comments(text, in_comment)
         lines.append((no, shown, bool(HEADING.match(shown))))
-    return raw, lines
+    return lines, includes
 
 
 def strip_comments(text, in_comment):
@@ -196,10 +203,11 @@ def figure_text(source):
     return [t.strip() for t in re.findall(r">([^<>]+)<", source) if t.strip()]
 
 
-def collect_figures(raw, base_dir):
+def collect_figures(lines, includes, base_dir):
+    """Figures the reader sees: images outside code and comments, and the include comments that place a figure."""
     figures = []
-    for no, text in enumerate(raw, 1):
-        for rel in FIG_INCLUDE.findall(text) + FIG_IMAGE.findall(text):
+    for no, text, _ in lines:
+        for rel in includes.get(no, []) + FIG_IMAGE.findall(text):
             path = os.path.join(base_dir, rel)
             fig = {"line": no, "path": rel, "text": None, "icons": None}
             if rel.lower().endswith((".html", ".htm", ".svg")) and os.path.isfile(path):
@@ -215,7 +223,7 @@ def collect_figures(raw, base_dir):
 
 
 def scan(path, doctype):
-    raw, lines = read_lines(path)
+    lines, includes = read_lines(path)
     chapters, items, articles, chapter_of = parse_sections(lines)
     source = "given"
     if doctype == "auto":
@@ -286,7 +294,7 @@ def scan(path, doctype):
                            "leave the reader to match them up.",
             })
 
-    figures = collect_figures(raw, os.path.dirname(os.path.abspath(path)))
+    figures = collect_figures(lines, includes, os.path.dirname(os.path.abspath(path)))
     readable = [f for f in figures if f["text"] is not None]
     for fig in readable:
         if fig["icons"] == 0:

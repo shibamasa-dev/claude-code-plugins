@@ -31,7 +31,7 @@ When the guides and the references disagree, the project's `writing-guide.md` wi
 
 ## The flow
 
-A request to check a finished document starts at step 6, against its approved outline (with no outline, write one from the document and take it through the gate first). A request for a review only, with no rework, goes to the `doc-review` skill of this plugin.
+A request to check a finished document starts at step 6, against its approved outline (with no outline, write one from the document and take it through the gate first). A request for a review only, with no rework, goes to the `doc-review` skill of this plugin, which then runs on its own, its sentence layer included.
 
 ### 1. Outline
 
