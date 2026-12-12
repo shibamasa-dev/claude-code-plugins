@@ -306,6 +306,13 @@ class Check(Base):
         self.assertEqual(prose["piped"], prose["bare"])
         self.assertEqual(prose["piped"], str(len("本文の主張です。")))
 
+    def test_a_row_without_pipes_inside_a_table_is_not_prose(self):
+        # GFM keeps a table going to the next blank line, so a data row with no '|' is still a row
+        doc = self.write("doc.md", "# 題\n\n## 1. 確認したいこと\n\n本文の主張です。\n\n| 操作 | 担当 |\n|---|---|\n"
+                         "| 申請 | 総務部 |\n承認\n\n![図](a.png)\n")
+        rc, out = run("check", doc, "--outline", self.outline("outline-inform.md"))
+        self.assertIn("report prose-chars: %d" % len("本文の主張です。"), out)
+
     def test_missing_file_exits_2(self):
         rc, _ = run("check", os.path.join(FIX, "no-such.md"), "--outline", os.path.join(FIX, "outline-consult.md"))
         self.assertEqual(rc, 2)
@@ -455,6 +462,15 @@ class Gaps(Base):
                 self.assertIn("other (<name>)", out)
         self.assertEqual(self.gaps(), [])
 
+    def test_other_names_follow_the_reference_naming_rule(self):
+        # a promoted type is references/<name>.md and a promoted shape a '## <name>:' heading, so the name logged
+        # is the one those use: lowercase, words joined by '-'
+        run("approve", self.other_outline(kind="shape", value="other (Incident Timeline)"))
+        self.assertEqual([e["name"] for e in self.gaps()], ["incident-timeline"])
+        rc, out = run("approve", self.other_outline(kind="shape", value="other (時系列)"))
+        self.assertEqual(rc, 1, out)
+        self.assertEqual(ids(out, "fail"), {"outline"})
+
     def test_reapproving_the_same_document_logs_once(self):
         path = self.other_outline(value="other (Manual)")
         run("approve", path)
@@ -521,6 +537,12 @@ class Gaps(Base):
         self.assertEqual(len(entries), 31)
         self.assertEqual(len({e["id"] for e in entries}), 31)
         self.assertEqual([e["text"] for e in entries if e.get("promoted")], ["最初の教訓"])
+
+    def test_lessons_that_differ_by_a_symbol_are_not_counted_together(self):
+        for text in ("値は x < 10 にする", "値は x<10 にする", "値は x > 10 にする"):
+            run("gap", "add", "--kind", "lesson", "--scope", "all", "--text", text)
+        rc, out = run("gaps")
+        self.assertNotIn("promote", out)
 
     def test_another_plugins_data_dir_is_not_used(self):
         other = os.path.join(SANDBOX, "testing-inline")

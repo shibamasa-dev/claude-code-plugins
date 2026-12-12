@@ -5,7 +5,7 @@ Changes to the writing plugin. The format follows [Keep a Changelog](https://kee
 ## [0.4.0] - 2026-12-12
 
 ### Added
-- `type` and `shape` take `other (<name>)` for a document no reference covers yet. Such an outline is approved and checked like the others, with no shape-specific checks, and the final report says no reference covers it
+- `type` and `shape` take `other (<name>)` for a document no reference covers yet; `<name>` is lowercase English words joined by `-`, the form a promoted reference file or shape heading takes. Such an outline is approved and checked like the others, with no shape-specific checks, and the final report says no reference covers it
 - A gap log, `doc-flow/gaps.jsonl` in the plugin's data directory (`~/.claude/state/writing/doc-flow/` when a command runs without it). `doccheck.py approve` adds one line per `other (<name>)` (date, type or shape, name, the outline's question line; approving the same document again adds nothing), and step 9 adds each general lesson scoped to a document type or to all documents with `doccheck.py gap add --kind lesson`. Uninstalling the plugin from the last place it is installed deletes the log unless `--keep-data` is passed
 - `doccheck.py gaps` lists open types, shapes and lessons and prints a `promote` line once one of them reaches 3; step 1 runs it and offers to promote. `doccheck.py gap done` marks entries promoted so they stop counting
 - SKILL.md "Promote": with the user's yes, draft a new reference, a new shape or a lesson into the matching reference, remove every name, and open a PR to this repository

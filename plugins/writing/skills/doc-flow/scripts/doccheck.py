@@ -59,6 +59,9 @@ FEATURE = "doc-flow"
 REFERENCES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "references")
 NOT_TYPES = ("argument-shapes", "examples")  # references that are not a document type
 OTHER = re.compile(r"^other\s*\(\s*([^()]*?\S)\s*\)$", re.I)
+# A type is references/<name>.md and a shape a "## <name>:" heading; other (<name>) follows the same rule, so a
+# promoted name is the one already logged.
+NAME = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 PROMOTE_AT = 3  # open entries of one type, shape or lesson at which gaps suggests promoting it
 ROLES = ("context", "analysis", "judgment", "information", "appendix")
 CLAIM_ROLES = ("analysis", "judgment")  # roles whose claim must be one that could turn out wrong
@@ -213,13 +216,14 @@ def known_types():
 
 def known_shapes():
     with open(os.path.join(REFERENCES, "argument-shapes.md"), encoding="utf-8") as f:
-        return re.findall(r"^##\s+([a-z][a-z-]*):", f.read(), re.M)
+        return re.findall(r"^##\s+([a-z0-9][a-z0-9-]*):", f.read(), re.M)
 
 
 def other_name(value):
-    """The name in "other (<name>)", normalized so that spelling variants count together; None for any other value."""
+    """The name in "other (<name>)", lowercased with spaces turned into '-' ("Incident Timeline" -> "incident-timeline");
+    None for any other value. The result may still break NAME; outline_problems reports that."""
     m = OTHER.match(norm(value))
-    return re.sub(r"\s+", " ", m.group(1)).lower() if m else None
+    return re.sub(r"\s+", "-", m.group(1)).lower() if m else None
 
 
 def outline_problems(o):
@@ -229,9 +233,13 @@ def outline_problems(o):
     probs = ["missing '%s'" % key for key in required if not k.get(key)]
     for key, known in (("type", known_types()), ("shape", known_shapes())):
         value = k.get(key, "")
-        if value and value not in known and other_name(value) is None:
+        name = other_name(value)
+        if value and value not in known and name is None:
             probs.append("%s '%s' is not one of %s; for a %s no reference covers yet, write 'other (<name>)'"
                          % (key, value, ", ".join(known), key))
+        elif name is not None and not NAME.match(name):
+            probs.append("%s '%s': the name in other (<name>) is a short English name in lowercase letters, digits "
+                         "and '-' (it becomes a reference file or heading when promoted)" % (key, value))
     n = len(o["chapters"])
     if not n:
         probs.append("no chapters")
@@ -316,8 +324,8 @@ def table_cells(line):
 
 def table_rows(lines):
     """Indexes of the lines that belong to a GFM table: a header row, a delimiter row with the same number of
-    cells, then the rows up to a blank line or a line without '|'. The outer pipes are optional, so a table
-    written without them is still a table."""
+    cells, then the rows up to a blank line or the start of another block (a heading, a blockquote, a fence). As in
+    GFM, a row without any '|' is still a row, and the outer pipes are optional."""
     rows, i = set(), 0
     while i + 1 < len(lines):
         head, delim = lines[i], lines[i + 1]
@@ -326,7 +334,7 @@ def table_rows(lines):
             if all(DELIMITER_CELL.match(c) for c in cells) and len(cells) == len(table_cells(head)):
                 rows.update((i, i + 1))
                 i += 2
-                while i < len(lines) and lines[i].strip() and "|" in lines[i]:
+                while i < len(lines) and lines[i].strip() and not re.match(r"^\s*(?:#|>|```|~~~)", lines[i]):
                     rows.add(i)
                     i += 1
                 continue
@@ -626,7 +634,9 @@ def log_other_locked(o, date, question):
 
 
 def lesson_key(text):
-    return re.sub(r"[\s\W_]+", "", norm(text)).lower()
+    """Lessons count together when they match after width, case and spacing are normalized and a closing period is
+    dropped. Other symbols stay: "x < 10" and "x > 10" are different lessons."""
+    return re.sub(r"\s+", "", norm(text)).lower().rstrip("。.")
 
 
 def cmd_gap_add(args):
