@@ -29,6 +29,10 @@ Skills for writing documents for outside readers.
 8. **Check skills**: above the sentence, then the argument line by line, then sentence polishing
 9. **Send-back**: each lesson becomes a guide line with its scope, the reader's words kept apart; then back to the step the reason points to
 
+### Cases the references do not cover yet
+
+When no reference fits the document, the outline says `type: other (<name>)` or `shape: other (<name>)` instead of forcing it into a listed one; such an outline is approved and checked like the others. Approving it adds a line to a gap log, and so does each general lesson from a send-back (scoped to a document type or to all documents, never to one reader). At the start of the next run, `doc-flow` reads the log with `doccheck.py gaps`; once a type, a shape or the same lesson has come up three times, it offers to promote it into the plugin's references through a PR to this repository, with every name removed, and only on your yes. Promoted entries stop counting.
+
 ### What the structural check fails on
 
 | Fail | When |
@@ -53,7 +57,7 @@ A layer with no skill installed is reported as not checked.
 
 ## Configuration
 
-No settings and no hooks. Nothing goes into the plugin's data directory.
+No settings and no hooks.
 
 ### Where files go
 
@@ -62,10 +66,12 @@ No settings and no hooks. Nothing goes into the plugin's data directory.
 | The document | where you keep it |
 | `writing-guide.md` (scoped lessons, reader assumptions, real before/after pairs) | the folder that holds your documents; the nearest one up to the repo root is used. Commit it with the documents |
 | `outline.md`, `material.md`, `argument-read.md` | `.context/writing/<document name>/` in the document's repo (`.context/` is added to `.git/info/exclude`). Outside a git repo, next to the document as `<document name>.outline.md` and so on |
+| The gap log, `gaps.jsonl` (dates, type and shape names, each outline's question line, general lessons with their scope) | `doc-flow/` in the plugin's data directory (`~/.claude/plugins/data/<id>/`), or `~/.claude/state/writing/doc-flow/` when a command runs without that directory. Uninstalling the plugin from the last place it is installed deletes the data directory and the log with it, unless you pass `--keep-data`; a log under `~/.claude/state/` is not touched |
 
 ## Limitations
 
-- Document types: research reports (`references/research-report.md`) and proposals (`references/proposal.md`), picked by the outline's `type`. Weekly reports get their own reference file later
+- Document types: research reports (`references/research-report.md`) and proposals (`references/proposal.md`), picked by the outline's `type`. Any other type or shape is written as `other (<name>)` and gets no type- or shape-specific guidance until it is promoted
+- The gap log counts only identical lessons (after normalizing width, case and spacing); lessons worded differently are compared by Claude when it reads the log
 - `doccheck.py` reads Markdown. A document built into HTML is checked from its Markdown source
 - HTML comments outside code blocks are skipped, so headings and images inside them do not count, and nor do images or `mermaid` blocks shown inside a code block. The one exception is an include line, a one-line `<!-- name: file -->`
 - Whether material holds for the reader, whether a paragraph leaves a hole when deleted, and whether a chapter builds toward the conclusion are judgment; the script does not check them

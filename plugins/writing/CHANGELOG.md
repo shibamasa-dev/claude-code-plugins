@@ -2,6 +2,22 @@
 
 Changes to the writing plugin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the `version` in plugin.json.
 
+## [0.4.0] - 2026-12-12
+
+### Added
+- `type` and `shape` take `other (<name>)` for a document no reference covers yet. Such an outline is approved and checked like the others, with no shape-specific checks, and the final report says no reference covers it
+- A gap log, `doc-flow/gaps.jsonl` in the plugin's data directory (`~/.claude/state/writing/doc-flow/` when a command runs without it). `doccheck.py approve` adds one line per `other (<name>)` (date, type or shape, name, the outline's question line; approving the same document again adds nothing), and step 9 adds each general lesson scoped to a document type or to all documents with `doccheck.py gap add --kind lesson`. Uninstalling the plugin from the last place it is installed deletes the log unless `--keep-data` is passed
+- `doccheck.py gaps` lists open types, shapes and lessons and prints a `promote` line once one of them reaches 3; step 1 runs it and offers to promote. `doccheck.py gap done` marks entries promoted so they stop counting
+- SKILL.md "Promote": with the user's yes, draft a new reference, a new shape or a lesson into the matching reference, remove every name, and open a PR to this repository
+
+### Changed
+- **Breaking:** `doccheck.py` now checks `type`: it must name a file in `references/` (other than `argument-shapes.md` and `examples.md`) or be `other (<name>)`. An outline with any other type fails `outline`, including an already approved one; change its `type` and approve it again. Known shapes are read from the `## <name>:` headings of `argument-shapes.md`
+- An unknown `shape` still fails, and the message now names `other (<name>)`
+
+### Fixed
+- `skeleton` keeps a table that opens a chapter, so a proposal's "what we want to confirm" table reaches the argument read without `--full`
+- `check` treats a table written without outer pipes as a table: `prose-chars` no longer counts its rows as prose, and `tables` counts it. `references/proposal.md` drops the two workarounds
+
 ## [0.3.0] - 2026-12-12
 
 ### Added

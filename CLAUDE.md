@@ -62,6 +62,16 @@ Who installs a plugin decides where its data lives (SQLite, Postgres, Supabase) 
 6. Schema changes apply automatically and idempotently. Never ask the user to run an `ALTER` by hand. Over a connector, send DDL through the connector's migration tool (Supabase: `apply_migration`).
 7. Extension points: every table has a stable primary key and an `updated_at` that the schema maintains (a default on insert, a trigger on update), because Claude's own `UPDATE` may leave it out. Trigger syntax differs between SQLite and Postgres, so the migrations ship one per database. Optional features such as vector search add no columns to the plugin's schema; whoever wants one adds their own column or table and a hook (for example `PostToolUse` matched to the tools that touch the database) and finds rows to refresh by comparing each row's `updated_at` with the value it recorded for that row when it last processed it. Don't keep a single `updated_at > cursor` watermark: writes that share a timestamp (SQLite's second-resolution `CURRENT_TIMESTAMP`, or every write in one Postgres transaction) slip past it.
 
+## Plugins that learn patterns later
+
+A new plugin whose skill will meet cases its references or skill do not cover yet (a document type, a procedure, a site) ships a loop for them, so they reach the plugin instead of staying in one user's session:
+
+1. Record: when the skill meets such a case, it logs it mechanically under the plugin's data directory (see "Where plugins write"), with only the fields needed to recognize the case again, never the user's content or names.
+2. Count: a command prints the open cases per kind and name, and says when one reaches a threshold.
+3. Promote: at a moment the skill already stops (its start, or the end of the work), Claude offers to turn a repeated case into a reference or skill change and open a PR to this repo, with every private name removed. Only on the user's yes; promoted entries stop counting.
+
+Existing plugins are not retrofitted. Examples: `workflow`'s runbook hook (raw steps logged by a hook, a nag at Stop, `promote` into a skill) and `writing`'s gap log (`doccheck.py approve` logs `other (<name>)`, `gaps` counts, `gap done` marks promoted).
+
 ## Where plugins write
 
 Every file a skill, hook or command produces goes to one of these places. A skill never says "save it somewhere": it names the destination.
