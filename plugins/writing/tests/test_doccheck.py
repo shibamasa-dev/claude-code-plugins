@@ -4,8 +4,10 @@ Expected results come from the design of the structural checks (which ids fail, 
 approval covers), not from the script's output. The fixtures are small spec examples in Japanese, one rule each;
 they are not stand-ins for the real before/after reports, whose regression tests are added when that material
 arrives. Each test copies the outline to a temp dir and approves it there, so the fixtures never carry an
-approval line.
+approval line. Every run gets a temp CLAUDE_PLUGIN_DATA (named like the plugin's own directory, which the script
+requires) and a temp HOME, so the gap log never touches the real one.
 """
+import json
 import os
 import re
 import shutil
@@ -19,8 +21,18 @@ FIX = os.path.join(HERE, "fixtures")
 SCRIPT = os.path.join(HERE, "..", "skills", "doc-flow", "scripts", "doccheck.py")
 
 
-def run(*args):
-    p = subprocess.run([sys.executable, "-I", SCRIPT] + list(args), capture_output=True, text=True)
+SANDBOX = tempfile.mkdtemp()
+DATA = os.path.join(SANDBOX, "writing-inline")
+ENV = dict(os.environ, CLAUDE_PLUGIN_DATA=DATA, HOME=os.path.join(SANDBOX, "home"))
+GAPS = os.path.join(DATA, "doc-flow", "gaps.jsonl")
+
+
+def tearDownModule():
+    shutil.rmtree(SANDBOX)
+
+
+def run(*args, env=None):
+    p = subprocess.run([sys.executable, "-I", SCRIPT] + list(args), capture_output=True, text=True, env=env or ENV)
     return p.returncode, p.stdout
 
 
@@ -31,6 +43,7 @@ def ids(out, kind):
 class Base(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
+        shutil.rmtree(DATA, ignore_errors=True)
 
     def tearDown(self):
         shutil.rmtree(self.tmp)
@@ -279,6 +292,27 @@ class Check(Base):
                 rc, out = self.check(doc, self.outline("outline-consult.md"))
                 self.assertIn("figures-zero", ids(out, "fail"))
 
+    def test_table_without_outer_pipes_is_a_table_not_prose(self):
+        # GFM tables may leave out the leading and trailing '|'; the same table must count the same either way
+        piped = "| 項目 | 推奨 |\n|---|---|\n| 保管庫 | 共有にする |\n"
+        bare = "項目 | 推奨\n---|---\n保管庫 | 共有にする\n"
+        outs = {}
+        for name, table in (("piped", piped), ("bare", bare)):
+            doc = self.write("doc-%s.md" % name, "# 題\n\n## 1. 確認したいこと\n\n本文の主張です。\n\n%s\n![図](a.png)\n" % table)
+            rc, out = run("check", doc, "--outline", self.outline("outline-inform.md"))
+            outs[name] = out
+            self.assertIn("report tables: 1", out, name)
+        prose = {n: re.search(r"^report prose-chars: (\d+)$", o, re.M).group(1) for n, o in outs.items()}
+        self.assertEqual(prose["piped"], prose["bare"])
+        self.assertEqual(prose["piped"], str(len("本文の主張です。")))
+
+    def test_a_row_without_pipes_inside_a_table_is_not_prose(self):
+        # GFM keeps a table going to the next blank line, so a data row with no '|' is still a row
+        doc = self.write("doc.md", "# 題\n\n## 1. 確認したいこと\n\n本文の主張です。\n\n| 操作 | 担当 |\n|---|---|\n"
+                         "| 申請 | 総務部 |\n承認\n\n![図](a.png)\n")
+        rc, out = run("check", doc, "--outline", self.outline("outline-inform.md"))
+        self.assertIn("report prose-chars: %d" % len("本文の主張です。"), out)
+
     def test_missing_file_exits_2(self):
         rc, _ = run("check", os.path.join(FIX, "no-such.md"), "--outline", os.path.join(FIX, "outline-consult.md"))
         self.assertEqual(rc, 2)
@@ -343,10 +377,181 @@ class Skeleton(Base):
         self.assertNotIn("書き手のメモ", out)
         self.assertNotIn("次の二段落目です。", out)  # chapter 2 stays a skeleton
 
+    def test_a_table_that_opens_a_chapter_is_in_the_skeleton(self):
+        # a proposal's first chapter may open with the "what we want to confirm" table, before any paragraph
+        doc = self.write("doc.md", "# 題\n\n## 1. 確認したいこと\n\n| 確認したいこと | 推奨 |\n|---|---|\n"
+                         "| 保管庫の置き場 | 共有にする |\n\n本文の主張です。\n\n二段落目の説明です。\n\n"
+                         "## 2. 次\n\n次の主張です。\n\n| 表の途中 | 値 |\n|---|---|\n| 中の行 | 1 |\n")
+        rc, out = run("skeleton", doc, "--outline", self.outline("outline-inform.md"))
+        self.assertEqual(rc, 0)
+        self.assertIn("| 保管庫の置き場 | 共有にする |", out)
+        self.assertIn("本文の主張です。", out)
+        self.assertNotIn("二段落目の説明です。", out)
+        self.assertNotIn("中の行", out)  # a table after the first paragraph stays out
+
+    def test_a_table_that_opens_a_subsection_stays_out_of_the_skeleton(self):
+        doc = self.write("doc.md", "# 題\n\n## 1. 進め方\n\n三段階で進めます。\n\n### 第一段階\n\n"
+                         "| 作業 | 担当 |\n|---|---|\n| 段階の中の作業 | 情報システム部 |\n\n段階の説明です。\n\n"
+                         "### 第二段階\n\n作業 | 担当\n---|---\n外枠の無い表の作業 | 総務部\n\n二段階目の説明です。\n")
+        rc, out = run("skeleton", doc, "--outline", self.outline("outline-inform.md"))
+        self.assertEqual(rc, 0)
+        self.assertIn("段階の説明です。", out)
+        self.assertNotIn("段階の中の作業", out)
+        self.assertIn("二段階目の説明です。", out)
+        self.assertNotIn("外枠の無い表の作業", out)
+
     def test_full_with_a_chapter_the_document_lacks_exits_2(self):
         rc, _ = run("skeleton", os.path.join(FIX, "doc-pass.md"), "--outline", self.outline("outline-consult.md"),
                     "--full", "9")
         self.assertEqual(rc, 2)
+
+
+class Gaps(Base):
+    def gaps(self):
+        if not os.path.exists(GAPS):
+            return []
+        with open(GAPS, encoding="utf-8") as f:
+            return [json.loads(line) for line in f]
+
+    def other_outline(self, kind="type", value="other (manual)", question="どう操作するか"):
+        text = (OUTLINE % ("", "1. 提言 | judgment | 入れる", "\n## Figures\n\n- img/a.png | chapter 1 | 図\n"))
+        text = text.replace("- question: どう変えるか", "- question: " + question)
+        old = {"type": "- type: research-report", "shape": "- shape: consult"}[kind]
+        return self.write("outline.md", text.replace(old, "- %s: %s" % (kind, value)))
+
+    def test_every_shipped_type_and_shape_is_accepted(self):
+        # the four shapes of argument-shapes.md and the two document types of references/
+        for kind, values in (("type", ("research-report", "proposal")),
+                             ("shape", ("consult", "compare", "problem-target", "inform"))):
+            for value in values:
+                with self.subTest(value):
+                    rc, out = run("approve", self.other_outline(kind=kind, value=value))
+                    self.assertEqual(rc, 0, out)
+        for kind, value in (("type", "argument-shapes"), ("type", "examples"), ("shape", "chapter roles")):
+            with self.subTest(value):
+                rc, out = run("approve", self.other_outline(kind=kind, value=value))
+                self.assertEqual(rc, 1, out)  # references that are not a type, sections that are not a shape
+        self.assertEqual(self.gaps(), [])
+
+    def test_known_type_and_shape_log_nothing(self):
+        rc, out = run("approve", self.outline("outline-consult.md", approve=False))
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(self.gaps(), [])
+
+    def test_approve_accepts_other_and_logs_one_line(self):
+        rc, out = run("approve", self.other_outline(), "--date", "2026-12-12")
+        self.assertEqual(rc, 0, out)
+        self.assertEqual([(e["date"], e["kind"], e["name"], e["question"]) for e in self.gaps()],
+                         [("2026-12-12", "type", "manual", "どう操作するか")])
+        self.assertEqual(set(self.gaps()[0]), {"id", "date", "kind", "name", "question"})  # nothing else is kept
+
+    def test_other_outline_is_checked_like_the_others(self):
+        path = self.other_outline(kind="shape", value="other (timeline)")
+        run("approve", path, "--date", "2026-12-12")
+        doc = self.write("doc.md", "# 題\n\n## 1. 提言\n\n入れる。\n\n![図](img/a.png)\n")
+        rc, out = run("check", doc, "--outline", path)
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(ids(out, "fail"), set())
+
+    def test_unknown_type_or_shape_without_other_fails(self):
+        for kind, value in (("type", "manual"), ("shape", "timeline"), ("shape", "other ()")):
+            with self.subTest(kind=kind, value=value):
+                rc, out = run("approve", self.other_outline(kind=kind, value=value))
+                self.assertEqual(rc, 1, out)
+                self.assertEqual(ids(out, "fail"), {"outline"})
+                self.assertIn("other (<name>)", out)
+        self.assertEqual(self.gaps(), [])
+
+    def test_other_names_follow_the_reference_naming_rule(self):
+        # a promoted type is references/<name>.md and a promoted shape a '## <name>:' heading, so the name logged
+        # is the one those use: lowercase, words joined by '-'
+        run("approve", self.other_outline(kind="shape", value="other (Incident Timeline)"))
+        self.assertEqual([e["name"] for e in self.gaps()], ["incident-timeline"])
+        rc, out = run("approve", self.other_outline(kind="shape", value="other (時系列)"))
+        self.assertEqual(rc, 1, out)
+        self.assertEqual(ids(out, "fail"), {"outline"})
+
+    def test_reapproving_the_same_document_logs_once(self):
+        path = self.other_outline(value="other (Manual)")
+        run("approve", path)
+        run("approve", path)
+        run("approve", self.other_outline(value="other ( manual )"))
+        self.assertEqual(len(self.gaps()), 1)
+
+    def test_lesson_round_trip(self):
+        rc, out = run("gap", "add", "--kind", "lesson", "--scope", "proposal", "--text", "図の上に一文を置く",
+                      "--date", "2026-12-01")
+        self.assertEqual(rc, 0, out)
+        run("gap", "add", "--kind", "lesson", "--scope", "all", "--text", "結論を先に置かない", "--date", "2026-12-02")
+        run("gap", "add", "--kind", "lesson", "--scope", "proposal", "--text", "仕様は付録に残す", "--date", "2026-12-03")
+        rc, out = run("gaps")
+        self.assertEqual(rc, 0)
+        lessons = re.findall(r"^lesson (\d+) \S+ (\S+): (.*)$", out, re.M)
+        self.assertEqual(lessons, [("2", "all", "結論を先に置かない"), ("3", "proposal", "仕様は付録に残す"),
+                                   ("1", "proposal", "図の上に一文を置く")])  # grouped by scope, newest first
+        rc, out = run("gap", "done", "--id", "1")
+        self.assertEqual(rc, 0, out)
+        rc, out = run("gaps")
+        self.assertNotIn("図の上に一文を置く", out)
+        self.assertIn("仕様は付録に残す", out)
+
+    def test_done_by_kind_and_name_stops_counting(self):
+        for q in ("一", "二"):
+            run("approve", self.other_outline(question=q))
+        rc, out = run("gaps")
+        self.assertIn("open type manual: 2", out)
+        self.assertEqual(re.findall(r"(?m)^  question \d+ \S+: (.*)$", out), ["一", "二"])
+        rc, out = run("gap", "done", "type", "manual")
+        self.assertEqual(rc, 0, out)
+        rc, out = run("gaps")
+        self.assertNotIn("type manual", out)
+        rc, _ = run("gap", "done", "type", "manual")
+        self.assertEqual(rc, 1)  # nothing open is left to mark
+
+    def test_promote_is_suggested_at_three(self):
+        for q in ("一", "二"):
+            run("approve", self.other_outline(question=q))
+        for text in ("表のセルは一、二項目にする", "表のセルは 一、二項目にする。"):
+            run("gap", "add", "--kind", "lesson", "--scope", "proposal", "--text", text)
+        rc, out = run("gaps")
+        self.assertNotIn("promote", out)
+        run("approve", self.other_outline(question="三"))
+        run("gap", "add", "--kind", "lesson", "--scope", "proposal", "--text", "表のセルは一、二項目にする")
+        rc, out = run("gaps")
+        self.assertIn("promote type manual: 3", out)
+        m = re.search(r"(?m)^promote lesson proposal: 3 ids ([\d,]+)$", out)
+        self.assertTrue(m, out)
+        self.assertEqual(set(m.group(1).split(",")), set(re.findall(r"(?m)^lesson (\d+) ", out)))
+
+    def test_concurrent_writers_get_distinct_ids_and_lose_nothing(self):
+        # two sessions share the data directory: every add keeps its own id, and a done running alongside the adds
+        # neither drops an appended line nor marks one it was not given
+        run("gap", "add", "--kind", "lesson", "--scope", "all", "--text", "最初の教訓")
+        cmd = [sys.executable, "-I", SCRIPT, "gap", "add", "--kind", "lesson", "--scope", "all", "--text"]
+        procs = [subprocess.Popen(cmd + ["教訓 %d" % i], env=ENV, stdout=subprocess.DEVNULL) for i in range(30)]
+        procs.append(subprocess.Popen([sys.executable, "-I", SCRIPT, "gap", "done", "--id", "1"], env=ENV,
+                                      stdout=subprocess.DEVNULL))
+        for p in procs:
+            p.wait()
+        entries = self.gaps()
+        self.assertEqual(len(entries), 31)
+        self.assertEqual(len({e["id"] for e in entries}), 31)
+        self.assertEqual([e["text"] for e in entries if e.get("promoted")], ["最初の教訓"])
+
+    def test_lessons_that_differ_by_a_symbol_are_not_counted_together(self):
+        for text in ("値は x < 10 にする", "値は x<10 にする", "値は x > 10 にする"):
+            run("gap", "add", "--kind", "lesson", "--scope", "all", "--text", text)
+        rc, out = run("gaps")
+        self.assertNotIn("promote", out)
+
+    def test_another_plugins_data_dir_is_not_used(self):
+        other = os.path.join(SANDBOX, "testing-inline")
+        env = dict(ENV, CLAUDE_PLUGIN_DATA=other)
+        run("gap", "add", "--kind", "lesson", "--scope", "all", "--text", "一", env=env)
+        self.assertFalse(os.path.exists(other))
+        self.assertTrue(os.path.exists(os.path.join(SANDBOX, "home", ".claude", "state", "writing", "doc-flow",
+                                                    "gaps.jsonl")))
+        shutil.rmtree(os.path.join(SANDBOX, "home"))
 
 
 if __name__ == "__main__":

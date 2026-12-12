@@ -1,11 +1,16 @@
 #!/usr/bin/env python3
-"""Structural checks for doc-flow: the outline gate, the document against its approved outline, and the
-argument skeleton for the fresh reader.
+"""Structural checks and the gap log for doc-flow.
+
+The outline gate, the document against its approved outline, the argument skeleton for the fresh reader, and the
+log of cases the references do not cover yet.
 
 Usage:
   doccheck.py approve  <outline.md> [--date YYYY-MM-DD]   validate the outline, then record the approval
   doccheck.py check    <document.md> --outline <outline.md>
   doccheck.py skeleton <document.md> --outline <outline.md> [--full N ...]
+  doccheck.py gap add --kind lesson --scope <type|all> --text "<lesson>"
+  doccheck.py gaps
+  doccheck.py gap done <type|shape> <name>    |    doccheck.py gap done --id N [--id N ...]
 
 Output of check: one line per finding, "fail <id>: ..." or "report <id>: ...". The ids are stable and are what
 callers and tests rely on; the text after the colon is for people.
@@ -15,17 +20,49 @@ Fail ids: approval, outline, figures-zero, chapters.
 Report ids: chapter-wording, figure-list, conclusion-chapter, conclusion-first-chapter, changes-after-approval,
 prose-chars, tables, headings, figures, prose-per-figure.
 
+Known types are the files in references/ other than argument-shapes.md and examples.md; known shapes are the
+"## <name>: ..." headings of argument-shapes.md. A promoted reference is known as soon as it is added.
+`type` and `shape` also take "other (<name>)" for a case no reference covers yet.
+
+Gap log: <data>/doc-flow/gaps.jsonl, one JSON object per line; writers hold <data>/doc-flow/gaps.jsonl.lock. <data> is $CLAUDE_PLUGIN_DATA when it names this
+plugin's own directory (`writing-<marketplace>` or `writing-inline`), else ~/.claude/state/writing: a command run
+through Bash may carry another plugin's value, or none. Fields: id, date, kind (type, shape or lesson), then
+name and question (type, shape) or scope and text (lesson), and promoted (a date) once `gap done` marks it.
+approve appends one type or shape line per "other (<name>)", unless an open line with the same kind, name and
+question is there already (re-approving one document does not count twice).
+Output of gaps: "open <kind> <name>: <count>" per type and shape, each followed by its logged questions as
+"  question <id> <date>: <question>", the lessons grouped by scope newest first as
+"lesson <id> <date> <scope>: <text>", then "promote <kind> <name>: <count>" for each type or shape, and
+"promote lesson <scope>: <count> ids <id,id,...>" for each set of identical lessons (after NFKC, case and spacing
+are normalized), that reached PROMOTE_AT open entries.
+
 Stdlib only; Python 3.9 or later.
 """
 import argparse
+import contextlib
 import datetime
 import hashlib
 import json
+import os
 import re
 import sys
 import unicodedata
 
-SHAPES = ("consult", "compare", "problem-target", "inform")
+try:
+    import fcntl
+except ImportError:  # Windows
+    fcntl = None
+    import msvcrt
+
+PLUGIN = "writing"
+FEATURE = "doc-flow"
+REFERENCES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "references")
+NOT_TYPES = ("argument-shapes", "examples")  # references that are not a document type
+OTHER = re.compile(r"^other\s*\(\s*([^()]*?\S)\s*\)$", re.I)
+# A type is references/<name>.md and a shape a "## <name>:" heading; other (<name>) follows the same rule, so a
+# promoted name is the one already logged.
+NAME = re.compile(r"^[a-z0-9][a-z0-9-]*$")
+PROMOTE_AT = 3  # open entries of one type, shape or lesson at which gaps suggests promoting it
 ROLES = ("context", "analysis", "judgment", "information", "appendix")
 CLAIM_ROLES = ("analysis", "judgment")  # roles whose claim must be one that could turn out wrong
 REQUIRED_KEYS = ("type", "shape", "question", "reader", "after reading", "scope", "guide")
@@ -172,13 +209,37 @@ def figures_none(o):
     return bool(FIGURES_NONE.match(o["keys"].get("figures", "")))
 
 
+def known_types():
+    names = (os.path.splitext(f)[0] for f in os.listdir(REFERENCES) if f.endswith(".md"))
+    return sorted(n for n in names if n not in NOT_TYPES)
+
+
+def known_shapes():
+    with open(os.path.join(REFERENCES, "argument-shapes.md"), encoding="utf-8") as f:
+        return re.findall(r"^##\s+([a-z0-9][a-z0-9-]*):", f.read(), re.M)
+
+
+def other_name(value):
+    """The name in "other (<name>)", lowercased with spaces turned into '-' ("Incident Timeline" -> "incident-timeline");
+    None for any other value. The result may still break NAME; outline_problems reports that."""
+    m = OTHER.match(norm(value))
+    return re.sub(r"\s+", "-", m.group(1)).lower() if m else None
+
+
 def outline_problems(o):
     k = o["keys"]
     shape = k.get("shape", "")
     required = REQUIRED_KEYS + (CONCLUSION_KEYS if shape != "inform" else ())
     probs = ["missing '%s'" % key for key in required if not k.get(key)]
-    if shape and shape not in SHAPES:
-        probs.append("shape '%s' is not one of %s" % (shape, ", ".join(SHAPES)))
+    for key, known in (("type", known_types()), ("shape", known_shapes())):
+        value = k.get(key, "")
+        name = other_name(value)
+        if value and value not in known and name is None:
+            probs.append("%s '%s' is not one of %s; for a %s no reference covers yet, write 'other (<name>)'"
+                         % (key, value, ", ".join(known), key))
+        elif name is not None and not NAME.match(name):
+            probs.append("%s '%s': the name in other (<name>) is a short English name in lowercase letters, digits "
+                         "and '-' (it becomes a reference file or heading when promoted)" % (key, value))
     n = len(o["chapters"])
     if not n:
         probs.append("no chapters")
@@ -248,15 +309,49 @@ def standard_embeds(text):
     return mermaid + figures + images + loose
 
 
+DELIMITER_CELL = re.compile(r"^:?-+:?$")
+
+
+def table_cells(line):
+    """The cells of a table row: the line split on unescaped '|', without the optional outer pipes."""
+    s = line.strip()
+    if s.startswith("|"):
+        s = s[1:]
+    if s.endswith("|") and not s.endswith("\\|"):
+        s = s[:-1]
+    return [c.strip() for c in re.split(r"(?<!\\)\|", s)]
+
+
+def table_rows(lines):
+    """Indexes of the lines that belong to a GFM table: a header row, a delimiter row with the same number of
+    cells, then the rows up to a blank line or the start of another block (a heading, a blockquote, a fence). As in
+    GFM, a row without any '|' is still a row, and the outer pipes are optional."""
+    rows, i = set(), 0
+    while i + 1 < len(lines):
+        head, delim = lines[i], lines[i + 1]
+        if "|" in head and "|" in delim and head.strip():
+            cells = table_cells(delim)
+            if all(DELIMITER_CELL.match(c) for c in cells) and len(cells) == len(table_cells(head)):
+                rows.update((i, i + 1))
+                i += 2
+                while i < len(lines) and lines[i].strip() and not re.match(r"^\s*(?:#|>|```|~~~)", lines[i]):
+                    rows.add(i)
+                    i += 1
+                continue
+        i += 1
+    return rows
+
+
 def prose_chars(text):
     t = strip_fences(text)
     t = re.sub(r"<!--.*?-->", "", t, flags=re.S)
     t = re.sub(r"<figure\b.*?</figure>", "", t, flags=re.I | re.S)
     t = re.sub(r"<svg\b.*?</svg>", "", t, flags=re.I | re.S)
-    kept = []
-    for line in t.splitlines():
+    kept, lines = [], t.splitlines()
+    tables = table_rows(lines)
+    for i, line in enumerate(lines):
         s = line.strip()
-        if not s or s.startswith("|") or s.startswith("#"):
+        if not s or i in tables or s.startswith("|") or s.startswith("#"):
             continue
         s = re.sub(r"!\[[^\]]*\]\([^)]+\)", "", s)
         s = re.sub(r"<[^>]+>", "", s)
@@ -265,7 +360,9 @@ def prose_chars(text):
 
 
 def count_tables(text):
-    return len(re.findall(r"^\s*\|.*\|\s*\n\s*\|\s*:?-{3,}", strip_fences(text), re.M))
+    lines = strip_fences(text).splitlines()
+    rows = table_rows(lines)
+    return sum(1 for i in rows if i - 1 not in rows)
 
 
 def count_headings(text):
@@ -292,6 +389,7 @@ def cmd_approve(args):
     with open(args.outline, "w", encoding="utf-8") as f:
         f.write(new)
     print(line)
+    log_other(o, date)
     return 0
 
 
@@ -368,11 +466,21 @@ def cmd_check(args):
     return 1 if fails else 0
 
 
-def first_paragraph(lines):
-    block = []
+def first_paragraph(lines, opening_table=False):
+    """The first paragraph of a section for the skeleton. With opening_table (a chapter, not a subsection), a table
+    that comes before any paragraph is kept too: a proposal's first chapter may open with the "what we want to
+    confirm" table."""
+    block, table = [], []
     lines = re.sub(r"<!--.*?-->", "", strip_fences("\n".join(lines)), flags=re.S).splitlines()
-    for line in lines:
+    tables = table_rows(lines)
+    for i, line in enumerate(lines):
         s = line.strip()
+        if i in tables:
+            if block:
+                break
+            if opening_table:
+                table.append(s)
+            continue
         if not s:
             if block:
                 break
@@ -382,7 +490,7 @@ def first_paragraph(lines):
                 break
             continue
         block.append(s)
-    return " ".join(block)
+    return "\n".join(table + ([" ".join(block)] if block else []))
 
 
 def cmd_skeleton(args):
@@ -415,7 +523,7 @@ def cmd_skeleton(args):
             else:
                 cur.append(line)
         sub.append(cur)
-        first = first_paragraph(sub[0])
+        first = first_paragraph(sub[0], opening_table=True)
         if first:
             out.append(first)
         for s in sub[1:]:
@@ -437,6 +545,173 @@ def cmd_skeleton(args):
     return 0
 
 
+# ---------- gap log ----------
+
+def unset(value):
+    """Empty, or a ${...} placeholder Claude Code did not substitute."""
+    value = (value or "").strip()
+    return not value or value.startswith("${")
+
+
+def data_root():
+    data = os.environ.get("CLAUDE_PLUGIN_DATA", "")
+    if not unset(data):
+        name = os.path.basename(os.path.normpath(data))
+        if name == PLUGIN or name.startswith(PLUGIN + "-"):
+            return data
+    return os.path.join(os.path.expanduser("~"), ".claude", "state", PLUGIN)
+
+
+def gaps_path():
+    return os.path.join(data_root(), FEATURE, "gaps.jsonl")
+
+
+@contextlib.contextmanager
+def gaps_lock():
+    """Hold an exclusive lock on <log>.lock for a whole read-modify-write: two sessions share the data directory,
+    and without it they allocate the same id or a rewrite by `gap done` drops a line appended meanwhile."""
+    path = gaps_path() + ".lock"
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "a+") as f:
+        if fcntl:
+            fcntl.flock(f, fcntl.LOCK_EX)
+        else:
+            f.seek(0)
+            msvcrt.locking(f.fileno(), msvcrt.LK_LOCK, 1)
+        try:
+            yield
+        finally:
+            if fcntl:
+                fcntl.flock(f, fcntl.LOCK_UN)
+            else:
+                f.seek(0)
+                msvcrt.locking(f.fileno(), msvcrt.LK_UNLCK, 1)
+
+
+def load_gaps():
+    try:
+        with open(gaps_path(), encoding="utf-8") as f:
+            return [json.loads(line) for line in f if line.strip()]
+    except FileNotFoundError:
+        return []
+    except ValueError as e:
+        print("error: %s has a line that is not JSON (%s); fix or remove that line" % (gaps_path(), e), file=sys.stderr)
+        sys.exit(2)
+
+
+def append_gap(entries, entry):
+    entry = dict(id=max([e.get("id", 0) for e in entries] + [0]) + 1, **entry)
+    path = gaps_path()
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "a", encoding="utf-8") as f:
+        f.write(json.dumps(entry, ensure_ascii=False) + "\n")
+    entries.append(entry)
+    return entry
+
+
+def log_other(o, date):
+    """Append one line per "other (<name>)" in the approved outline. A failure to write warns and does not undo
+    the approval, which is already recorded."""
+    question = re.sub(r"\s+", " ", norm(o["keys"].get("question", "")))
+    try:
+        with gaps_lock():
+            log_other_locked(o, date, question)
+    except (OSError, SystemExit) as e:
+        print("warning: could not write the gap log %s: %s" % (gaps_path(), e), file=sys.stderr)
+
+
+def log_other_locked(o, date, question):
+    entries = load_gaps()
+    for kind in ("type", "shape"):
+        name = other_name(o["keys"].get(kind, ""))
+        if name is None:
+            continue
+        if any(e.get("kind") == kind and e.get("name") == name and e.get("question") == question
+               and not e.get("promoted") for e in entries):
+            continue
+        entry = append_gap(entries, {"date": date, "kind": kind, "name": name, "question": question})
+        print("gap logged: %s other (%s), id %d" % (kind, name, entry["id"]))
+
+
+def lesson_key(text):
+    """Lessons count together when they match after width, case and spacing are normalized and a closing period is
+    dropped. Other symbols stay: "x < 10" and "x > 10" are different lessons."""
+    return re.sub(r"\s+", "", norm(text)).lower().rstrip("。.")
+
+
+def cmd_gap_add(args):
+    scope = re.sub(r"\s+", " ", norm(args.scope)).lower()
+    text = re.sub(r"\s+", " ", norm(args.text))
+    if not scope or not text:
+        print("error: --scope and --text must not be empty", file=sys.stderr)
+        return 2
+    date = args.date or datetime.date.today().isoformat()
+    with gaps_lock():
+        entry = append_gap(load_gaps(), {"date": date, "kind": "lesson", "scope": scope, "text": text})
+    print("gap logged: lesson %s, id %d" % (scope, entry["id"]))
+    return 0
+
+
+def cmd_gaps(args):
+    entries = [e for e in load_gaps() if not e.get("promoted")]
+    if not entries:
+        print("no open gaps (%s)" % gaps_path())
+        return 0
+    counts, groups = {}, {}
+    for e in entries:
+        if e["kind"] in ("type", "shape"):
+            counts[(e["kind"], e["name"])] = counts.get((e["kind"], e["name"]), 0) + 1
+        else:
+            groups.setdefault((e["scope"], lesson_key(e["text"])), []).append(e)
+    for (kind, name), n in sorted(counts.items()):
+        print("open %s %s: %d" % (kind, name, n))
+        for e in entries:
+            if e["kind"] == kind and e.get("name") == name:
+                print("  question %d %s: %s" % (e["id"], e["date"], e["question"]))
+    lessons = sorted((e for e in entries if e["kind"] == "lesson"), key=lambda e: (e["scope"], -e["id"]))
+    for e in lessons:
+        print("lesson %d %s %s: %s" % (e["id"], e["date"], e["scope"], e["text"]))
+    for (kind, name), n in sorted(counts.items()):
+        if n >= PROMOTE_AT:
+            print("promote %s %s: %d" % (kind, name, n))
+    for (scope, _), group in sorted(groups.items()):
+        if len(group) >= PROMOTE_AT:
+            print("promote lesson %s: %d ids %s" % (scope, len(group), ",".join(str(e["id"]) for e in group)))
+    return 0
+
+
+def cmd_gap_done(args):
+    if bool(args.ids) == bool(args.kind):
+        print("error: give either <type|shape> <name> or --id N", file=sys.stderr)
+        return 2
+    if args.kind and (args.kind not in ("type", "shape") or not args.name):
+        print("error: the kind is type or shape, followed by the name", file=sys.stderr)
+        return 2
+    name = re.sub(r"\s+", " ", norm(" ".join(args.name or []))).lower()
+    with gaps_lock():
+        return mark_promoted(args, name, args.date or datetime.date.today().isoformat())
+
+
+def mark_promoted(args, name, date):
+    entries, marked = load_gaps(), 0
+    for e in entries:
+        if e.get("promoted"):
+            continue
+        if (args.ids and e.get("id") in args.ids) or (args.kind and e.get("kind") == args.kind and e.get("name") == name):
+            e["promoted"] = date
+            marked += 1
+    if not marked:
+        print("error: no open entry matches", file=sys.stderr)
+        return 1
+    path = gaps_path()
+    tmp = "%s.%d.tmp" % (path, os.getpid())
+    with open(tmp, "w", encoding="utf-8") as f:
+        f.writelines(json.dumps(e, ensure_ascii=False) + "\n" for e in entries)
+    os.replace(tmp, path)
+    print("promoted: %d entries" % marked)
+    return 0
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sp = ap.add_subparsers(dest="cmd", required=True)
@@ -450,8 +725,22 @@ def main(argv=None):
         if name == "skeleton":
             p.add_argument("--full", type=int, action="append", metavar="N",
                            help="also print chapter N in full (repeatable)")
+    sp.add_parser("gaps")
+    g = sp.add_parser("gap").add_subparsers(dest="gap_cmd", required=True)
+    add = g.add_parser("add")
+    add.add_argument("--kind", required=True, choices=("lesson",))
+    add.add_argument("--scope", required=True, help="a document type, or all; never a reader")
+    add.add_argument("--text", required=True, help="the general lesson, without names or the reader's words")
+    add.add_argument("--date")
+    done = g.add_parser("done")
+    done.add_argument("kind", nargs="?", help="type or shape")
+    done.add_argument("name", nargs="*")
+    done.add_argument("--id", dest="ids", type=int, action="append", metavar="N")
+    done.add_argument("--date")
     args = ap.parse_args(argv)
-    return {"approve": cmd_approve, "check": cmd_check, "skeleton": cmd_skeleton}[args.cmd](args)
+    if args.cmd == "gap":
+        return {"add": cmd_gap_add, "done": cmd_gap_done}[args.gap_cmd](args)
+    return {"approve": cmd_approve, "check": cmd_check, "skeleton": cmd_skeleton, "gaps": cmd_gaps}[args.cmd](args)
 
 
 if __name__ == "__main__":
