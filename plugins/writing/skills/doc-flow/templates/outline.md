@@ -1,9 +1,9 @@
 # Outline: <document title>
 
-- type: research-report
+- type: <research-report | proposal: the reference in references/ this document follows>
 - shape: <consult | compare | problem-target | inform: the primary shape>
 - question: <the question this document answers, in the reader's terms>
-- reader: <who reads it; the name of their block under Readers in writing-guide.md, if there is one>
+- reader: <who reads it; the name of their block under Readers in writing-guide.md, if there is one; say so when they have no standard of their own for the topic>
 - after reading: <what the reader does next>
 - scope: <what the document covers and what it leaves out>
 - conclusion: <the provisional conclusion in one sentence; leave out for inform>
