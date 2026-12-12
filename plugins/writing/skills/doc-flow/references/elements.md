@@ -18,6 +18,7 @@ Three rules here are adapted from [minorun365/minorun-blog-skill](https://github
 - One H1, the title. Below it, levels go down one at a time: no H3 straight under the H1, no H4 under an H2. `doccheck.py check` reports a skip as `heading-skip`.
 - Choose claim-style ("Most leaks start from shared passwords") or noun-style ("Leak causes") for the chapter headings of one document, and keep the choice at each level. A claim-style heading is the chapter's claim; the first sentence then goes on to what follows from it, not the heading again in other words.
 - Number headings only when their order means something, or when the text refers to them by number.
+- Refer to another section by what it says, with the number at most beside it ("the retry settings in 5.1"). A bare number ("see 5.1, items 2 and 3") sends the reader back to look it up. A contract is the exception: there the article number is the reference.
 - No emoji or symbols as heading markers.
 
 Not for: a heading over a single short paragraph. Merge it into its neighbor.
@@ -58,6 +59,7 @@ Not for: one or two rows, or a single column. Write a sentence or a list.
 - The boxes of one figure stand for one kind of thing (components, steps, people, states). Say which in the caption or the legend. When steps and components want to share a figure, draw two figures.
 - What is not decided yet (a later phase, an option not chosen) is drawn apart from what is: a dashed line or a note, explained in the legend. A connection nobody has confirmed is not drawn as a line.
 - Two figures that differ in one place are one figure and a table, or the difference is what stands out (color, position, weight) while the rest stays in the same place.
+- A component diagram that names services or products shows their official icons, so the reader knows what it is about before reading the labels. Take them from the vendor's own icon set, with its terms of use; never draw a look-alike. A box with no published icon (an in-house system, a generic channel such as email) gets none. Flows and concept diagrams need none.
 
 Not for: what one sentence says as well, or a list of words in boxes with no relation between them.
 

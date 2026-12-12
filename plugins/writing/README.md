@@ -16,6 +16,7 @@ Skills for writing documents for outside readers.
 | Skill | Use it for |
 |---|---|
 | `doc-flow` | Writing a document someone outside the team will read: a research report or a proposal for a client, or a long-form public article (a tech blog post, an essay, a how-to; not social posts). It owns the order of the work and the gates, and leaves sentence and layout checks to the check skills you have installed |
+| `doc-review` | Reviewing a finished document for outside readers (a client or progress report, a proposal, a cost or architecture explainer, a contract, a blog article) and its figures, above the sentence, against the same references `doc-flow` writes with. doc-flow's step 9 calls it; use it on its own for a document written by hand, by someone else or before doc-flow |
 
 `doc-flow` runs ten steps:
 
@@ -57,11 +58,23 @@ Nothing is promoted without your yes, and nothing is offered at the start of a d
 
 Everything else is reported, not judged: a heading worded differently from the outline, a planned figure not found, where the conclusion phrase first appears, the changes noted after approval, prose length, tables, headings and figures. Three reports come from `elements.md` and appear only when there is a finding: `heading-skip` (a heading level skipped), `open-items` (an open-item marker left in) and `xref-undefined` / `xref-duplicate` (a figure or table number referred to with no caption, or given by two captions). Heading wording and figures can change without a new approval; they are noted in the outline and named in the final report. Adding or dropping `figures: none` does need a new approval. A figure is found by the string the outline gives for it (an image path, the file name in an include line, a caption), or as a Markdown image, `<img>`, `<svg>`, `<figure>` or a `mermaid` block.
 
+### doc-review
+
+`doc-review` keeps no writing rules of its own: it reads `doc-flow`'s type references, `elements.md` and `argument-shapes.md`, so the writer and the reviewer go by the same text, and every finding names the rule it rests on. What it adds is the order of the review, a question per layer and the report.
+
+1. **Type**: who reads it and what they do after reading; then the type's reference (a contract has its own notes in `doc-review`, because several usual rules turn into errors there)
+2. **Scan**: `scan.py` finds option labels from more than one series, references by item number ("see 5.1, items 2 and 3") and figures without icons, and points at chapters where labels and amounts appear, words that depend on the number of options and figures with much the same text. Its patterns cover Japanese and English. A contract (three or more article headings) gets no label or reference findings
+3. **Layers**: eleven layers from the reader and purpose down to stance toward the reader, weighted per type
+4. **Figures**: the built page is rendered with `render.sh` (headless Chrome or Chromium) and each figure looked at at full size; a figure that could not be rendered is reported as not looked at
+5. **Sentences**: handed to `natural-japanese` for Japanese; when it is missing, the report says "sentence layer not checked" with the install commands. When doc-flow called it, doc-flow runs the sentence skills itself
+6. **Report**: at most about seven things to fix before sending, the rest apart, questions for the writer, and what was not looked at
+
 ### Check skills it calls
 
 | Layer | Skill, when installed |
 |---|---|
-| Above the sentence, sources | any document-review or source-collection skill you have |
+| Above the sentence | `doc-review` from this plugin (always there) |
+| Sources | any source-collection skill you have |
 | Argument, line by line | `critical-thinking` from [coji/natural-japanese](https://github.com/coji/natural-japanese) |
 | Sentence level (Japanese) | `natural-japanese` from the same plugin |
 | Figures | `diagram:typed-diagram`, `diagram:one-page-diagram` from this marketplace |
@@ -90,6 +103,7 @@ No settings and no hooks.
 - Document types: research reports (`references/research-report.md`), proposals (`references/proposal.md`) and blog articles (`references/blog-article.md`), picked by the outline's `type`. Social posts (X, short announcements) are not covered. Any other type or shape is written as `other (<name>)` and gets no type- or shape-specific guidance until it is promoted
 - The gap log counts only identical lessons (after normalizing width, case and spacing and dropping a closing period; other symbols count); lessons worded differently are compared by Claude when it reads the log. A document is recognized by its question line only, so one whose question changes before it is approved again is counted twice
 - `doccheck.py` reads Markdown. A document built into HTML is checked from its Markdown source
+- `scan.py` reads Markdown or text. Its patterns are for Japanese and English documents; a figure is read only when the document includes it as an HTML or SVG file. Whether a name is the reader's word, whether a statement has a source and whether two figures can be told apart are judgment, asked by the layer questions
 - HTML comments outside code blocks are skipped, so headings and images inside them do not count, and nor do images or `mermaid` blocks shown inside a code block. The one exception is an include line, a one-line `<!-- name: file -->`
 - `open-items` looks for `TODO`, `TBD`, `FIXME`, `XXX` and `要確認` only; a marker the guide names instead is not found. Figure and table numbers are read from the labels `Figure`, `Fig.`, `Table`, `図` and `表`, and a caption only in the form `elements.md` gives (a line next to the figure or table that starts with the label, the number and a colon or a period, or a `<figcaption>` or `<caption>`; not alt text); a reference to another document's figure ("Table 2-8 of the datasheet") is reported too, and a number followed by a counter (`表 3 件`) is read as a count, not a reference
 - Whether material holds for the reader, whether a paragraph leaves a hole when deleted, and whether a chapter builds toward the conclusion are judgment; the script does not check them
@@ -97,6 +111,7 @@ No settings and no hooks.
 ## Requirements
 
 - Python 3.9 or later (standard library only)
+- For `doc-review`'s `render.sh`: Google Chrome or Chromium. Without it, figures in HTML are reported as not looked at
 
 ## Tests
 
