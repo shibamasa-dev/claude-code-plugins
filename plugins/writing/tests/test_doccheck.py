@@ -275,17 +275,20 @@ class Check(Base):
             "- figures: none (a two-paragraph note)", "- guide: none", "", "## Chapters", "",
             "1. Recommendation | judgment | one team tries a shared vault first", ""]))
         self.assertEqual(run("approve", outline)[0], 0)
-        for body, reported in (("A shared vault is likely to cut sharing if one team tries it first.", False),
-                               ("A shared vault will always stop leaks, and every team must move to it now.", True)):
-            with self.subTest(reported=reported):
-                doc = self.write("doc-en.md", "# Passwords\n\n## Recommendation\n\n%s\n" % body)
-                rc, out = self.check(doc, outline)
-                self.assertEqual(rc, 0, out)
-                self.assertEqual("conclusion-strength" in ids(out, "report"), reported, out)
-                if reported:
-                    line = re.search(r"^report conclusion-strength: (.*)$", out, re.M).group(1)
-                    for word in ("always", "must", "no hedge"):
-                        self.assertIn(word, line)
+        bodies = (("A shared vault is likely to cut sharing if one team tries it first.", False),
+                  ("A shared vault will always stop leaks, and every team must move to it now.", True))
+        # the anchor in the chapter heading too: the paragraph under it is still the one compared
+        for heading in ("Recommendation", "A shared vault first"):
+            for body, reported in bodies:
+                with self.subTest(heading=heading, reported=reported):
+                    doc = self.write("doc-en.md", "# Passwords\n\n## %s\n\n%s\n" % (heading, body))
+                    rc, out = self.check(doc, outline)
+                    self.assertEqual(rc, 0, out)
+                    self.assertEqual("conclusion-strength" in ids(out, "report"), reported, out)
+                    if reported:
+                        line = re.search(r"^report conclusion-strength: (.*)$", out, re.M).group(1)
+                        for word in ("always", "must", "no hedge"):
+                            self.assertIn(word, line)
 
     def test_inform_shape_has_no_conclusion_check(self):
         rc, out = self.check("doc-standard-embeds.md", self.outline("outline-inform.md"))

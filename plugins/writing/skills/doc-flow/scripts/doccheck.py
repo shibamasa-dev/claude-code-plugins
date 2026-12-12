@@ -606,10 +606,11 @@ def cmd_check(args):
 
 
 def anchor_paragraph(chapter, anchor):
-    """The paragraph (lines between blank lines) of a chapter where the conclusion anchor first appears."""
+    """The paragraph (lines between blank lines) of a chapter's prose where the conclusion anchor first appears.
+    Headings are not prose: an anchor in the chapter's title says nothing about how strongly the body states it."""
     para = []
-    for line in [chapter["heading"]] + chapter["lines"] + [""]:
-        if line.strip():
+    for line in chapter["lines"] + [""]:
+        if line.strip() and not line.lstrip().startswith("#"):
             para.append(line)
             continue
         if anchor in norm("\n".join(para)):
