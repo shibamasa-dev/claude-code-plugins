@@ -2,6 +2,18 @@
 
 Changes to the writing plugin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the `version` in plugin.json.
 
+## [0.7.0] - 2026-12-12
+
+### Added
+- A user-level guide, `~/.claude/writing/writing-guide.md`, for what the user promotes for all of their projects. Step 1 reads it after the project's guide; the project's guide wins when they disagree. It is created from `templates/writing-guide.md` the first time something is promoted to it, and uninstalling the plugin leaves it
+- `templates/writing-guide.md`: a Types and shapes section, a `### other (<name>)` block per type or shape kept in a guide
+- `doccheck.py gaps` prints `promoted before: <date> to <scope>` under a candidate that was promoted before and kept coming back
+
+### Changed
+- Promotion is offered at the end of the work, after step 9's report, or when the user asks to review the gap log; no longer at step 1. The user picks the scope for each candidate: this project (its `writing-guide.md`), all of the user's projects (the user's guide) or every user (a PR to this repository, with names removed and the diff read for anything else that identifies the user or a client). When nobody can answer, the candidates go in the report and nothing is promoted
+- The count surfaces candidates and does not decide: `doccheck.py gaps` prints `candidate` lines where it printed `promote`. Repeats from one client may stay in that project; one serious case may be promoted with no candidate line
+- `doccheck.py gap done` requires `--to <project|user|public>` and records it in the entry as `promoted_to`
+
 ## [0.6.0] - 2026-12-12
 
 ### Added

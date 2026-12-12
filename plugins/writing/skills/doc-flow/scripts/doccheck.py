@@ -8,9 +8,9 @@ Usage:
   doccheck.py approve  <outline.md> [--date YYYY-MM-DD]   validate the outline, then record the approval
   doccheck.py check    <document.md> --outline <outline.md>
   doccheck.py skeleton <document.md> --outline <outline.md> [--full N ...]
-  doccheck.py gap add --kind lesson --scope <type|all> --text "<lesson>"
+  doccheck.py gap add --kind lesson --scope <type|elements|all> --text "<lesson>"
   doccheck.py gaps
-  doccheck.py gap done <type|shape> <name>    |    doccheck.py gap done --id N [--id N ...]
+  doccheck.py gap done --to <project|user|public> (<type|shape> <name> | --id N [--id N ...])
 
 Output of check: one line per finding, "fail <id>: ..." or "report <id>: ...". The ids are stable and are what
 callers and tests rely on; the text after the colon is for people.
@@ -28,14 +28,17 @@ Known types are the files in references/ other than argument-shapes.md, examples
 Gap log: <data>/doc-flow/gaps.jsonl, one JSON object per line; writers hold <data>/doc-flow/gaps.jsonl.lock. <data> is $CLAUDE_PLUGIN_DATA when it names this
 plugin's own directory (`writing-<marketplace>` or `writing-inline`), else ~/.claude/state/writing: a command run
 through Bash may carry another plugin's value, or none. Fields: id, date, kind (type, shape or lesson), then
-name and question (type, shape) or scope and text (lesson), and promoted (a date) once `gap done` marks it.
+name and question (type, shape) or scope and text (lesson), then promoted (a date) and promoted_to (project, user
+or public: the scope the user picked) once `gap done` marks it.
 approve appends one type or shape line per "other (<name>)", unless an open line with the same kind, name and
 question is there already (re-approving one document does not count twice).
 Output of gaps: "open <kind> <name>: <count>" per type and shape, each followed by its logged questions as
 "  question <id> <date>: <question>", the lessons grouped by scope newest first as
-"lesson <id> <date> <scope>: <text>", then "promote <kind> <name>: <count>" for each type or shape, and
-"promote lesson <scope>: <count> ids <id,id,...>" for each set of identical lessons (after NFKC, case and spacing
-are normalized), that reached PROMOTE_AT open entries.
+"lesson <id> <date> <scope>: <text>", then "candidate <kind> <name>: <count>" for each type or shape, and
+"candidate lesson <scope>: <count> ids <id,id,...>" for each set of identical lessons (after NFKC, case and spacing
+are normalized), that reached PROMOTE_AT open entries. A candidate whose type, shape or lesson was promoted before
+is followed by "  promoted before: <date> to <scope>" for each earlier promotion. A candidate is a suggestion to
+ask about, not a decision; an entry below the count can be promoted too.
 
 Stdlib only; Python 3.9 or later.
 """
@@ -63,7 +66,8 @@ OTHER = re.compile(r"^other\s*\(\s*([^()]*?\S)\s*\)$", re.I)
 # A type is references/<name>.md and a shape a "## <name>:" heading; other (<name>) follows the same rule, so a
 # promoted name is the one already logged.
 NAME = re.compile(r"^[a-z0-9][a-z0-9-]*$")
-PROMOTE_AT = 3  # open entries of one type, shape or lesson at which gaps suggests promoting it
+PROMOTE_AT = 3  # open entries of one type, shape or lesson at which gaps lists it as a candidate
+SCOPES = ("project", "user", "public")  # where gap done --to says an entry was promoted
 ROLES = ("context", "analysis", "judgment", "information", "appendix")
 CLAIM_ROLES = ("analysis", "judgment")  # roles whose claim must be one that could turn out wrong
 REQUIRED_KEYS = ("type", "shape", "question", "reader", "after reading", "scope", "guide")
@@ -765,11 +769,23 @@ def cmd_gap_add(args):
     return 0
 
 
+def gap_key(e):
+    """What makes two entries the same case: kind and name for a type or shape, scope and wording for a lesson."""
+    if e["kind"] in ("type", "shape"):
+        return (e["kind"], e["name"])
+    return ("lesson", e["scope"], lesson_key(e["text"]))
+
+
 def cmd_gaps(args):
-    entries = [e for e in load_gaps() if not e.get("promoted")]
+    every = load_gaps()
+    entries = [e for e in every if not e.get("promoted")]
     if not entries:
         print("no open gaps (%s)" % gaps_path())
         return 0
+    earlier = {}
+    for e in every:
+        if e.get("promoted"):
+            earlier.setdefault(gap_key(e), set()).add((e["promoted"], e.get("promoted_to", "unknown")))
     counts, groups = {}, {}
     for e in entries:
         if e["kind"] in ("type", "shape"):
@@ -786,11 +802,18 @@ def cmd_gaps(args):
         print("lesson %d %s %s: %s" % (e["id"], e["date"], e["scope"], e["text"]))
     for (kind, name), n in sorted(counts.items()):
         if n >= PROMOTE_AT:
-            print("promote %s %s: %d" % (kind, name, n))
-    for (scope, _), group in sorted(groups.items()):
+            print("candidate %s %s: %d" % (kind, name, n))
+            print_earlier(earlier.get((kind, name)))
+    for (scope, key), group in sorted(groups.items()):
         if len(group) >= PROMOTE_AT:
-            print("promote lesson %s: %d ids %s" % (scope, len(group), ",".join(str(e["id"]) for e in group)))
+            print("candidate lesson %s: %d ids %s" % (scope, len(group), ",".join(str(e["id"]) for e in group)))
+            print_earlier(earlier.get(("lesson", scope, key)))
     return 0
+
+
+def print_earlier(promotions):
+    for date, scope in sorted(promotions or ()):
+        print("  promoted before: %s to %s" % (date, scope))
 
 
 def cmd_gap_done(args):
@@ -812,6 +835,7 @@ def mark_promoted(args, name, date):
             continue
         if (args.ids and e.get("id") in args.ids) or (args.kind and e.get("kind") == args.kind and e.get("name") == name):
             e["promoted"] = date
+            e["promoted_to"] = args.to
             marked += 1
     if not marked:
         print("error: no open entry matches", file=sys.stderr)
@@ -821,7 +845,7 @@ def mark_promoted(args, name, date):
     with open(tmp, "w", encoding="utf-8") as f:
         f.writelines(json.dumps(e, ensure_ascii=False) + "\n" for e in entries)
     os.replace(tmp, path)
-    print("promoted: %d entries" % marked)
+    print("promoted to %s: %d entries" % (args.to, marked))
     return 0
 
 
@@ -850,6 +874,8 @@ def main(argv=None):
     done.add_argument("kind", nargs="?", help="type or shape")
     done.add_argument("name", nargs="*")
     done.add_argument("--id", dest="ids", type=int, action="append", metavar="N")
+    done.add_argument("--to", required=True, choices=SCOPES,
+                      help="where it was promoted: this project's guide, the user's guide, or the plugin (a PR)")
     done.add_argument("--date")
     args = ap.parse_args(argv)
     if args.cmd == "gap":

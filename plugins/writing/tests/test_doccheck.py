@@ -657,7 +657,7 @@ class Gaps(Base):
         lessons = re.findall(r"^lesson (\d+) \S+ (\S+): (.*)$", out, re.M)
         self.assertEqual(lessons, [("2", "all", "結論を先に置かない"), ("3", "proposal", "仕様は付録に残す"),
                                    ("1", "proposal", "図の上に一文を置く")])  # grouped by scope, newest first
-        rc, out = run("gap", "done", "--id", "1")
+        rc, out = run("gap", "done", "--to", "user", "--id", "1")
         self.assertEqual(rc, 0, out)
         rc, out = run("gaps")
         self.assertNotIn("図の上に一文を置く", out)
@@ -669,27 +669,57 @@ class Gaps(Base):
         rc, out = run("gaps")
         self.assertIn("open type manual: 2", out)
         self.assertEqual(re.findall(r"(?m)^  question \d+ \S+: (.*)$", out), ["一", "二"])
-        rc, out = run("gap", "done", "type", "manual")
+        rc, out = run("gap", "done", "--to", "public", "type", "manual")
         self.assertEqual(rc, 0, out)
         rc, out = run("gaps")
         self.assertNotIn("type manual", out)
-        rc, _ = run("gap", "done", "type", "manual")
+        rc, _ = run("gap", "done", "--to", "public", "type", "manual")
         self.assertEqual(rc, 1)  # nothing open is left to mark
 
-    def test_promote_is_suggested_at_three(self):
+    def test_candidate_is_listed_at_three(self):
         for q in ("一", "二"):
             run("approve", self.other_outline(question=q))
         for text in ("表のセルは一、二項目にする", "表のセルは 一、二項目にする。"):
             run("gap", "add", "--kind", "lesson", "--scope", "proposal", "--text", text)
         rc, out = run("gaps")
-        self.assertNotIn("promote", out)
+        self.assertNotIn("candidate", out)
         run("approve", self.other_outline(question="三"))
         run("gap", "add", "--kind", "lesson", "--scope", "proposal", "--text", "表のセルは一、二項目にする")
         rc, out = run("gaps")
-        self.assertIn("promote type manual: 3", out)
-        m = re.search(r"(?m)^promote lesson proposal: 3 ids ([\d,]+)$", out)
+        self.assertIn("candidate type manual: 3", out)
+        m = re.search(r"(?m)^candidate lesson proposal: 3 ids ([\d,]+)$", out)
         self.assertTrue(m, out)
         self.assertEqual(set(m.group(1).split(",")), set(re.findall(r"(?m)^lesson (\d+) ", out)))
+
+    def test_done_records_the_scope_the_user_picked(self):
+        run("gap", "add", "--kind", "lesson", "--scope", "all", "--text", "結論を先に置く")
+        rc, out = run("gap", "done", "--id", "1")
+        self.assertEqual(rc, 2, out)  # the scope is required: where it went is what makes it stop counting
+        rc, out = run("gap", "done", "--to", "everyone", "--id", "1")
+        self.assertEqual(rc, 2, out)
+        self.assertFalse(self.gaps()[0].get("promoted"))
+        rc, out = run("gap", "done", "--to", "user", "--id", "1", "--date", "2026-12-12")
+        self.assertEqual(rc, 0, out)
+        self.assertEqual((self.gaps()[0]["promoted"], self.gaps()[0]["promoted_to"]), ("2026-12-12", "user"))
+
+    def test_a_candidate_promoted_before_says_where(self):
+        # a type kept in the user's guide is still other (<name>) in outlines, so it is logged and counted again;
+        # gaps says where it went, so the next offer is for a wider scope only
+        for q in ("一", "二", "三"):
+            run("approve", self.other_outline(question=q))
+        run("gap", "done", "--to", "user", "type", "manual", "--date", "2026-12-01")
+        for q in ("四", "五"):
+            run("approve", self.other_outline(question=q))
+        rc, out = run("gaps")
+        self.assertIn("open type manual: 2", out)
+        self.assertNotIn("candidate", out)
+        run("approve", self.other_outline(question="六"))
+        rc, out = run("gaps")
+        self.assertRegex(out, r"(?m)^candidate type manual: 3\n  promoted before: 2026-12-01 to user$")
+        for _ in range(3):
+            run("gap", "add", "--kind", "lesson", "--scope", "all", "--text", "表は比べる軸で並べる")
+        rc, out = run("gaps")
+        self.assertRegex(out, r"(?m)^candidate lesson all: 3 ids [\d,]+$(?!\n  promoted before)")
 
     def test_concurrent_writers_get_distinct_ids_and_lose_nothing(self):
         # two sessions share the data directory: every add keeps its own id, and a done running alongside the adds
@@ -697,7 +727,7 @@ class Gaps(Base):
         run("gap", "add", "--kind", "lesson", "--scope", "all", "--text", "最初の教訓")
         cmd = [sys.executable, "-I", SCRIPT, "gap", "add", "--kind", "lesson", "--scope", "all", "--text"]
         procs = [subprocess.Popen(cmd + ["教訓 %d" % i], env=ENV, stdout=subprocess.DEVNULL) for i in range(30)]
-        procs.append(subprocess.Popen([sys.executable, "-I", SCRIPT, "gap", "done", "--id", "1"], env=ENV,
+        procs.append(subprocess.Popen([sys.executable, "-I", SCRIPT, "gap", "done", "--to", "project", "--id", "1"], env=ENV,
                                       stdout=subprocess.DEVNULL))
         for p in procs:
             p.wait()
@@ -710,15 +740,15 @@ class Gaps(Base):
         for text in ("値は x < 10 にする", "値は x<10 にする", "値は x > 10 にする"):
             run("gap", "add", "--kind", "lesson", "--scope", "all", "--text", text)
         rc, out = run("gaps")
-        self.assertNotIn("promote", out)
+        self.assertNotIn("candidate", out)
 
     def test_element_lessons_are_counted_apart_from_all(self):
         for _ in range(3):
             run("gap", "add", "--kind", "lesson", "--scope", "elements", "--text", "表のセルは一、二項目にする")
         run("gap", "add", "--kind", "lesson", "--scope", "all", "--text", "表のセルは一、二項目にする")
         rc, out = run("gaps")
-        self.assertRegex(out, r"(?m)^promote lesson elements: 3 ids ")
-        self.assertNotIn("promote lesson all", out)
+        self.assertRegex(out, r"(?m)^candidate lesson elements: 3 ids ")
+        self.assertNotIn("candidate lesson all", out)
 
     def test_another_plugins_data_dir_is_not_used(self):
         other = os.path.join(SANDBOX, "testing-inline")

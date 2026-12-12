@@ -19,7 +19,7 @@ Skills for writing documents for outside readers.
 
 `doc-flow` runs ten steps:
 
-1. **Outline** from the document type's reference, the shapes (`consult`, `compare`, `problem-target`, `argue`, `inform`; one primary shape) and the lines of the project's `writing-guide.md` that apply: the question, the reader, what they do after reading, the scope, a provisional conclusion and what would change it, a role and claim per chapter, the figures and source clippings with the chapter each supports
+1. **Outline** from the document type's reference, the shapes (`consult`, `compare`, `problem-target`, `argue`, `inform`; one primary shape) and the lines that apply in the project's `writing-guide.md` and in your own guide for all of your projects: the question, the reader, what they do after reading, the scope, a provisional conclusion and what would change it, a role and claim per chapter, the figures and source clippings with the chapter each supports
 2. **Gate**: you approve the outline. It stops only when nobody can answer, and then reports the outline's path
 3. **Material** per chapter claim. Material is kept when its conditions hold for the reader's; discarded counter-evidence is noted and reported. Material that changes the conclusion or a claim sends the outline back to the gate
 4. **Figures and clippings** from the planned lists, in the form `references/elements.md` gives (figures drawn with the `diagram` plugin when installed; a chart of data made by a chart skill or from the data, never by hand)
@@ -27,16 +27,24 @@ Skills for writing documents for outside readers.
 6. **Structural check** with `doccheck.py`
 7. **Argument read**: a fresh subagent on another model gets the skeleton, one or two chapters in full and the reader's assumptions, but not the conclusion. A mismatch is diagnosed as the body's writing or the outline's argument
 8. **Look at it as the reader will**: open the deliverable the way the reader receives it (the built HTML, the PDF, the CMS preview) and look at every figure, table and screenshot; when it cannot be opened, it is reported as not visually checked
-9. **Check skills**: above the sentence, then the argument line by line, then sentence polishing
+9. **Check skills**: above the sentence, then the argument line by line, then sentence polishing; after the report, the cases that keep coming back are offered for promotion
 10. **Send-back**: each lesson becomes a guide line with its scope, the reader's words kept apart; then back to the step the reason points to
 
 ### Rules per element
 
-`references/elements.md` says how each element is written, whatever the document type: headings, paragraphs and emphasis, lists, tables, figures, data charts, screenshots and clippings, code and commands, citations and quotes, links, terms and abbreviations, open items, document metadata, figure and table numbers, and numbers, units and dates. Each element has its rules and when not to use it. The type's reference says whether a type needs an element, how much of it and where; the project's `writing-guide.md` holds the values a project chooses (date format, figure labels, cover fields, terms) under Notation and layout. When they disagree, the guide wins, then the type's reference, then `elements.md`.
+`references/elements.md` says how each element is written, whatever the document type: headings, paragraphs and emphasis, lists, tables, figures, data charts, screenshots and clippings, code and commands, citations and quotes, links, terms and abbreviations, open items, document metadata, figure and table numbers, and numbers, units and dates. Each element has its rules and when not to use it. The type's reference says whether a type needs an element, how much of it and where; the project's `writing-guide.md` holds the values a project chooses (date format, figure labels, cover fields, terms) under Notation and layout. When they disagree, the project's guide wins, then your own guide, then the type's reference, then `elements.md`.
 
 ### Cases the references do not cover yet
 
-When no reference fits the document, the outline says `type: other (<name>)` or `shape: other (<name>)` instead of forcing it into a listed one (`<name>` is a short English name in lowercase, words joined by `-`, as a reference file would be named); such an outline is approved and checked like the others. Approving it adds a line to a gap log, and so does each general lesson from a send-back (scoped to a document type, to the form of an element, or to all documents, never to one reader). At the start of the next run, `doc-flow` reads the log with `doccheck.py gaps`; once a type, a shape or the same lesson has come up three times, it offers to promote it into the plugin's references through a PR to this repository, with every name removed, and only on your yes. Promoted entries stop counting.
+When no reference fits the document, the outline says `type: other (<name>)` or `shape: other (<name>)` instead of forcing it into a listed one (`<name>` is a short English name in lowercase, words joined by `-`, as a reference file would be named); such an outline is approved and checked like the others. Approving it adds a line to a gap log, and so does each general lesson from a send-back (scoped to a document type, to the form of an element, or to all documents, never to one reader). At the end of the work, after the final report, or when you ask to review the log, `doc-flow` reads it with `doccheck.py gaps`. A type, a shape or the same lesson that has come up three times is listed as a candidate; the count does not decide (repeats from one client may be that client's rule, and one serious case may be promoted on its own). For each one you pick where it goes, or nowhere:
+
+| Scope | Where it goes |
+|---|---|
+| This project | the project's `writing-guide.md` |
+| All of your projects | your own guide, `~/.claude/writing/writing-guide.md`, made from the same template the first time |
+| Every user | the plugin's references, through a PR to this repository with every name removed and the diff read for anything else that identifies you or a client |
+
+Nothing is promoted without your yes, and nothing is offered at the start of a document. Promoted entries stop counting; one that keeps coming back after it went into a guide is listed again with where it went, so only a wider scope is offered.
 
 ### What the structural check fails on
 
@@ -73,6 +81,7 @@ No settings and no hooks.
 |---|---|
 | The document | where you keep it |
 | `writing-guide.md` (scoped lessons, notation and layout values, reader assumptions, an article's voice, real before/after pairs) | the folder that holds your documents; the nearest one up to the repo root is used. Commit it with the documents |
+| Your own guide, `~/.claude/writing/writing-guide.md` (what you promoted for all of your projects; the same sections as a project guide except Readers) | always this path, created the first time you promote something to it. It is your document, not plugin data: uninstalling the plugin leaves it |
 | `outline.md`, `material.md`, `argument-read.md` | `.context/writing/<document name>/` in the document's repo (`.context/` is added to `.git/info/exclude`). Outside a git repo, next to the document as `<document name>.outline.md` and so on |
 | The gap log, `gaps.jsonl` (dates, type and shape names, each outline's question line, general lessons with their scope) | `doc-flow/` in the plugin's data directory (`~/.claude/plugins/data/<id>/`), or `~/.claude/state/writing/doc-flow/` when a command runs without that directory. Uninstalling the plugin from the last place it is installed deletes the data directory and the log with it, unless you pass `--keep-data`; a log under `~/.claude/state/` is not touched |
 
