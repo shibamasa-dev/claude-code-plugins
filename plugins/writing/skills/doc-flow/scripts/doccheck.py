@@ -430,7 +430,7 @@ def xref_problems(text):
     lines, objects = element_lines(text)
     defs, refs, body = {}, {}, []
     for i, line in enumerate(lines):
-        bare = norm(re.sub(r"<[^>]+>|^[\s>*_]+", "", line))
+        bare = norm(re.sub(r"<[^>]+>|[*_]+|^[\s>]+", "", line))
         m = XREF_DEF.match(bare)
         if (m and not objects[i] and CAPTION_SEP.match(bare[m.end():])
                 and any(objects[j] for j in neighbors(lines, objects, i))):

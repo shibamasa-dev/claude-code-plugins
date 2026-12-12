@@ -364,6 +364,11 @@ class Elements(Base):
                           ch2="漏えいの原因です。\n\n<!-- html: parts/clip-causes.html -->\n\n図2：漏えいの原因の内訳")
         self.assertFalse({"xref-undefined", "xref-duplicate"} & ids(out, "report"), out)
 
+    def test_a_caption_with_a_bold_label_is_a_caption(self):
+        out = self.report("いまの置き場は図1 のとおりです。\n\n![いまのパスワードの置き場](img/now.png)\n\n**図1**：いまの置き場",
+                          ch2="Figure 2 shows the causes.\n\n![causes](img/causes.png)\n\n__Figure 2__: Causes of leaks")
+        self.assertFalse({"xref-undefined", "xref-duplicate"} & ids(out, "report"), out)
+
     def test_a_number_only_in_alt_text_is_not_a_caption(self):
         # alt text is not seen on a rendered or printed page, so the reader has no Figure 1 to look at
         out = self.report("いまの置き場は図1 のとおりです。\n\n![図1 いまのパスワードの置き場](img/now.png)")
