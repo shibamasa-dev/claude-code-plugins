@@ -18,7 +18,6 @@ A document that asks an outside reader (a client, a manager, an approver) to dec
 ## Outline
 
 - `conclusion`: the option or plan you recommend, and what you ask the reader to decide, in one sentence. `would change if`: the fact about the reader that would change the recommendation (a budget limit, a constraint of how they work today, a cost found later).
-- One proposal, one decision. A second decision the reader has to make on a different timeline gets its own proposal.
 - When the reader has no standard of their own for the topic, write it on the `reader:` line. The proposal then recommends one; it does not ask the reader to choose.
 - Chapters, in the usual order. Merge or drop chapters the proposal does not need, but keep the order.
 
