@@ -2,7 +2,7 @@
 
 A long-form article for public readers: a tech blog post, an essay, a how-to, a release explainer, a log of what was tried, an introduction to your own tool, a roundup of know-how. Nobody asked for it, so the reader decides in the first screen whether to keep reading, and leaves when a section does not answer something they care about. Not for social posts (X, short announcements): those have no chapters to plan.
 
-The article kinds, the per-section plan and the page rules are adapted from [minorun365/minorun-blog-skill](https://github.com/minorun365/minorun-blog-skill) (Apache-2.0; Copyright 2026 Minoru Onda), rewritten in English, generalized and fitted to doc-flow's outline, figure plan and checks.
+The article kinds, the per-section plan and the page rules are adapted from [minorun365/minorun-blog-skill](https://github.com/minorun365/minorun-blog-skill) (Apache-2.0), rewritten in English, generalized and fitted to doc-flow's outline, figure plan and checks. The upstream NOTICE and the license text are in the plugin's `THIRD-PARTY-NOTICES.md`.
 
 ## What sends an article back
 

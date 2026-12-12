@@ -55,7 +55,7 @@ Everything else is reported, not judged: a heading worded differently from the o
 
 A layer with no skill installed is reported as not checked.
 
-The article kinds, the per-section plan and the page rules in `references/blog-article.md` are adapted from [minorun365/minorun-blog-skill](https://github.com/minorun365/minorun-blog-skill) (Apache-2.0).
+The article kinds, the per-section plan and the page rules in `references/blog-article.md` are adapted from [minorun365/minorun-blog-skill](https://github.com/minorun365/minorun-blog-skill) (Apache-2.0). Its NOTICE and the license text are in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 ## Configuration
 

@@ -55,7 +55,7 @@
 
 スキルが入っていない層は「検査していない」と報告する。
 
-`references/blog-article.md` の記事の種類・節ごとの筋書き・紙面の作法は、[minorun365/minorun-blog-skill](https://github.com/minorun365/minorun-blog-skill)（Apache-2.0）を元に書き直したもの。
+`references/blog-article.md` の記事の種類・節ごとの筋書き・紙面の作法は、[minorun365/minorun-blog-skill](https://github.com/minorun365/minorun-blog-skill)（Apache-2.0）を元に書き直したもの。元の NOTICE とライセンスの全文は [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) にある。
 
 ## 設定
 
