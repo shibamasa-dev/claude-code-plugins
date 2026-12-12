@@ -290,9 +290,10 @@ export function windowFrame(ctx, st, v, draw, { radius = 1.6, shadow = { blur: 5
   return tr;
 }
 
-function roundRectPath(g, x, y, w, h, r) {
+// append = true adds the shape to the current path (spotlight needs the outer rect and the hole in one path)
+function roundRectPath(g, x, y, w, h, r, { append = false } = {}) {
   const rr = Math.max(0, Math.min(r, w / 2, h / 2));
-  g.beginPath();
+  if (!append) g.beginPath();
   g.moveTo(x + rr, y);
   g.arcTo(x + w, y, x + w, y + h, rr);
   g.arcTo(x + w, y + h, x, y + h, rr);
@@ -417,7 +418,7 @@ export function spotlight(g, rect, { dim = 0.55, radius = 10, pad = 8, alpha = 1
   g.fillStyle = `rgba(0,0,0,${clamp(dim * alpha)})`;
   g.beginPath();
   g.rect(-1e5, -1e5, 2e5, 2e5);
-  roundRectPath(g, rect.x - pad, rect.y - pad, rect.w + 2 * pad, rect.h + 2 * pad, radius);
+  roundRectPath(g, rect.x - pad, rect.y - pad, rect.w + 2 * pad, rect.h + 2 * pad, radius, { append: true });
   g.fill('evenodd');
   g.restore();
 }
