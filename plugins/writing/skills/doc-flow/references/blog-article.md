@@ -11,7 +11,7 @@ An editor, a reviewer, or the author reading the draft sends it back; after publ
 | It is sent back when | So |
 |---|---|
 | It follows the order things were researched or built, not the reader's problem | The article runs: the reader's problem → what was done → what happened → the current way and what the reader gets (see Outline) |
-| A section answers nothing the reader asked | Every chapter's claim names the reader's problem it answers; a chapter whose plan cannot be filled is cut before the gate |
+| A section answers nothing the reader asked | Every chapter's claim names the reader's problem it answers; a chapter whose plan cannot be filled is cut |
 | It is text only, or the first screen is all text | Figures, screenshots and real examples are planned per chapter in the outline, and the first one comes before the reader has scrolled through text alone |
 | What it reports cannot be checked: no log, no number, no link to the real thing | Each chapter cites a real source and says where it lives |
 | It speaks for someone: opinions or promises in the name of a person who did not give them | The narrator is decided before the outline (see Narrator) |
@@ -40,7 +40,7 @@ Articles built on the writer's own work run in this order: the reader's problem 
 
 ### The three-line plan per chapter
 
-For an article with three or more chapters, each chapter gets three lines before drafting. They live in the outline and in `material.md`, not in a separate file:
+For an article with three or more chapters, each chapter gets three lines before drafting. Lines 1 and 3 are written in the outline, before the gate; line 2 may be a planned source there ("the session log of the failing run") and is confirmed per chapter in step 3, after the gate, like any material. They live in the outline and in `material.md`, not in a separate file:
 
 | Line | Where it goes |
 |---|---|
@@ -50,7 +50,7 @@ For an article with three or more chapters, each chapter gets three lines before
 
 For `analysis` and `judgment` chapters the claim stays one that could turn out wrong, worded as the answer to the reader's problem ("most context loss in long sessions comes from decisions never written down"); only `context` and `information` chapters carry a plain "the reader learns ..." line.
 
-A chapter whose three lines cannot be filled either lacks material or is not needed: gather the material or cut the chapter before the gate. Keep the claim column to one line; the outline reads everything after the second `|` as the claim.
+A chapter for which lines 1 and 3 cannot be written at the outline answers nothing the reader asked, or has nothing to show: drop it before the gate. A chapter whose source cannot be confirmed in step 3 either lacks material or is not needed: find the material, or cut the chapter, which changes the outline and goes back to the gate. Keep the claim column to one line; the outline reads everything after the second `|` as the claim.
 
 Screenshots of your own runs (a terminal, a screen, a log) are clippings: their source is the run, with the date it was taken.
 
