@@ -40,6 +40,12 @@ Bad: a briefing on a new law that ends with "Decisions we need from you: 1. Whic
 
 Good: the same briefing ends with conditions: "If you keep customer data only in Japan, the new rules do not change your contracts. If you use an overseas cloud service, clause 5 of your contract needs ...". The reader finds their own case without replying.
 
+## argue
+
+Bad: an essay that opens with three paragraphs on how fast AI tools change, states its claim ("review the prompt, not only the code") in the last paragraph, and has no chapter on why a reader might disagree.
+
+Good: the problem in two paragraphs (a team that reviews every diff an agent writes and still ships the same bug twice); the claim as its own chapter; one chapter on the mechanism (the bug came back because the instruction that produced it was never changed); one chapter on the objection that prompts are not reviewable artifacts, conceding where it holds; one chapter on what a reviewer does differently on Monday.
+
 ## Counter-evidence
 
 Bad: "Include at least 3 weaknesses" answered with three weaknesses, one of which (vendor support in 40 languages) does not matter to a team that works in one.

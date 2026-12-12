@@ -406,6 +406,35 @@ class Skeleton(Base):
         self.assertEqual(rc, 2)
 
 
+class BlogArticle(Base):
+    # a how-to article in Japanese: inform shape, a narrator line, a note inside its section, a command block
+    def test_blog_article_outline_is_approved_and_its_article_passes(self):
+        rc, out = self.check("doc-blog.md", self.outline("outline-blog.md"))
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(ids(out, "fail"), set())
+        self.assertIn("report figures: 2", out)  # two listed images; the note and the command block are not figures
+        self.assertNotIn("figure-list", ids(out, "report"))
+        self.assertNotIn("chapter-wording", ids(out, "report"))
+        self.assertNotIn("conclusion-chapter", ids(out, "report"))  # inform has no conclusion
+
+    def test_narrator_is_not_part_of_the_approval(self):
+        path = self.outline("outline-blog.md")
+        self.edit(path, "- narrator: 著者本人の名義。声の指定なし", "- narrator: チームの名義。声は writing-guide.md の Voice 節")
+        rc, out = self.check("doc-blog.md", path)
+        self.assertEqual(rc, 0, out)
+
+    def test_blog_skeleton_holds_every_heading_and_the_full_chapter(self):
+        rc, out = run("skeleton", os.path.join(FIX, "doc-blog.md"), "--outline", self.outline("outline-blog.md"),
+                      "--full", "2")
+        self.assertEqual(rc, 0, out)
+        for heading in ("## 1. 始める前に", "## 2. フックを書く", "## 3. 動作を確かめる", "## 4. 片付け"):
+            self.assertIn(heading, out)
+        self.assertIn("Reader: Claude Code を毎日使っているエンジニア", out)
+        self.assertIn("[clipping: 新しいセッションの応答（手元で試した画面）]", out)
+        self.assertIn("cp read-notes.py .claude/hooks/", out)  # chapter 2 in full, command block included
+        self.assertNotIn("会社のリポで試すとき", out)  # chapter 1 is not full: its note after the first paragraph stays out
+
+
 class Gaps(Base):
     def gaps(self):
         if not os.path.exists(GAPS):
@@ -420,9 +449,9 @@ class Gaps(Base):
         return self.write("outline.md", text.replace(old, "- %s: %s" % (kind, value)))
 
     def test_every_shipped_type_and_shape_is_accepted(self):
-        # the four shapes of argument-shapes.md and the two document types of references/
-        for kind, values in (("type", ("research-report", "proposal")),
-                             ("shape", ("consult", "compare", "problem-target", "inform"))):
+        # the five shapes of argument-shapes.md and the three document types of references/
+        for kind, values in (("type", ("research-report", "proposal", "blog-article")),
+                             ("shape", ("consult", "compare", "problem-target", "argue", "inform"))):
             for value in values:
                 with self.subTest(value):
                     rc, out = run("approve", self.other_outline(kind=kind, value=value))
