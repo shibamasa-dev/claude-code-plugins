@@ -15,7 +15,7 @@ Skills for writing documents for outside readers.
 
 | Skill | Use it for |
 |---|---|
-| `doc-flow` | Writing a document someone outside the team will read, starting with research reports for a client. It owns the order of the work and the gates, and leaves sentence and layout checks to the check skills you have installed |
+| `doc-flow` | Writing a document someone outside the team will read: a research report or a proposal for a client. It owns the order of the work and the gates, and leaves sentence and layout checks to the check skills you have installed |
 
 `doc-flow` runs nine steps:
 
@@ -65,7 +65,7 @@ No settings and no hooks. Nothing goes into the plugin's data directory.
 
 ## Limitations
 
-- Document types: research reports only. Proposals and weekly reports get their own reference files later
+- Document types: research reports (`references/research-report.md`) and proposals (`references/proposal.md`), picked by the outline's `type`. Weekly reports get their own reference file later
 - `doccheck.py` reads Markdown. A document built into HTML is checked from its Markdown source
 - HTML comments outside code blocks are skipped, so headings and images inside them do not count, and nor do images or `mermaid` blocks shown inside a code block. The one exception is an include line, a one-line `<!-- name: file -->`
 - Whether material holds for the reader, whether a paragraph leaves a hole when deleted, and whether a chapter builds toward the conclusion are judgment; the script does not check them

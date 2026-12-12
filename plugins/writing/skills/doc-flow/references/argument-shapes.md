@@ -23,6 +23,17 @@ Every chapter in the outline has one role. Analysis and judgment chapters carry 
 | `information` | gives facts the reader needs, with no judgment (most chapters of `inform`) |
 | `appendix` | holds method, full data or long lists that support the report without carrying the argument |
 
+## Readers with no standard of their own
+
+Some readers have no internal standard to answer from: a client not versed in IT asked "what is your security standard?", or a team with no policy for the topic asked how to set one up. Asking them to choose ("which level do you want?") hands back the question they brought, and the document reads as work pushed onto them.
+
+- Do not ask them to choose. Lay out the common options, recommend one with the reason, and say what you need from them to go ahead.
+- For a prototype or a demo, build it on the recommendation and show it, instead of sending a list of questions first. The reader reacts to something they can see.
+- Ask the reader only for facts of how they work today (how many people, which tools, who approves what). Those they can answer; a standard they do not have, they cannot.
+- In `inform`, nothing is asked: the facts you would ask for become conditions ("if approvals go through one manager, then ...").
+
+Record that the reader has no such standard on the outline's `reader:` line, and under the reader's block in the guide once it is confirmed.
+
 ## consult: answer a consultation
 
 Chapters, in order:

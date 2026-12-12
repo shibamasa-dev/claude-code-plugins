@@ -1,15 +1,15 @@
 ---
 name: doc-flow
-description: Runs the flow and the gates for writing a document for outside readers (a research report for a client first; proposals next). Starts from the question, the reader and a provisional conclusion that the user approves at a gate, lets the material change that conclusion (back through the gate), keeps material whose conditions hold for the reader's, plans figures and source clippings per chapter claim, checks the structure with a script, has a fresh reader on another model read the argument before the sentence checks, and records each lesson from a send-back as a scoped guide line. Calls the installed check skills instead of duplicating them. Use when asked to write a report, research summary or briefing for a client or another team, when a document was sent back, or in Japanese 「調査レポートを書いて」「客先向けにまとめて」「報告書を作って」「レポートが差し戻された」「書き直して」「論旨が無いと言われた」「図が無いと言われた」. Not for reviewing a finished document only (use a document-review skill) or for sentence-level rewriting.
-last_reviewed: 2026-12-10
-review_after: 2027-06-10
+description: Runs the flow and the gates for writing a document for outside readers (a research report or a proposal for a client). Starts from the question, the reader and a provisional conclusion that the user approves at a gate, lets the material change that conclusion (back through the gate), keeps material whose conditions hold for the reader's, plans figures and source clippings per chapter claim, checks the structure with a script, has a fresh reader on another model read the argument before the sentence checks, and records each lesson from a send-back as a scoped guide line. Calls the installed check skills instead of duplicating them. Use when asked to write a report, research summary, briefing or proposal for a client or another team, when a document was sent back, or in Japanese 「調査レポートを書いて」「客先向けにまとめて」「報告書を作って」「提案書を書いて」「提案資料を作って」「提案書が差し戻された」「レポートが差し戻された」「書き直して」「論旨が無いと言われた」「図が無いと言われた」. Not for reviewing a finished document only (use a document-review skill) or for sentence-level rewriting.
+last_reviewed: 2026-12-12
+review_after: 2027-06-12
 ---
 
 # doc-flow
 
 Owns the order of the work and the gates for a document someone outside the team will read. It does not judge sentences or layout itself; the check skills do that. A document can pass every sentence and layout check and still be sent back: when material is gathered before the question is clear, the material shapes the argument; figures added after writing leave the text to carry everything; a quota drags in material that does not apply to the reader. So the question and a provisional answer come first, the material is allowed to change the answer, and the gates sit only where a wrong turn is expensive.
 
-Files of this skill: `references/<document type>.md` (one per type; `research-report.md` now), `references/argument-shapes.md`, `references/examples.md`, `templates/outline.md`, `templates/writing-guide.md`, `scripts/doccheck.py`. Run the script as `python3 ${CLAUDE_PLUGIN_ROOT}/skills/doc-flow/scripts/doccheck.py`.
+Files of this skill: `references/<document type>.md` (one per type: `research-report.md`, `proposal.md`), `references/argument-shapes.md`, `references/examples.md`, `templates/outline.md`, `templates/writing-guide.md`, `scripts/doccheck.py`. Run the script as `python3 ${CLAUDE_PLUGIN_ROOT}/skills/doc-flow/scripts/doccheck.py`.
 
 ## Where files go
 
@@ -25,7 +25,7 @@ A request to check a finished document starts at step 6, against its approved ou
 
 ### 1. Outline
 
-Read, in this order: the document type's reference (`references/research-report.md`), `references/argument-shapes.md`, `references/examples.md`, and the project's `writing-guide.md` (the lessons whose scope matches this reader or document type, the reader's block under Readers, and the real pairs under Examples). Then fill `templates/outline.md`, in the document's language:
+Decide the document type first (a research report, or a proposal that asks the reader to decide) and write it as the outline's `type`. Then read, in this order: that type's reference (`references/research-report.md` or `references/proposal.md`), `references/argument-shapes.md`, `references/examples.md`, and the project's `writing-guide.md` (the lessons whose scope matches this reader or document type, the reader's block under Readers, and the real pairs under Examples). Then fill `templates/outline.md`, in the document's language:
 
 - `question`, `reader` (their block's name in the guide, or a short description when there is none), `after reading`, `scope`.
 - `shape`: one primary shape; chapters of another shape may sit inside it.
@@ -117,4 +117,4 @@ Then report to the user: the check results and the reports that matter, the argu
 
 When the reader sends the document back, record the lessons before changing anything else. With no guide, offer again to create one; when that is declined or nobody can answer, put the lessons in the report to the user instead, in the same form. One line per lesson under Lessons in `writing-guide.md`, with its scope (a reader, a document type, or all), where the send-back is recorded, and the reader's own words kept apart from the lesson drawn from them. A standing assumption about the reader goes under their block in Readers. Then take stock of the lines with the same scope: merge duplicates, and rewrite or delete what the new line supersedes.
 
-Go back by the reason: the argument → step 1; the material → step 3; the figures → step 4; the sentences → step 8.
+Go back by the reason: the argument → step 1; the material → step 3; the figures → step 4; the sentences → step 8. Whichever step you go back to, first read the reference for the outline's `type` again, and record what it asks to compare after a rewrite (for a proposal, the prose lines and characters) before changing the document.

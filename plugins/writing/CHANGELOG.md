@@ -2,6 +2,16 @@
 
 Changes to the writing plugin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the `version` in plugin.json.
 
+## [0.3.0] - 2026-12-12
+
+### Added
+- `references/proposal.md`: the document type for a proposal that asks the reader to decide. Figures and tables carry it and each chapter's prose is its one-sentence point plus at most one or two sentences (a table cell holds one or two items); the usual chapter flow from background and problem to what we ask of you, with options compared side by side including running cost; phases as tables inside one chapter, not chapters; specs kept as a "category / item / spec" table and detailed architecture moved to an appendix, not deleted; one or two sentences above each screenshot; one-line figure notes; a "what we want to confirm" table only for items with options given; no PoC findings in the proposal; prose lines and characters counted before and after a rewrite. Picked with `type: proposal` in the outline
+- `argument-shapes.md`: readers with no standard of their own. Do not ask them to choose; lay out the common options, recommend one with the reason and say what you need from them; when there is a prototype or a demo, build it on the recommendation and show it; ask only for facts of how they work today (in `inform`, those become conditions). The outline's `reader:` line records it
+
+### Changed
+- `research-report.md`: one consultation per document; two questions from the same meeting get two documents
+- `doc-flow` now triggers on proposal requests, and step 1 reads the reference named by the outline's `type`
+
 ## [0.2.0] - 2026-12-11
 
 ### Changed
