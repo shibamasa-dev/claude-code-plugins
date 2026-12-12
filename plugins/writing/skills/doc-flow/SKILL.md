@@ -118,7 +118,7 @@ Save the answer as `argument-read.md`. A mismatch with the outline's conclusion,
 
 Open the deliverable the way the reader will receive it: the built HTML in a browser, the PDF, the CMS preview, the slide or the printout. Look at the composed page, not a figure on its own: a figure whose colors or spacing come from the page looks different alone. Check every figure, table and screenshot at full size against `elements.md`: nothing overlaps or is cut off, the smallest text can be read, every table has its columns in place, colors still read in black and white when it will be printed, and nothing in an image must not leave. When the reader may open it on a phone, look at a narrow width too.
 
-Fix what you find in step 5 and run step 6 again. When the deliverable cannot be opened here (no browser, no build, no access to the CMS), report "not visually checked" and what was not looked at; never say it was looked at.
+Fix what you find in step 5, run step 6 again, then rebuild the deliverable and look at it once more, so the report describes the version that is sent. When the deliverable cannot be opened here (no browser, no build, no access to the CMS), report "not visually checked" and what was not looked at; never say it was looked at.
 
 ### 9. Check skills
 

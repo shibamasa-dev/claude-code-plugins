@@ -392,6 +392,11 @@ class Elements(Base):
                           "表計算のファイルにまとめています。\n\n![いまのパスワードの置き場](img/now.png)")
         self.assertNotIn("xref-undefined", ids(out, "report"))
 
+    def test_a_word_that_starts_with_a_counter_is_not_a_count(self):
+        out = self.report("図1 人員の配置を示します。表2 回答の内訳です。差し替えは図 2 枚目と表 3 件です。\n\n"
+                          "![いまのパスワードの置き場](img/now.png)")
+        self.assertEqual(len(re.findall(r"(?m)^report xref-undefined: ", out)), 2, out)
+
     def test_english_labels_are_read_the_same_way(self):
         out = self.report("Passwords sit in a shared spreadsheet (Fig. 1); Figure 3 shows who opens it.\n\n"
                           "![Where passwords are kept](img/now.png)\n\nFigure 1: Where passwords are kept")
@@ -407,6 +412,12 @@ class Elements(Base):
         out = self.report("社員 40 名で、パスワードは表計算のファイルで共有しています。<!-- TODO 人数を確かめる -->\n\n"
                           "![いまのパスワードの置き場](img/now.png)\n\n設定ファイルの例です。\n\n"
                           "```yaml\nvault: shared  # TODO: name\n```\n\n画面には `TODO` の欄があります。")
+        self.assertNotIn("open-items", ids(out, "report"))
+
+    def test_markers_in_code_spans_with_longer_delimiters_are_not_open_items(self):
+        out = self.report("社員 40 名で、パスワードは表計算のファイルで共有しています。\n\n"
+                          "![いまのパスワードの置き場](img/now.png)\n\n"
+                          "画面には ``TODO`` の欄と ``a `TODO` b`` の欄があります。")
         self.assertNotIn("open-items", ids(out, "report"))
 
     def test_a_skipped_heading_level_is_reported(self):

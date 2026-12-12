@@ -376,16 +376,17 @@ def count_headings(text):
 # A figure or table number: 図2, 表1, Figure 2, Fig. 2, Table 1 (also 2.1 or 2-1). Not a number: 図 and 表 right after
 # another kanji (地図1枚, 代表1名), an English label glued to its number (table136, an identifier), or a number that
 # starts with 0. In running text a number followed by a counter (COUNTERS) is a count, not a reference ("表 0 件",
-# "図 3 つ"); a caption's title may start with one ("図1：人数の内訳").
+# "図 3 つ", "図 2 枚目"); a word that only starts with one is not ("図1 人員の配置"). A caption's title may start with
+# one ("図1：人数の内訳").
 COUNTERS = "件|行|列|つ|個|枚|名|人|本|回|点|種|項|以上|以下|未満"
 LABEL = r"(?:(?<![々㐀-鿿])(図|表)\s*|(?<![A-Za-z])(Figure\s|Table\s|Fig\.)\s*)([1-9]\d*(?:[.-]\d+)*)(?![\d.-]*\d)"
 XREF_DEF = re.compile(LABEL, re.I)
-XREF = re.compile(LABEL + r"(?!\s*(?:%s))" % COUNTERS, re.I)
+XREF = re.compile(LABEL + r"(?!\s*(?:%s)[目分]?(?![々㐀-鿿]))" % COUNTERS, re.I)
 CAPTION_SEP = re.compile(r"\s*[:：.．](?!\d)")  # a caption line: the label, the number, then a colon or a period
 MD_IMAGE = re.compile(r"!\[([^\]]*)\]\([^)]*\)")
 HTML_CAPTION = re.compile(r"<(figcaption|caption)\b[^>]*>(.*?)</\1>", re.I | re.S)
 OPEN_ITEM = re.compile(r"(?<![A-Za-z])(?:TODO|TBD|FIXME|XXX)(?![A-Za-z])|要確認")
-INLINE_CODE = re.compile(r"`[^`\n]*`")
+INLINE_CODE = re.compile(r"(`+)[^\n]*?(?<!`)\1(?!`)")  # a code span: the same run of backticks on both ends
 
 
 def xref_key(m):
