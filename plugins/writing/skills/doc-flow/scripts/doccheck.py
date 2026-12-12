@@ -19,7 +19,12 @@ Exit status: 0 no failures, 1 at least one failure, 2 a file could not be read o
 Fail ids: approval, outline, figures-zero, chapters.
 Report ids: chapter-wording, figure-list, conclusion-chapter, conclusion-first-chapter, changes-after-approval,
 prose-chars, tables, headings, figures, prose-per-figure; and, only when there is a finding, the rules of
-references/elements.md that can be counted: heading-skip, open-items, xref-undefined, xref-duplicate.
+references/elements.md that can be counted: heading-skip, open-items, xref-undefined, xref-duplicate; and
+conclusion-strength, when the paragraph holding the conclusion anchor drops a hedge the outline's conclusion has
+or adds a word of certainty it lacks (a prompt for step 7's comparison, not a judgment of the meaning).
+
+The optional `size: short` line takes part in the approval hash only when it is present, so an outline approved
+without it keeps its approval, and adding it after approval needs the gate again.
 
 Known types are the files in references/ other than argument-shapes.md, examples.md and elements.md; known shapes are the
 "## <name>: ..." headings of argument-shapes.md. A promoted reference is known as soon as it is added.
@@ -76,6 +81,12 @@ CONCLUSION_KEYS = ("conclusion", "would change if")  # not required for inform
 # figures, clippings and the Changes after approval section can change without a new approval.
 HASH_KEYS = ("shape", "question", "reader", "after reading", "scope", "conclusion", "would change if", "figures")
 FIGURES_NONE = re.compile(r"^none\s*\(\s*\S.*\)$", re.I)
+SIZES = ("short",)
+# Words that soften or harden a conclusion. Japanese entries are data matched in Japanese text.
+HEDGES = re.compile(r"可能性|見込|考えられ|と考え|だろう|でしょう|かもしれ|おそれ|場合は|場合に|条件|"
+                    r"\b(?:may|might|could|likely|probably|possibly|expect\w*|if|unless|suggests?)\b", re.I)
+STRONG = re.compile(r"必ず|確実|間違いなく|絶対|断言|唯一|べきです|べきである|すぐに|全社|全員|"
+                    r"\b(?:always|certainly|definitely|guarantee\w*|must|never|only|immediately)\b", re.I)
 APPROVED = re.compile(r"^approved:\s*(\d{4}-\d{2}-\d{2})\s+([0-9a-f]{12})\s*$", re.M)
 FENCE = re.compile(r"^\s*(`{3,}|~{3,})(.*)$")
 
@@ -163,6 +174,8 @@ def mermaid_blocks(text):
 def argument_hash(o):
     """Hash of the argument fields, so the approval goes stale only when the argument changes."""
     fields = {key: re.sub(r"\s+", " ", norm(o["keys"].get(key, ""))) for key in HASH_KEYS}
+    if "size" in o["keys"]:
+        fields["size"] = norm(o["keys"]["size"]).lower()
     fields["chapters"] = [[norm(c["role"]).lower(), re.sub(r"\s+", " ", norm(c["claim"]))] for c in o["chapters"]]
     data = json.dumps(fields, ensure_ascii=False, sort_keys=True)
     return hashlib.sha256(data.encode("utf-8")).hexdigest()[:12]
@@ -255,6 +268,12 @@ def outline_problems(o):
                          % (i, ch["role"], ", ".join(ROLES)))
         elif role in CLAIM_ROLES and not ch["claim"]:
             probs.append("chapter %d is %s and has no claim" % (i, role))
+    if "size" in k and norm(k["size"]).lower() not in SIZES:
+        probs.append("size '%s' is not one of %s (leave the line out for a document of usual length)"
+                     % (k["size"], ", ".join(SIZES)))
+    elif "size" in k and shape != "inform" and not k.get("conclusion anchor"):
+        probs.append("size: short needs a conclusion anchor, so check can compare the body's conclusion with the "
+                     "outline's when step 7 is skipped")
     cc = k.get("conclusion chapter", "")
     if cc and not (re.fullmatch(r"[0-9]+", cc) and int(cc) <= n):
         probs.append("conclusion chapter '%s' is not 0..%d" % (cc, n))
@@ -566,6 +585,9 @@ def cmd_check(args):
             if re.fullmatch(r"[0-9]+", cc) and first != int(cc):
                 reports.append(("conclusion-chapter", "the conclusion anchor first appears in chapter %d, the "
                                 "outline names chapter %s (0 is the lead)" % (first, cc)))
+            strength = conclusion_strength(k.get("conclusion", ""), anchor_paragraph(chapters[first], anchor))
+            if strength:
+                reports.append(("conclusion-strength", strength))
 
     reports += heading_skips(dtext) + open_items(dtext) + xref_problems(dtext)
     reports.append(("changes-after-approval", str(len(o["changes"]))))
@@ -581,6 +603,32 @@ def cmd_check(args):
     for rid, msg in reports:
         print("report %s: %s" % (rid, msg))
     return 1 if fails else 0
+
+
+def anchor_paragraph(chapter, anchor):
+    """The paragraph (lines between blank lines) of a chapter where the conclusion anchor first appears."""
+    para = []
+    for line in [chapter["heading"]] + chapter["lines"] + [""]:
+        if line.strip():
+            para.append(line)
+            continue
+        if anchor in norm("\n".join(para)):
+            return "\n".join(para)
+        para = []
+    return ""
+
+
+def conclusion_strength(outline_text, body_text):
+    """Say how the body's statement of the conclusion is stronger than the outline's, or return ''."""
+    said = []
+    if HEDGES.search(outline_text) and not HEDGES.search(body_text):
+        said.append("the outline's conclusion is hedged (%s) and the paragraph with the anchor has no hedge"
+                    % HEDGES.search(outline_text).group(0))
+    added = sorted({m.group(0) for m in STRONG.finditer(body_text)} - {m.group(0) for m in STRONG.finditer(outline_text)})
+    if added:
+        said.append("the paragraph with the anchor adds %s, which the outline's conclusion does not say"
+                    % ", ".join("'%s'" % w for w in added))
+    return "; ".join(said)
 
 
 def first_paragraph(lines, opening_table=False):

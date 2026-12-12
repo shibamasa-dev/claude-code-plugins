@@ -64,3 +64,7 @@ A document that asks an outside reader (a client, a manager, an approver) to dec
 ## Check
 
 When rewriting a proposal, count the prose before and after and show both in the report to the user: `check` reports `prose-chars`, which skips tables with or without outer pipes; count prose lines by hand, as lines of running text outside tables, figures, code blocks and headings (a list item is one line). Text moved into table cells is not a cut: when the prose falls but the cells grow by the same text, nothing was shortened.
+
+## Short documents
+
+A proposal of about two pages or less may carry `size: short` in its outline. It may skip step 7, the argument read by another model; the gate, the structural check, the look at the rendered page and the check skills still run. Leave the line out when the proposal asks the reader to decide something they cannot undo, or when it was sent back before for its argument.

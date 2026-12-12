@@ -43,6 +43,7 @@ Decide the document type (a research report, a proposal that asks the reader to 
 - One line per chapter: the H2 heading as it will appear, its role (`context`, `analysis`, `judgment`, `information`, `appendix`), and its claim. Analysis and judgment chapters need a claim that could turn out wrong.
 - Figures (structure) and clippings (evidence from the sources), each with the string by which it will be found in the document (a planned image path, include file name or caption; use that string when you embed it), the chapter whose claim it supports, and what it shows. When the document really needs none, write `figures: none (<reason>)` instead.
 - Under "Applied from the guide": each lesson and reader assumption the outline follows, from either guide.
+- `size: short` for a document of about two pages or less, when its type's reference has a Short documents section; leave the line out otherwise. It is part of the approval, and needs a `conclusion anchor` unless the shape is `inform`. The reference says which steps such a document may skip (for `other (<name>)`: step 7 only); the gate and the structural check always run.
 
 When the material is already in hand (a proposal, a rewrite), the outline can be final now. Otherwise gather only what is needed to state the question and a provisional answer.
 
@@ -54,6 +55,8 @@ Show the outline and ask the user to approve it, with a question they answer (As
 - Changes: edit the outline, ask again.
 - Nobody can answer (a scheduled run, no user reachable): write the outline, report its path to whoever started the session, and stop. Do not approve it yourself and do not continue after a timeout.
 
+When the material changes the conclusion (step 3), the gate sees only the change. Before editing the outline, add a line under "Conclusion changes": the old conclusion, the new one, and the evidence that moved it (where it is in `material.md`). Show the user that line, with any `would change if` or chapter claim that changes along with it, and ask as above. On a yes, edit those fields and run `approve` again; with nobody to answer, write the line and stop. A changed question, reader or scope, or a chapter added or removed, is not a conclusion change: show the whole outline.
+
 Changing an argument field later, or adding or removing a chapter, needs the gate again; `check` fails until it is re-approved. Heading wording and figures or clippings can change without it: note each change under "Changes after approval" in the outline and name it in the final report. Going from `figures: none` to having figures, or the other way, changes an argument field and needs the gate again.
 
 ### 3. Material
@@ -62,7 +65,7 @@ Gather per chapter claim, and look for evidence against each claim too. Keep mat
 
 In `material.md`, per chapter, note the counter-evidence you discarded and why; it goes into the final report.
 
-Material that changes the conclusion or a chapter's claim is a normal outcome, not a failure: update the outline and go back to step 2.
+Material that changes the conclusion or a chapter's claim is a normal outcome, not a failure; do not hold on to the first conclusion to avoid the gate. Write the change under "Conclusion changes" and take it to the gate as a diff (step 2).
 
 When a skill that saves and numbers sources is installed, use it. Otherwise put the URL next to each claim and report "sources not archived or matched".
 
@@ -91,7 +94,7 @@ It reads the document as it renders: HTML comments outside code blocks are skipp
 | `figures-zero` | no figure or clipping, and no approved `figures: none (<reason>)` | 4 |
 | `chapters` | the number of chapters differs from the outline, or they come in another order | 5, or 1 if the outline should change |
 
-`report` lines are information, not targets: `chapter-wording` (a heading differs from the outline), `figure-list` (a planned figure is not found), `conclusion-chapter` and `conclusion-first-chapter` (where the conclusion anchor appears), `changes-after-approval`, and prose characters, tables, headings, figures, prose per figure. Three come from `elements.md`; fix what they find before sending, unless the finding does not hold (a reference to another document's figure): `heading-skip` (a heading level skipped), `open-items` (an open-item marker left in) and `xref-undefined` / `xref-duplicate` (a figure or table number referred to with no caption, or given by two captions). Length and the number of tables do not decide whether a reader accepts a document, and a minimum number of figures would be a quota. Name the reports that matter in the final report.
+`report` lines are information, not targets: `chapter-wording` (a heading differs from the outline), `figure-list` (a planned figure is not found), `conclusion-chapter` and `conclusion-first-chapter` (where the conclusion anchor appears), `conclusion-strength` (the paragraph with the anchor drops a hedge the outline's conclusion has, or adds a word of certainty it lacks; a prompt for step 7's comparison), `changes-after-approval`, and prose characters, tables, headings, figures, prose per figure. Three come from `elements.md`; fix what they find before sending, unless the finding does not hold (a reference to another document's figure): `heading-skip` (a heading level skipped), `open-items` (an open-item marker left in) and `xref-undefined` / `xref-duplicate` (a figure or table number referred to with no caption, or given by two captions). Length and the number of tables do not decide whether a reader accepts a document, and a minimum number of figures would be a quota. Name the reports that matter in the final report.
 
 When the type's reference has a Check section (a blog article's preflight list, a proposal's prose count), go through it now.
 
@@ -100,6 +103,8 @@ When the type's reference has a Check section (a blog article's preflight list, 
 ```bash
 CLAUDE_PLUGIN_DATA='${CLAUDE_PLUGIN_DATA}' python3 ${CLAUDE_PLUGIN_ROOT}/skills/doc-flow/scripts/doccheck.py skeleton <document.md> --outline <outline.md> --full <N> [--full <N>]
 ```
+
+A `size: short` document may skip this step when its type's reference allows it; the report says it was skipped and why, and that the body was compared with the outline only through `conclusion-strength`.
 
 The skeleton holds the title, the reader, the after-reading action, every heading with its first paragraph, the figures, and the full text of the chapters named with `--full` (one or two, the ones carrying the most weight). Add the reader's block from the guide. Give this to a new subagent (not a fork), on a Claude model other than the one writing when the Agent tool takes a model (for example `sonnet` when the writer is Opus). Give it nothing else: not the outline's conclusion, not the material. An outside model (Gemini, Codex) reads it only when the user agrees to send the text out.
 
@@ -110,8 +115,9 @@ Ask for this, in this form:
 3. For each full chapter: does the body support the chapter's opening claim?
 4. Paragraphs that do not matter to this reader.
 5. The missing step in the argument, if any.
+6. The conclusion's conditions (when, for whom, on what assumption it holds), how certain the body says it is (the words that say so), and what it asks the reader to do.
 
-Save the answer as `argument-read.md`. A mismatch with the outline's conclusion, or a "no", is a diagnosis, not an automatic restart: decide whether the body's writing is at fault (fix it in step 5) or the outline's argument is (step 1, then the gate), and say which in the report. An "unclear" chapter is rewritten and the read runs once more; if it is still unclear, show the user. After any change to the body, run step 6 again, so the final report gives the results for the document as sent.
+Save the answer as `argument-read.md`. Then compare items 1 and 6 with the outline's `conclusion`, `would change if` and `after reading`. A body that states the conclusion more strongly than the approved outline (fewer conditions, more certainty, a bigger request) is a finding: soften the body in step 5, or, when the material supports the stronger claim, take it to the gate as a conclusion change. A mismatch with the outline's conclusion, or a "no", is a diagnosis, not an automatic restart: decide whether the body's writing is at fault (fix it in step 5) or the outline's argument is (step 1, then the gate), and say which in the report. An "unclear" chapter is rewritten and the read runs once more; if it is still unclear, show the user. After any change to the body, run step 6 again, so the final report gives the results for the document as sent.
 
 ### 8. Look at it as the reader will
 
@@ -131,7 +137,7 @@ Run the installed check skills in this order:
 
 Never imitate a missing check skill; a check that did not run is reported as not run.
 
-Then report to the user: the check results and the reports that matter, whether the deliverable was looked at as rendered (or "not visually checked"), the argument read and what was done about it, the counter-evidence discarded and why, the changes after approval, any requested count not met and why, and the layers not checked.
+Then report to the user: the check results and the reports that matter, whether the deliverable was looked at as rendered (or "not visually checked"), the argument read and what was done about it, the counter-evidence discarded and why, the changes after approval and the conclusion changes, the steps skipped for `size: short` and why, any requested count not met and why, and the layers not checked.
 
 After the report, run `doccheck.py gaps` and offer what it lists as candidates (see "Promote"). This is the only place in the flow that offers a promotion; never at step 1, where it would interrupt the document being started.
 

@@ -142,3 +142,7 @@ After the structural check (step 6), before the argument read:
 - Technical claims are specific enough to be checked: versions, commands, numbers.
 - The article has enough context to be read months later: dates, versions, links.
 - The close is not a summary.
+
+## Short documents
+
+A article of about two pages or less may carry `size: short` in its outline. It may skip step 7, the argument read by another model; the gate, the structural check, the look at the rendered page and the check skills still run. Leave the line out when the article asks the reader to decide something they cannot undo, or when it was sent back before for its argument.

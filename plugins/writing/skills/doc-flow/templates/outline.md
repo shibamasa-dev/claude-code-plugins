@@ -15,6 +15,7 @@ Optional (delete the lines you do not use):
 - figures: none (<why the document needs no figure or clipping>)
 - conclusion anchor: <a short phrase the document will contain where it states the conclusion; check reports where it first appears>
 - conclusion chapter: <the chapter that states the conclusion; 0 is the lead before chapter 1>
+- size: <short: about two pages or less, and the type's reference has a Short documents section; needs a conclusion anchor unless the shape is inform>
 - narrator: <for an article: whose name it is published under, and where the voice comes from (a voice file or skill, the guide's Voice section, or none)>
 
 ## Chapters
@@ -29,6 +30,10 @@ Optional (delete the lines you do not use):
 ## Clippings
 
 - <a string found in the document> | chapter <N> | <what it shows, and its source>
+
+## Conclusion changes
+
+- <date> | old: <the conclusion before> | new: <the conclusion now> | evidence: <what moved it, and where it is in material.md>
 
 ## Changes after approval
 
