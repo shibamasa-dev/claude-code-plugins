@@ -45,9 +45,9 @@ A document that asks an outside reader (a client, a manager, an approver) to dec
 
 ## Body
 
-- Prose per chapter: the chapter's point in one sentence, then at most one or two sentences. Everything else is a figure or a table.
+- Prose per chapter: the chapter's point in one sentence, then at most one or two sentences. Everything else is a figure or a table. The sentences above each screenshot and the one-line figure notes do not count toward this limit.
 - A table cell holds one or two items. When a cell needs a sentence of explanation, the explanation belongs in the one-sentence point above the table, or the row belongs in another table.
-- The first chapter may open with a table of what you want to confirm: "what we want to confirm / our recommendation / details" (the details column names the chapter that explains it). Call it what you want to confirm, not decisions the reader must make, and list only items for which the proposal gives options.
+- The first chapter may open with a table of what you want to confirm: "what we want to confirm / our recommendation / details" (the details column names the chapter that explains it). Call it what you want to confirm, not decisions the reader must make, and list only items for which the proposal gives options. The skeleton for the argument read (step 7) shows only a chapter's first paragraph and skips tables, so pass this chapter with `--full`.
 - Options compared: one table with every option in a column and the same rows for each, including initial cost and running cost (per month or per year). The recommendation and its reason sit above the table in one or two sentences.
 - Specs: a "category / item / spec" table, in a section of its own or in the appendix.
 - Screenshots: one or two sentences above each image saying which operation it shows and in what state ("After the approver presses Approve: the request moves to the Done list"). Alt text is not seen in a rendered or printed document, so it does not count as the explanation.
@@ -56,4 +56,4 @@ A document that asks an outside reader (a client, a manager, an approver) to dec
 
 ## Check
 
-When rewriting a proposal, count the prose before and after and show both in the report to the user: `check` reports `prose-chars`; count prose lines by hand, as lines of running text outside tables, figures, code blocks and headings (a list item is one line). Text moved into table cells is not a cut: when the prose falls but the cells grow by the same text, nothing was shortened.
+When rewriting a proposal, count the prose before and after and show both in the report to the user: `check` reports `prose-chars`; count prose lines by hand, as lines of running text outside tables, figures, code blocks and headings (a list item is one line). `prose-chars` skips only table rows that start with `|`, so give every table a leading `|` in both versions before comparing. Text moved into table cells is not a cut: when the prose falls but the cells grow by the same text, nothing was shortened.
