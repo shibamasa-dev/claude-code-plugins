@@ -1,6 +1,6 @@
 ---
 name: doc-flow
-description: Runs the flow and the gates for writing a document for outside readers (a research report or a proposal for a client). Starts from the question, the reader and a provisional conclusion that the user approves at a gate, lets the material change that conclusion (back through the gate), keeps material whose conditions hold for the reader's, plans figures and source clippings per chapter claim, checks the structure with a script, has a fresh reader on another model read the argument before the sentence checks, records send-back lessons, and logs cases the references miss so repeated ones can be promoted. Calls the installed check skills. Use when asked to write a report, research summary, briefing or proposal for a client or another team, when a document was sent back, or in Japanese 「調査レポートを書いて」「客先向けにまとめて」「報告書を作って」「提案書を書いて」「提案資料を作って」「提案書が差し戻された」「レポートが差し戻された」「書き直して」「論旨が無いと言われた」「図が無いと言われた」. Not for reviewing a finished document only (use a document-review skill) or for sentence-level rewriting.
+description: Runs the flow and the gates for a document for outside readers: a research report or a proposal for a client, or a long-form public article (tech blog post, essay, how-to). An outline of the question, the reader and a provisional conclusion is approved at a gate and the material may change it; figures and clippings are planned per chapter claim; a script checks the structure; a fresh reader on another model reads the argument before the sentence checks; send-back lessons are recorded and cases the references miss are logged for promotion. Calls the installed check skills. Use when asked to write a report, briefing or proposal for a client or another team, or a blog or technical article, when a document was sent back, or in Japanese 「調査レポートを書いて」「客先向けにまとめて」「報告書を作って」「提案書を書いて」「提案資料を作って」「ブログ記事を書いて」「技術記事を書いて」「記事にまとめて」「提案書が差し戻された」「レポートが差し戻された」「書き直して」「論旨が無いと言われた」「図が無いと言われた」. Not for reviewing a finished document only (use a document-review skill), sentence-level rewriting, or social posts (X, short announcements).
 last_reviewed: 2026-12-12
 review_after: 2027-06-12
 ---
@@ -9,7 +9,7 @@ review_after: 2027-06-12
 
 Owns the order of the work and the gates for a document someone outside the team will read. It does not judge sentences or layout itself; the check skills do that. A document can pass every sentence and layout check and still be sent back: when material is gathered before the question is clear, the material shapes the argument; figures added after writing leave the text to carry everything; a quota drags in material that does not apply to the reader. So the question and a provisional answer come first, the material is allowed to change the answer, and the gates sit only where a wrong turn is expensive.
 
-Files of this skill: `references/<document type>.md` (one per type: `research-report.md`, `proposal.md`), `references/argument-shapes.md`, `references/examples.md`, `templates/outline.md`, `templates/writing-guide.md`, `scripts/doccheck.py`. Run the script as
+Files of this skill: `references/<document type>.md` (one per type: `research-report.md`, `proposal.md`, `blog-article.md`), `references/argument-shapes.md`, `references/examples.md`, `templates/outline.md`, `templates/writing-guide.md`, `scripts/doccheck.py`. Run the script as
 
 ```bash
 CLAUDE_PLUGIN_DATA='${CLAUDE_PLUGIN_DATA}' python3 ${CLAUDE_PLUGIN_ROOT}/skills/doc-flow/scripts/doccheck.py <command>
@@ -34,7 +34,7 @@ A request to check a finished document starts at step 6, against its approved ou
 
 First run `doccheck.py gaps`. When it prints a `promote` line, tell the user what has reached the threshold (a type or shape that needed `other (...)` three times, or the same lesson logged three times) and offer to promote it (see "Promote" below) before or after this document, as they prefer. Lessons that read alike but are worded differently are not counted together by the script: judge them yourself, and when three say the same thing, offer them too.
 
-Decide the document type (a research report, or a proposal that asks the reader to decide) and write it as the outline's `type`, the name of its reference file. When no reference fits (a manual, a postmortem), write `type: other (<name>)` with a short generic English name (lowercase, words joined by `-`, as the reference file would be named), read the reference closest to it, and say in the final report that no reference covers this type yet. Then read, in this order: that type's reference (`references/research-report.md` or `references/proposal.md`), `references/argument-shapes.md`, `references/examples.md`, and the project's `writing-guide.md` (the lessons whose scope matches this reader or document type, the reader's block under Readers, and the real pairs under Examples). Then fill `templates/outline.md`, in the document's language:
+Decide the document type (a research report, a proposal that asks the reader to decide, or a blog article for public readers) and write it as the outline's `type`, the name of its reference file. When no reference fits (a manual, a postmortem), write `type: other (<name>)` with a short generic English name (lowercase, words joined by `-`, as the reference file would be named), read the reference closest to it, and say in the final report that no reference covers this type yet. Then read, in this order: that type's reference (`references/research-report.md`, `references/proposal.md` or `references/blog-article.md`), `references/argument-shapes.md`, `references/examples.md`, and the project's `writing-guide.md` (the lessons whose scope matches this reader or document type, the reader's block under Readers, the real pairs under Examples, and for an article the Voice section). Then fill `templates/outline.md`, in the document's language:
 
 - `question`, `reader` (their block's name in the guide, or a short description when there is none), `after reading`, `scope`.
 - `shape`: one primary shape; chapters of another shape may sit inside it. When none of the shapes fits, write `shape: other (<name>)` instead of forcing the document into one; it still needs a conclusion (only `inform` goes without), gets no shape-specific checks, and the final report says that no shape covers it yet.
@@ -90,6 +90,8 @@ It reads the document as it renders: HTML comments outside code blocks are skipp
 
 `report` lines are information, not targets: `chapter-wording` (a heading differs from the outline), `figure-list` (a planned figure is not found), `conclusion-chapter` and `conclusion-first-chapter` (where the conclusion anchor appears), `changes-after-approval`, and prose characters, tables, headings, figures, prose per figure. Length and the number of tables do not decide whether a reader accepts a document, and a minimum number of figures would be a quota. Name the reports that matter in the final report.
 
+When the type's reference has a Check section (a blog article's preflight list, a proposal's prose count), go through it now.
+
 ### 7. Argument read
 
 ```bash
@@ -124,7 +126,7 @@ Then report to the user: the check results and the reports that matter, the argu
 
 ### 9. Send-back
 
-When the reader sends the document back, record the lessons before changing anything else. With no guide, offer again to create one; when that is declined or nobody can answer, put the lessons in the report to the user instead, in the same form. One line per lesson under Lessons in `writing-guide.md`, with its scope (a reader, a document type, or all), where the send-back is recorded, and the reader's own words kept apart from the lesson drawn from them. A standing assumption about the reader goes under their block in Readers. Then take stock of the lines with the same scope: merge duplicates, and rewrite or delete what the new line supersedes.
+When the reader sends the document back (for an article: an editor, a reviewer, or the author after reading the draft), record the lessons before changing anything else. With no guide, offer again to create one; when that is declined or nobody can answer, put the lessons in the report to the user instead, in the same form. One line per lesson under Lessons in `writing-guide.md`, with its scope (a reader, a document type, or all), where the send-back is recorded, and the reader's own words kept apart from the lesson drawn from them. A standing assumption about the reader goes under their block in Readers. Then take stock of the lines with the same scope: merge duplicates, and rewrite or delete what the new line supersedes.
 
 Also log each lesson whose scope is a document type or all, whether or not there is a guide:
 
