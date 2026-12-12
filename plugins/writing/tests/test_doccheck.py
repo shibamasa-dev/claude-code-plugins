@@ -704,7 +704,7 @@ class Gaps(Base):
 
     def test_a_candidate_promoted_before_says_where(self):
         # a type kept in the user's guide is still other (<name>) in outlines, so it is logged and counted again;
-        # gaps says where it went, so the next offer is for a wider scope only
+        # gaps says which scope it went to, so the next offer can skip a guide that already has it
         for q in ("一", "二", "三"):
             run("approve", self.other_outline(question=q))
         run("gap", "done", "--to", "user", "type", "manual", "--date", "2026-12-01")

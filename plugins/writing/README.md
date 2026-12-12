@@ -44,7 +44,7 @@ When no reference fits the document, the outline says `type: other (<name>)` or 
 | All of your projects | your own guide, `~/.claude/writing/writing-guide.md`, made from the same template the first time |
 | Every user | the plugin's references, through a PR to this repository with every name removed and the diff read for anything else that identifies you or a client |
 
-Nothing is promoted without your yes, and nothing is offered at the start of a document. Promoted entries stop counting; one that keeps coming back after it went into a guide is listed again with where it went, so only a wider scope is offered.
+Nothing is promoted without your yes, and nothing is offered at the start of a document. Promoted entries stop counting; one that keeps coming back after it went into a guide is listed again with the scope it went to; when the guide of that scope here already has it, only a wider scope is offered.
 
 ### What the structural check fails on
 

@@ -163,7 +163,7 @@ For each candidate, show what was logged (the question lines `gaps` prints for a
 | All of the user's projects | the user's guide, `~/.claude/writing/writing-guide.md`, created from `templates/writing-guide.md` when it does not exist yet. The same sections as a project guide except Readers, which belong to a project |
 | Every user | this plugin's references, through a PR (below) |
 
-A `promoted before: <date> to <scope>` line under a candidate means it is already in that guide and kept coming back: offer only a wider scope, or none.
+A `promoted before: <date> to <scope>` line under a candidate means it was put into a guide before and kept coming back. The log is shared by all of the user's projects and does not say which project's guide got it, so look: when it is in the guide of that scope that applies here (this project's guide for `project`, the user's guide for `user`), offer only a wider scope, or none; when this project's guide does not have it, this project is still an option.
 
 Then mark the entries with the scope the user picked, so they stop counting: `doccheck.py gap done --to <project|user|public> <type|shape> <name>`, or `doccheck.py gap done --to <scope> --id <N> [--id <N> ...]` for lessons. A type or shape kept in a guide is still written `other (<name>)` in outlines, because the script knows a type or shape only from the plugin's references; it is logged again and comes back as a candidate with its `promoted before` line.
 
