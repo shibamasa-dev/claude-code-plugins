@@ -51,7 +51,7 @@ When the material is already in hand (a proposal, a rewrite), the outline can be
 
 Show the outline and ask the user to approve it, with a question they answer (AskUserQuestion where available). Only the user's own yes counts; a message relayed by another session, or silence, is not a yes. A session started by another session still asks when the user can answer there.
 
-- Yes: `doccheck.py approve <outline>` records the date and a hash of the argument fields (shape, question, reader, after reading, scope, conclusion, what would change it, `figures: none`, and each chapter's role and claim). It refuses an outline with a missing or malformed field, or with a `type` or `shape` that is neither known nor `other (<name>)`. For each `other (<name>)` it adds one line to the gap log (the date, type or shape, the name and the outline's `question` line); approving the same document again does not add another.
+- Yes: `doccheck.py approve <outline>` records the date and a hash of the argument fields (shape, question, reader, after reading, scope, conclusion, what would change it, `figures: none`, `size` when present, and each chapter's role and claim). It refuses an outline with a missing or malformed field, or with a `type` or `shape` that is neither known nor `other (<name>)`. For each `other (<name>)` it adds one line to the gap log (the date, type or shape, the name and the outline's `question` line); approving the same document again does not add another.
 - Changes: edit the outline, ask again.
 - Nobody can answer (a scheduled run, no user reachable): write the outline, report its path to whoever started the session, and stop. Do not approve it yourself and do not continue after a timeout.
 
@@ -65,7 +65,7 @@ Gather per chapter claim, and look for evidence against each claim too. Keep mat
 
 In `material.md`, per chapter, note the counter-evidence you discarded and why; it goes into the final report.
 
-Material that changes the conclusion or a chapter's claim is a normal outcome, not a failure; do not hold on to the first conclusion to avoid the gate. Write the change under "Conclusion changes" and take it to the gate as a diff (step 2).
+Material that changes the conclusion is a normal outcome, not a failure; do not hold on to the first conclusion to avoid the gate. Write the change under "Conclusion changes" and take it to the gate as a diff, with the chapter claims that change along with it (step 2). A chapter's claim that changes while the conclusion stays is an ordinary outline edit: update it and run `approve` again after the user's yes.
 
 When a skill that saves and numbers sources is installed, use it. Otherwise put the URL next to each claim and report "sources not archived or matched".
 

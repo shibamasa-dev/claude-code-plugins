@@ -553,7 +553,7 @@ def cmd_check(args):
         fails.append(("approval", "the outline has no approved: line (run approve after the user says yes)"))
     elif not approved:
         fails.append(("approval", "the argument changed after approval on %s (shape, question, reader, scope, "
-                      "conclusion, what would change it, figures, or a chapter's role or claim); get it approved "
+                      "conclusion, what would change it, figures, size, or a chapter's role or claim); get it approved "
                       "again" % m.group(1)))
     for p in outline_problems(o):
         fails.append(("outline", p))
