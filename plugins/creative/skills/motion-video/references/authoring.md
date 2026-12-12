@@ -77,6 +77,7 @@ storyboard turns these fields directly into the scene table and the cut sheet (1
 | `W`, `H` | Pixels of the aspect (16:9=1920x1080 / 9:16=1080x1920 / 1:1=1080x1080 / 4:5=1080x1350) |
 | `L` | Layout (7.) |
 | `M` / `D` | Motion helpers / drawing helpers |
+| `S` | Screen-recording helpers: time map, camera, framed window, cursor, transitions, highlights (`references/screen-techniques.md`). Also importable in video.js as `/runtime/screen.js` |
 | `brand` | Contents of brand.json (`brand.colors.primary` etc.) |
 | `meta`, `fps`, `duration` | Values from meta |
 | `beats` | `M.beatGrid(meta.audio.bpm, …)` |
@@ -109,6 +110,8 @@ const inn = M.spring(t - (end + 0.15), 'default');                  // new text 
 ## 6. Drawing helpers (ctx.D)
 
 `D.fill(g, W, H, color)` / `D.roundRect(g, x, y, w, h, r)` (only builds the path. Do fill/stroke/clip yourself) / `D.text(g, …)` / `D.image(g, …)` / `D.wrapLines(g, text, maxWidth)`
+
+For a screen recording (zoom and pan, framed window, redrawn cursor, transitions), use `ctx.S` and read `references/screen-techniques.md`.
 
 ## 7. Re-layout per aspect
 

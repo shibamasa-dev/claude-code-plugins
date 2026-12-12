@@ -2,6 +2,13 @@
 
 Changelog of the creative plugin (named docs up to 0.1.4). Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow `version` in plugin.json.
 
+## [0.9.0] - 2026-12-12
+
+### Added
+- motion-video: screen-recording helpers in `scripts/runtime/screen.js`, available as `ctx.S` and importable from `video.js` as `/runtime/screen.js`. A time map for fast-forwarding idle stretches and cutting (output time ↔ recording time, rounded to whole frames, so the cut sheet shows the lengths the viewer sees); event and shot mapping into output time; a camera with keyframes (overview, rect, centre and zoom, or following the cursor) moving with ease-in-out or a spring; a framed window on a colour, gradient or image background; click ripples and, for recordings without a cursor, an optional redrawn, smoothed cursor with a press squeeze; spotlight and outline highlights; a key-combo overlay; and three transitions (crossfade, slide, pull-back) that keep each side's own recording time at a cut.
+- motion-video: `references/screen-techniques.md`, a catalog of these techniques (when to use each, the values to tune, a video.js excerpt), presets that combine them, the `events.json` / `shots.json` input format, and how to add a technique.
+- Tests for the time map, shot and event mapping, camera and cursor maths (`tests/test-screen.sh`).
+
 ## [0.8.1] - 2026-12-05
 
 ### Fixed

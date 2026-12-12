@@ -2,6 +2,7 @@
 // Loads the project's video.js, waits until every asset has loaded, then calls render(ctx, t) per time and returns one frame.
 import * as M from './motion.js';
 import * as D from './draw.js';
+import * as S from './screen.js';
 
 const out = document.getElementById('out');
 const og = out.getContext('2d', { willReadFrequently: true });
@@ -58,7 +59,7 @@ function fontAvailable(family) {
 
 function buildCtx(W, H) {
   return {
-    g, W, H, M, D, meta, brand,
+    g, W, H, M, D, S, meta, brand,
     fps: meta.fps,
     duration: meta.duration,
     L: M.layout(W, H),
