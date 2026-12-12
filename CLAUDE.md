@@ -75,7 +75,7 @@ A new plugin whose skill will meet cases its references or skill do not cover ye
 
    Promoted entries stop counting.
 
-Existing plugins are not retrofitted. Examples: `workflow`'s runbook hook (raw steps logged by a hook, a nag at Stop, `promote` into a skill) and `writing`'s gap log (`doccheck.py approve` logs `other (<name>)`, `gaps` counts, `gap done` marks promoted; it still offers at the start of a document and only through a PR, tracked in #203).
+Existing plugins are not retrofitted. Examples: `workflow`'s runbook hook (raw steps logged by a hook, a nag at Stop, `promote` into a skill) and `writing`'s gap log (`doccheck.py approve` logs `other (<name>)`, `gaps` counts, `gap done --to <project|user|public>` marks promoted; it offers after the final report, to the project's guide, the user's guide or a PR).
 
 ## Plugins that call other skills
 

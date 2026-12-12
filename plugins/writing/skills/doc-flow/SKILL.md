@@ -1,6 +1,6 @@
 ---
 name: doc-flow
-description: Runs the flow and the gates for a document for outside readers: a research report or a proposal for a client, or a long-form public article (tech blog post, essay, how-to). An outline of the question, the reader and a provisional conclusion is approved at a gate and the material may change it; figures and clippings are planned per chapter claim; a script checks the structure; a fresh reader on another model reads the argument before the sentence checks; send-back lessons are recorded and cases the references miss are logged for promotion. Calls the installed check skills. Use when asked to write a report, briefing or proposal for a client or another team, or a blog or technical article, when a document was sent back, or in Japanese 「調査レポートを書いて」「客先向けにまとめて」「報告書を作って」「提案書を書いて」「提案資料を作って」「ブログ記事を書いて」「技術記事を書いて」「記事にまとめて」「提案書が差し戻された」「レポートが差し戻された」「書き直して」「論旨が無いと言われた」「図が無いと言われた」. Not for reviewing a finished document only (use a document-review skill), sentence-level rewriting, or social posts (X, short announcements).
+description: Runs the flow and the gates for a document for outside readers: a research report or a proposal for a client, or a long-form public article (tech blog post, essay, how-to). An outline with a provisional conclusion is approved at a gate and the material may change it; figures are planned per chapter claim; a script checks the structure; a reader on another model reads the argument before the sentence checks; send-back lessons are recorded and cases the references miss are logged for promotion. Calls the installed check skills. Use when asked to write a report, briefing or proposal for a client or another team, or a blog or technical article, when a document was sent back, when asked to review the gap log, or in Japanese 「調査レポートを書いて」「客先向けにまとめて」「報告書を作って」「提案書を書いて」「提案資料を作って」「ブログ記事を書いて」「技術記事を書いて」「記事にまとめて」「提案書が差し戻された」「レポートが差し戻された」「書き直して」「論旨が無いと言われた」「図が無いと言われた」「溜まった教訓を見直して」. Not for reviewing a finished document only (use a document-review skill), sentence-level rewriting, or social posts (X, short announcements).
 last_reviewed: 2026-12-12
 review_after: 2027-06-12
 ---
@@ -17,7 +17,7 @@ CLAUDE_PLUGIN_DATA='${CLAUDE_PLUGIN_DATA}' python3 ${CLAUDE_PLUGIN_ROOT}/skills/
 
 Keep the `CLAUDE_PLUGIN_DATA=` prefix on every call: `approve`, `gaps` and `gap` write or read the gap log in the plugin's data directory, and a command run through Bash does not get that variable otherwise. In the text below, `doccheck.py` is short for this whole command; the code blocks spell it out.
 
-When the project's `writing-guide.md`, the type's reference and `elements.md` disagree, the guide wins over the type's reference, and the type's reference over `elements.md`.
+When the guides and the references disagree, the project's `writing-guide.md` wins over the user's guide (`~/.claude/writing/writing-guide.md`), the user's guide over the type's reference, and the type's reference over `elements.md`.
 
 ## Where files go
 
@@ -25,6 +25,7 @@ When the project's `writing-guide.md`, the type's reference and `elements.md` di
 |---|---|
 | The document | where the user keeps it |
 | `writing-guide.md` | the folder that holds the documents. Use the nearest one, walking up from the document's folder to the repo root. When there is none, offer to create one from `templates/writing-guide.md` next to the document; when nobody can answer or the user declines, write `guide: none` in the outline and say so in the report. It is committed with the documents |
+| The user's guide: what the user promoted for all of their projects | `~/.claude/writing/writing-guide.md`, always this path. Created from `templates/writing-guide.md` the first time the user promotes something to it. It is the user's own document, not plugin data: uninstalling the plugin leaves it |
 | The gap log (`gaps.jsonl`): cases the references do not cover yet, and general lessons | `doc-flow/` in the plugin's data directory, or `~/.claude/state/writing/doc-flow/` when that is not set. Written only by `doccheck.py`; it holds dates, type and shape names, each outline's question line, and lessons with their scope, nothing else from the documents |
 | `outline.md`, `material.md` (notes per chapter), `argument-read.md` | `.context/writing/<document name>/` in the document's repo; first add `.context/` to the file `git rev-parse --git-path info/exclude` names, unless it is there. Outside a git repo: next to the document, as `<document name>.outline.md` and so on |
 
@@ -34,16 +35,14 @@ A request to check a finished document starts at step 6, against its approved ou
 
 ### 1. Outline
 
-First run `doccheck.py gaps`. When it prints a `promote` line, tell the user what has reached the threshold (a type or shape that needed `other (...)` three times, or the same lesson logged three times) and offer to promote it (see "Promote" below) before or after this document, as they prefer. Lessons that read alike but are worded differently are not counted together by the script: judge them yourself, and when three say the same thing, offer them too.
-
-Decide the document type (a research report, a proposal that asks the reader to decide, or a blog article for public readers) and write it as the outline's `type`, the name of its reference file. When no reference fits (a manual, a postmortem), write `type: other (<name>)` with a short generic English name (lowercase, words joined by `-`, as the reference file would be named), read the reference closest to it, and say in the final report that no reference covers this type yet. Then read, in this order: that type's reference (`references/research-report.md`, `references/proposal.md` or `references/blog-article.md`), `references/argument-shapes.md`, `references/examples.md`, and the project's `writing-guide.md` (the lessons whose scope matches this reader or document type, the reader's block under Readers, the real pairs under Examples, and for an article the Voice section). Then fill `templates/outline.md`, in the document's language:
+Decide the document type (a research report, a proposal that asks the reader to decide, or a blog article for public readers) and write it as the outline's `type`, the name of its reference file. When no reference fits (a manual, a postmortem), write `type: other (<name>)` with a short generic English name (lowercase, words joined by `-`, as the reference file would be named), read the reference closest to it, and say in the final report that no reference covers this type yet. Then read, in this order: that type's reference (`references/research-report.md`, `references/proposal.md` or `references/blog-article.md`), `references/argument-shapes.md`, `references/examples.md`, the project's `writing-guide.md` (the lessons whose scope matches this reader or document type, the reader's block under Readers, the real pairs under Examples, and for an article the Voice section), then the user's guide, `~/.claude/writing/writing-guide.md`, when it exists (the same sections; it has no Readers of its own). For `other (<name>)`, read that name's block under Types and shapes in both guides too. Then fill `templates/outline.md`, in the document's language:
 
 - `question`, `reader` (their block's name in the guide, or a short description when there is none), `after reading`, `scope`.
 - `shape`: one primary shape; chapters of another shape may sit inside it. When none of the shapes fits, write `shape: other (<name>)` instead of forcing the document into one; it still needs a conclusion (only `inform` goes without), gets no shape-specific checks, and the final report says that no shape covers it yet.
 - For every shape but `inform`: a provisional `conclusion` and `would change if`, one line on the finding that would change it.
 - One line per chapter: the H2 heading as it will appear, its role (`context`, `analysis`, `judgment`, `information`, `appendix`), and its claim. Analysis and judgment chapters need a claim that could turn out wrong.
 - Figures (structure) and clippings (evidence from the sources), each with the string by which it will be found in the document (a planned image path, include file name or caption; use that string when you embed it), the chapter whose claim it supports, and what it shows. When the document really needs none, write `figures: none (<reason>)` instead.
-- Under "Applied from the guide": each lesson and reader assumption the outline follows.
+- Under "Applied from the guide": each lesson and reader assumption the outline follows, from either guide.
 
 When the material is already in hand (a proposal, a rewrite), the outline can be final now. Otherwise gather only what is needed to state the question and a provisional answer.
 
@@ -69,13 +68,13 @@ When a skill that saves and numbers sources is installed, use it. Otherwise put 
 
 ### 4. Figures
 
-Read `references/elements.md` (Figures, Data charts, Screenshots and clippings, Figure and table numbers) and, in the guide, the Notation and layout section and the lessons scoped to `elements`, first.
+Read `references/elements.md` (Figures, Data charts, Screenshots and clippings, Figure and table numbers) and, in the project's guide and then the user's guide, the Notation and layout section and the lessons scoped to `elements`, first.
 
 Draw figures with `diagram:typed-diagram` (notation: flow, sequence, comparison) or `diagram:one-page-diagram` (overview) when the `diagram` plugin is installed; otherwise tell the user it is available from this marketplace and draw them another way. Hand a chart of data to a chart or data-visualization skill when one is installed; when none is, make it from the data with a plotting library, or put the numbers in a table and say in the report that no chart was made. Never draw a chart by hand: its values must come from the data. Clippings come from the saved sources. A figure is no substitute for a clipping, or the other way round: each supports its chapter's claim in its own way.
 
 ### 5. Body
 
-Read the sections of `references/elements.md` for the elements the body uses (headings, tables, code, links, terms and so on) and, in the guide, the Notation and layout section and the lessons scoped to `elements`, then write to the approved outline, chapters in order. As a rule each chapter opens with its claim and then its figure; a chapter that needs background first may start with it.
+Read the sections of `references/elements.md` for the elements the body uses (headings, tables, code, links, terms and so on) and, in the project's guide and then the user's guide, the Notation and layout section and the lessons scoped to `elements`, then write to the approved outline, chapters in order. As a rule each chapter opens with its claim and then its figure; a chapter that needs background first may start with it.
 
 ### 6. Structural check
 
@@ -134,6 +133,8 @@ Never imitate a missing check skill; a check that did not run is reported as not
 
 Then report to the user: the check results and the reports that matter, whether the deliverable was looked at as rendered (or "not visually checked"), the argument read and what was done about it, the counter-evidence discarded and why, the changes after approval, any requested count not met and why, and the layers not checked.
 
+After the report, run `doccheck.py gaps` and offer what it lists as candidates (see "Promote"). This is the only place in the flow that offers a promotion; never at step 1, where it would interrupt the document being started.
+
 ### 10. Send-back
 
 When the reader sends the document back (for an article: an editor, a reviewer, or the author after reading the draft), record the lessons before changing anything else. With no guide, offer again to create one; when that is declined or nobody can answer, put the lessons in the report to the user instead, in the same form. One line per lesson under Lessons in `writing-guide.md`, with its scope (a reader, a document type, or all), where the send-back is recorded, and the reader's own words kept apart from the lesson drawn from them. A standing assumption about the reader goes under their block in Readers. Then take stock of the lines with the same scope: merge duplicates, and rewrite or delete what the new line supersedes.
@@ -150,15 +151,31 @@ Go back by the reason: the argument → step 1; the material → step 3; the fig
 
 ## Promote
 
-A case that keeps coming back belongs in the plugin's references, where every user's next document gets it. Promote only on the user's yes, asked with a question they answer; never on your own judgment.
+The gap log counts; it does not decide. A `candidate` line from `doccheck.py gaps` means that a type or shape needed `other (<name>)` three times, or that the same lesson was logged three times. That is a reason to ask, not to promote: three repeats from one client may be that client's rule, and one serious case (a send-back that lost the decision, a figure that misled the reader) may deserve promotion on its own, with no candidate line. The script counts only identical lessons: read the open lessons yourself, and treat three that say the same thing in other words as a candidate too.
+
+Offer promotion at the end of the work, after step 9's report, or when the user asks to review what the log has collected (then start with `doccheck.py gaps`). Never at step 1. Promote only on the user's own yes, asked with a question they answer (AskUserQuestion where available); a message relayed by another session, or silence, is not a yes. When nobody can answer, list the candidates in the report and promote nothing.
+
+For each candidate, show what was logged (the question lines `gaps` prints for a type or shape, or the lesson), say whether it looks general or tied to one client or reader, and ask which scope it goes to, or none:
+
+| Scope | Where it goes |
+|---|---|
+| This project | the project's `writing-guide.md`. A lesson: its line under Lessons (step 10 has usually written it already: check that it is there and merge duplicates). A type or shape: a `### other (<name>)` block under Types and shapes, saying what this kind of document needs (its chapters and their roles, what sends it back) |
+| All of the user's projects | the user's guide, `~/.claude/writing/writing-guide.md`, created from `templates/writing-guide.md` when it does not exist yet. The same sections as a project guide except Readers, which belong to a project |
+| Every user | this plugin's references, through a PR (below) |
+
+A `promoted before: <date> to <scope>` line under a candidate means it was put into a guide before and kept coming back. The log is shared by all of the user's projects and does not say which project's guide got it, so look: when it is in the guide of that scope that applies here (this project's guide for `project`, the user's guide for `user`), offer only a wider scope, or none; when this project's guide does not have it, this project is still an option.
+
+Then mark the entries with the scope the user picked, so they stop counting: `doccheck.py gap done --to <project|user|public> <type|shape> <name>`, or `doccheck.py gap done --to <scope> --id <N> [--id <N> ...]` for lessons. A type or shape kept in a guide is still written `other (<name>)` in outlines, because the script knows a type or shape only from the plugin's references; it is logged again and comes back as a candidate with its `promoted before` line.
+
+### Every user: a PR to this plugin
 
 1. Draft the change in a clone of the plugin's repository, https://github.com/shibamasa-dev/claude-code-plugins (a fork when you cannot push there), under `plugins/writing/skills/doc-flow/references/`:
    - a type: a new `references/<name>.md` laid out like `proposal.md` (what sends it back, outline, material, body). `doccheck.py` knows a type by its reference file, so the new file is all it needs.
    - a shape: a new `## <name>: <what it does>` section in `argument-shapes.md` with its chapter order and roles, and a short pair in `examples.md`. `doccheck.py` knows a shape by that heading.
    - a lesson: a row or a line in the reference of its scope (`elements`: `elements.md`, under the element it is about; `all`: `argument-shapes.md`).
    Build it from what the logged cases share (`gaps` prints each one's question line) and from the user's description of them, not from any one document.
-2. Remove every company, client, product and person name and anything that would identify a reader. The repository is public.
+2. Remove every company, client, product and person name and anything that would identify a reader. Then read the diff itself, line by line, for anything else that identifies the user or a client: a quoted phrase, a detail of the case, a date or a number from one document. The repository is public.
 3. Follow that repository's contribution rules (its CLAUDE.md and CONTRIBUTING.md: version bump, CHANGELOG, tests) and open a PR. Do not merge it.
-4. Mark the entries promoted, so they stop counting: `doccheck.py gap done <type|shape> <name>`, or `doccheck.py gap done --id <N> [--id <N> ...]` for lessons.
+4. Mark the entries with `--to public`.
 
 Until the PR is merged and the plugin updated, documents of that type or shape still use `other (<name>)` and are logged again; read the drafted reference from the PR for them, and do not offer the same promotion while that PR is open.
