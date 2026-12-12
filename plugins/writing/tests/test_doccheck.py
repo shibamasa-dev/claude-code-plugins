@@ -161,6 +161,43 @@ class Approve(Base):
         with open(path, encoding="utf-8") as f:
             self.assertEqual(len(re.findall(r"^approved:", f.read(), re.M)), 1)
 
+    def test_size_short_is_the_only_size(self):
+        placeholder = "<short: about two pages or less, and the type's reference has a Short documents section>"
+        for value, ok in (("short", True), ("long", False), ("", False), (placeholder, False)):
+            with self.subTest(value):
+                path = self.outline("outline-consult.md", approve=False)
+                self.edit(path, "- guide: none", "- guide: none\n- size: %s" % value)
+                rc, out = run("approve", path)
+                self.assertEqual(rc, 0 if ok else 1, out)
+                if not ok:
+                    self.assertIn("size", out)
+
+    def test_size_short_needs_a_conclusion_anchor(self):
+        path = self.outline("outline-consult.md", approve=False)
+        self.edit(path, "- conclusion anchor: 経理チームから入れる\n", "- size: short\n")
+        rc, out = run("approve", path)
+        self.assertEqual(rc, 1, out)
+        self.assertIn("conclusion anchor", out)
+
+    def test_an_outline_without_size_keeps_the_approval_of_earlier_versions(self):
+        # recorded by writing 0.8.0's approve on outline-consult.md, before size existed
+        path = self.outline("outline-consult.md", approve=False)
+        with open(path, "a", encoding="utf-8") as f:
+            f.write("\napproved: 2026-12-10 525006742e48\n")
+        rc, out = self.check("doc-pass.md", path)
+        self.assertNotIn("approval", ids(out, "fail"), out)
+
+    def test_adding_or_removing_size_after_approval_needs_the_gate(self):
+        path = self.outline("outline-consult.md")
+        self.edit(path, "- guide: none", "- guide: none\n- size: short")
+        _, out = self.check("doc-pass.md", path)
+        self.assertIn("approval", ids(out, "fail"))
+        rc, _ = run("approve", path)
+        self.assertEqual(rc, 0)
+        self.edit(path, "- guide: none\n- size: short", "- guide: none")
+        _, out = self.check("doc-pass.md", path)
+        self.assertIn("approval", ids(out, "fail"))
+
 
 class Check(Base):
     def test_document_matching_its_outline_passes(self):
@@ -210,6 +247,73 @@ class Check(Base):
                 self.assertIn("conclusion-chapter", ids(out, "report"))
                 if first:
                     self.assertIn("report conclusion-first-chapter: %s" % first, out)
+
+    def test_a_body_that_states_the_conclusion_more_strongly_is_reported(self):
+        # the outline says "try it first in one team, it seems"; the body says "everyone, now, it will surely work"
+        rc, out = self.check("doc-conclusion-stronger.md", self.outline("outline-hedged.md"))
+        self.assertEqual(rc, 0, out)  # a report, not a failure
+        line = re.search(r"^report conclusion-strength: (.*)$", out, re.M)
+        self.assertIsNotNone(line, out)
+        for word in ("必ず", "すぐに", "全社"):
+            self.assertIn(word, line.group(1))
+        self.assertIn("no hedge", line.group(1))
+
+    def test_a_body_that_keeps_the_outlines_conditions_reports_nothing(self):
+        for doc, outline in (("doc-conclusion-faithful.md", "outline-hedged.md"), ("doc-pass.md", "outline-consult.md"),
+                             ("doc-conclusion-top.md", "outline-consult.md")):
+            with self.subTest(doc):
+                rc, out = self.check(doc, self.outline(outline))
+                self.assertEqual(rc, 0, out)
+                self.assertNotIn("conclusion-strength", ids(out, "report"))
+
+    def english_outline(self, conclusion):
+        outline = self.write("outline-en.md", "\n".join([
+            "- type: research-report", "- shape: consult", "- question: How should the team share passwords?",
+            "- reader: the office manager", "- after reading: put it to the director", "- scope: the office's own systems",
+            "- conclusion: " + conclusion,
+            "- would change if: the trial team still shares passwords in spreadsheets", "- conclusion anchor: shared vault",
+            "- figures: none (a two-paragraph note)", "- guide: none", "", "## Chapters", "",
+            "1. Recommendation | judgment | one team tries a shared vault first", ""]))
+        self.assertEqual(run("approve", outline)[0], 0)
+        return outline
+
+    def strength(self, outline, chapter):
+        doc = self.write("doc-en.md", "# Passwords\n\n## %s\n" % chapter)
+        rc, out = self.check(doc, outline)
+        self.assertEqual(rc, 0, out)
+        m = re.search(r"^report conclusion-strength: (.*)$", out, re.M)
+        return m.group(1) if m else ""
+
+    def test_the_strength_report_reads_the_conclusion_the_reader_reads(self):
+        hedged = self.english_outline("a shared vault is likely to cut password sharing if one team tries it first")
+        # a code example quoting the hedged sentence is not the conclusion: the paragraph after it is
+        said = self.strength(hedged, "Recommendation\n\n```\nA shared vault is likely to cut sharing if one team tries it first.\n```\n\n"
+                                     "A shared vault will always stop leaks.")
+        self.assertIn("always", said)
+        # the anchor only in the heading: nothing in the body to compare, and the report says so
+        said = self.strength(hedged, "A shared vault first\n\nIt is likely to help if one team tries it first.")
+        self.assertIn("not compared", said)
+        self.assertNotIn("no hedge", said)
+        # the same word in capitals is not a new word
+        strong = self.english_outline("every team must move to a shared vault")
+        self.assertEqual(self.strength(strong, "Recommendation\n\nEvery team MUST move to a shared vault."), "")
+
+    def test_english_hedges_and_certainty_words_are_read_too(self):
+        outline = self.english_outline("a shared vault is likely to cut password sharing if one team tries it first")
+        bodies = (("A shared vault is likely to cut sharing if one team tries it first.", False),
+                  ("A shared vault will always stop leaks, and every team must move to it now.", True))
+        # the anchor in the chapter heading too: the paragraph under it is still the one compared
+        for heading in ("Recommendation", "A shared vault first"):
+            for body, reported in bodies:
+                with self.subTest(heading=heading, reported=reported):
+                    doc = self.write("doc-en.md", "# Passwords\n\n## %s\n\n%s\n" % (heading, body))
+                    rc, out = self.check(doc, outline)
+                    self.assertEqual(rc, 0, out)
+                    self.assertEqual("conclusion-strength" in ids(out, "report"), reported, out)
+                    if reported:
+                        line = re.search(r"^report conclusion-strength: (.*)$", out, re.M).group(1)
+                        for word in ("always", "must", "no hedge"):
+                            self.assertIn(word, line)
 
     def test_inform_shape_has_no_conclusion_check(self):
         rc, out = self.check("doc-standard-embeds.md", self.outline("outline-inform.md"))
