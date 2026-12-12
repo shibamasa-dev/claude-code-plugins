@@ -1,6 +1,6 @@
 ---
 name: doc-flow
-description: Runs the flow and the gates for a document for outside readers: a research report or a proposal for a client, or a long-form public article (tech blog post, essay, how-to). An outline with a provisional conclusion is approved at a gate and the material may change it; figures are planned per chapter claim; a script checks the structure; a reader on another model reads the argument before the sentence checks; send-back lessons are recorded and cases the references miss are logged for promotion. Calls the installed check skills. Use when asked to write a report, briefing or proposal for a client or another team, or a blog or technical article, when a document was sent back, when asked to review the gap log, or in Japanese 「調査レポートを書いて」「客先向けにまとめて」「報告書を作って」「提案書を書いて」「提案資料を作って」「ブログ記事を書いて」「技術記事を書いて」「記事にまとめて」「提案書が差し戻された」「レポートが差し戻された」「書き直して」「論旨が無いと言われた」「図が無いと言われた」「溜まった教訓を見直して」. Not for reviewing a finished document only (use a document-review skill), sentence-level rewriting, or social posts (X, short announcements).
+description: Runs the flow and the gates for a document for outside readers: a research report or a proposal for a client, or a long-form public article (tech blog post, essay, how-to). An outline with a provisional conclusion is approved at a gate and the material may change it; figures are planned per chapter claim; a script checks the structure; a reader on another model reads the argument before the sentence checks; send-back lessons are recorded and cases the references miss are logged for promotion. Calls the installed check skills. Use when asked to write a report, briefing or proposal for a client or another team, or a blog or technical article, when a document was sent back, when asked to review the gap log, or in Japanese 「調査レポートを書いて」「客先向けにまとめて」「報告書を作って」「提案書を書いて」「提案資料を作って」「ブログ記事を書いて」「技術記事を書いて」「記事にまとめて」「提案書が差し戻された」「レポートが差し戻された」「書き直して」「論旨が無いと言われた」「図が無いと言われた」「溜まった教訓を見直して」. Not for reviewing a finished document only (use doc-review), sentence-level rewriting, or social posts (X, short announcements).
 last_reviewed: 2026-12-12
 review_after: 2027-06-12
 ---
@@ -31,7 +31,7 @@ When the guides and the references disagree, the project's `writing-guide.md` wi
 
 ## The flow
 
-A request to check a finished document starts at step 6, against its approved outline (with no outline, write one from the document and take it through the gate first).
+A request to check a finished document starts at step 6, against its approved outline (with no outline, write one from the document and take it through the gate first). A request for a review only, with no rework, goes to the `doc-review` skill of this plugin, which then runs on its own, its sentence layer included.
 
 ### 1. Outline
 
@@ -115,7 +115,7 @@ Save the answer as `argument-read.md`. A mismatch with the outline's conclusion,
 
 ### 8. Look at it as the reader will
 
-Open the deliverable the way the reader will receive it: the built HTML in a browser, the PDF, the CMS preview, the slide or the printout. Look at the composed page, not a figure on its own: a figure whose colors or spacing come from the page looks different alone. Check every figure, table and screenshot at full size against `elements.md`: nothing overlaps or is cut off, the smallest text can be read, every table has its columns in place, colors still read in black and white when it will be printed, and nothing in an image must not leave. When the reader may open it on a phone, look at a narrow width too.
+Open the deliverable the way the reader will receive it: the built HTML in a browser (doc-review's `scripts/render.sh` renders a page, or a part of it, to an image), the PDF, the CMS preview, the slide or the printout. Look at the composed page, not a figure on its own: a figure whose colors or spacing come from the page looks different alone. Check every figure, table and screenshot at full size against `elements.md`: nothing overlaps or is cut off, the smallest text can be read, every table has its columns in place, colors still read in black and white when it will be printed, and nothing in an image must not leave. When the reader may open it on a phone, look at a narrow width too.
 
 Fix what you find in step 5, run step 6 again, then rebuild the deliverable and look at it once more, so the report describes the version that is sent. When the deliverable cannot be opened here (no browser, no build, no access to the CMS), report "not visually checked" and what was not looked at; never say it was looked at.
 
@@ -125,8 +125,8 @@ Run the installed check skills in this order:
 
 | Layer | Use | When none is installed |
 |---|---|---|
-| Above the sentence (reader, scope, structure, naming, figures) | a document-review skill | report "layer not checked" |
-| Argument, line by line on the full text | `critical-thinking` (`logic`) from the natural-japanese plugin | report "layer not checked" |
+| Above the sentence (reader, scope, structure, naming, figures) | `doc-review` from this plugin, told that doc-flow called it (it then leaves the sentence layer to the rows below) | always installed with this plugin |
+| Argument, line by line on the full text | `critical-thinking` (`logic`) from the natural-japanese plugin | report "layer not checked" and give the install commands in the next row (the same plugin) |
 | Sentence polishing, last | for Japanese, `natural-japanese` from the same plugin | report "layer not checked" and give the install commands: `/plugin marketplace add coji/natural-japanese`, then `/plugin install natural-japanese@natural-japanese` |
 
 Never imitate a missing check skill; a check that did not run is reported as not run.

@@ -36,3 +36,17 @@ The number of tables and the length are not targets; they do not decide whether 
 - As a rule each chapter opens with its claim, then the figure or clipping that shows it, then the text that explains it. A chapter that needs background before its claim can make sense may start with the background.
 - Tables, figures and clippings take the form `elements.md` gives (a table is for what the reader compares).
 - Material that supports the report but does not carry the argument (method, full data, long lists) goes to an appendix.
+
+## Periodic reports
+
+A progress or status report the reader gets every week or month, usually `inform`. The reader compares it with the last one, so keeping the frame matters more than any one issue reading well.
+
+- Each topic: its conclusion in one sentence, two or three sentences after it, a table when needed.
+- What goes in: what can now be done, the numbers reached (recounted from the data, with what they are a count of), what the reader needs to do, issues and risks, next plans. What stays out: how a fault was fixed, how the checks were run, how a decision turned, internal quality work. Results only.
+- One page of overview, then the detail. Plans, issues and requests sit only in the overview; the detail holds facts and results and does not point back up.
+- Requests (the reader does something) and questions (the reader tells you something) are separate tables. A request goes out only once you have checked what it asks; until then the progress says "being checked".
+- Last time's column headings, columns and words stay. A change is agreed with whoever owns the report first.
+- Last time's plans, requests and issues are each followed up: done, continuing, or withdrawn with the reason. None disappears silently. New rows look different from rows carried over.
+- A number measured differently from last time is not compared with last time; say in one line that it cannot be.
+- Your plans hold only what you will do; what the reader is to do goes under requests.
+- Before writing, ask the owner about what happened outside the files since last time (visits, meetings, what was received, what was agreed): it is in no material and otherwise ends up blank or guessed.
