@@ -44,9 +44,11 @@ For an article with three or more chapters, each chapter gets three lines before
 
 | Line | Where it goes |
 |---|---|
-| 1. The reader's problem this chapter answers | the chapter's claim in the outline (`N. heading | role | claim`), for every role, `information` included: "readers who hit the token limit learn which files to drop first" |
+| 1. The reader's problem this chapter answers | the chapter's claim, the third field of its line under Chapters, for every role, `information` included: "readers who hit the token limit learn which files to drop first" |
 | 2. The real source it cites and where it lives (an issue, a PR, a log, a screen, where a number comes from) | a `## Clippings` entry when it is embedded; otherwise a line under the chapter in `material.md` |
 | 3. How it is shown: a figure, a table, a real example, a screenshot | a `## Figures` or `## Clippings` entry for the chapter; a table or code example is noted in `material.md`. Prose only: the reason, in `material.md` |
+
+For `analysis` and `judgment` chapters the claim stays one that could turn out wrong, worded as the answer to the reader's problem ("most context loss in long sessions comes from decisions never written down"); only `context` and `information` chapters carry a plain "the reader learns ..." line.
 
 A chapter whose three lines cannot be filled either lacks material or is not needed: gather the material or cut the chapter before the gate. Keep the claim column to one line; the outline reads everything after the second `|` as the claim.
 
@@ -132,7 +134,7 @@ Explain each change as problem → what changed → what it solves. A before/aft
 
 After the structural check (step 6), before the argument read:
 
-- The narrator was decided and approved with the outline, and the draft follows it; nothing is said for a named person who did not say it.
+- The narrator was decided and shown at the gate with the outline, and the draft follows it; nothing is said for a named person who did not say it.
 - Every chapter of an article of three or more chapters has its three lines, or was cut.
 - The kind was chosen and its skeleton followed; the article runs in the reader's order, not the research order.
 - The lead reaches the reader's problem within two paragraphs, and a figure, screenshot or link card comes before a full screen of text.
