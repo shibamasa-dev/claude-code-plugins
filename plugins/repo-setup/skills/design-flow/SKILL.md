@@ -13,9 +13,10 @@ Goal: every done criterion in `${CLAUDE_PLUGIN_ROOT}/references/design-criteria.
 
 Before the first step, and when picking the design up in a new session, look for design material that already exists, so a step never redoes or contradicts it:
 
-- Branches that are not merged or not pushed: `git branch -a --no-merged <default branch>` and `git log --branches --not --remotes --oneline`. For each, list the markdown files it adds or changes (`git diff --stat <default branch>...<branch> -- '*.md'`) and read the design ones.
+- Branches not merged into the default branch: `git branch -a --no-merged <default branch>`, then for each `git diff --stat <default branch>...<branch> -- '*.md'`; read the design ones.
+- Commits not pushed, on any local branch including the default one: `git log --branches --not --remotes --name-only --oneline -- '*.md'` lists the markdown files they touch; read the design ones.
 - Design documents under other names or places (a spec, a design note, a folder per project): search tracked markdown for a `sequenceDiagram`, a components or boundaries table, or words such as architecture and design in the repo's language.
-- Decisions already made in issues: the goal issue's body and comments, and decision tables in comments of related issues.
+- Decisions already made in issues: the goal issue's body and comments, the bodies of its child issues, and decision tables in comments of related issues.
 
 Show the user what you found and ask which of it is current; feed that into the steps instead of starting from the templates.
 

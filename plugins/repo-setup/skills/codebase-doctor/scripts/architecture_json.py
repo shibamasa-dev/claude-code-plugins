@@ -64,7 +64,7 @@ def is_map(path):
         lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
     except OSError:
         return False
-    heads = [line[3:].strip().lower() for line in lines if line.startswith("## ")]
+    heads = [line.strip()[3:].strip().lower() for line in lines if line.strip().startswith("## ")]
     return any(h.startswith(COMPONENTS) for h in heads) and any(h.startswith(BOUNDARIES) for h in heads)
 
 

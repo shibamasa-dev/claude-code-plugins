@@ -97,6 +97,8 @@ row "non-ascii path: a second run changes nothing" "$(gen "$J" | head -1)" uncha
 row "chained: the copied script reads the Japanese Components table" "$(python3 "$J/.github/scripts/check-architecture.py" --root "$J" >/dev/null; echo $?)" 0
 ledger "$J/capabilities.yaml" billing create
 row "chained: a ledger component missing from the Japanese table still fails refs" "$(python3 "$J/.github/scripts/check-architecture.py" --root "$J" | grep -c '^FAIL refs:')" 1
+I="$TMP/indent"; mkdir -p "$I"; git -C "$I" init -q; printf '# Map\n\n  ## Components\n\n  ## Boundaries\n' > "$I/map.md"
+row "a map whose headings are indented (up to 3 spaces, still headings) is found" "$(python3 "$GEN" --root "$I" --dry-run | grep -c '"map": "map.md"')" 1
 printf '# メモ\n\n## コンポーネント\n\n下を参照\n' > "$J/README.md"
 row "japanese headings: a file with only the components heading is not a map" "$(cd "$J" && rm docs/設計/architecture.md && rm .claude/architecture.json && python3 "$GEN" --root . --dry-run | grep -c '"map"')" 0
 
