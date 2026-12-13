@@ -85,7 +85,7 @@ A plugin here must work with only this marketplace's public plugins installed. T
 2. The step says what happens when that skill is missing: a minimal check the plugin does itself, or an explicit "not checked" in its report. Never a silent pass.
 3. A plugin whose flow calls other skills keeps one eval or test run with only public plugins installed.
 
-Example: `writing`'s doc-flow review step calls a document-structure review skill that is not published. For public users that layer always reports "not checked", the author's runs never showed it, and the plugin has no structure check of its own and no public-only run yet (#201).
+Example: `writing`'s doc-flow review step used to call a document-structure review skill that was not published, so for public users that layer always reported "not checked" and the author's runs never showed it. The review skill now ships in the plugin as `doc-review`; the sentence layer it hands to `natural-japanese` says "not checked" with the install commands when that plugin is missing.
 
 ## Where plugins write
 

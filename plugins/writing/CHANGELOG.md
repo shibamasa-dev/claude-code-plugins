@@ -2,6 +2,19 @@
 
 Changes to the writing plugin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the `version` in plugin.json.
 
+## [0.8.0] - 2026-12-12
+
+### Added
+- `doc-review`, a second skill: reviews a finished document for outside readers and its figures above the sentence. It keeps no writing rules of its own; it reads doc-flow's type references, `elements.md` and `argument-shapes.md`, and adds the order of the review, a question per layer for eleven layers weighted per type (`references/layers.md`), the report (at most about seven things to fix before sending, the rest apart, questions for the writer, what was not looked at) and notes for contracts, the one type doc-flow does not write (`references/contract.md`). The sentence layer goes to `natural-japanese`; when it is missing the report says "sentence layer not checked" with the install commands
+- `doc-review/scripts/scan.py`: findings for option labels from more than one series, references by item number and figures with no icon; info on chapters with labels and amounts, references by chapter number, words that depend on the number of options and figures with much the same text. Japanese and English patterns; a contract (three or more article headings) gets no label or reference findings. Code blocks (backtick or tilde fences, closed by the same character at least as long) and HTML comments, multi-line ones too, are not part of the document; a figure is counted only where the reader sees it
+- `doc-review/scripts/render.sh`: renders an HTML page, or a part of it, to an image with headless Chrome or Chromium, to look at figures at full size. A part keeps the viewport of the whole render (a 6th argument when it was not 4000 px tall), so parts sized in vh stay in place. It fails when the browser made no image, rather than leaving an older image at the output path; `CHROME` names a browser outside the usual places
+- `elements.md`: refer to another section by what it says, not by a bare number (a contract excepted); a component diagram that names services or products shows their official icons
+- `research-report.md`: Periodic reports, for a progress or status report read against the last one
+- Tests for `scan.py` on synthetic specimens (an invented carrier and product)
+
+### Changed
+- doc-flow step 9 calls `doc-review` for the layer above the sentence; that layer is no longer reported as not checked. Step 8 points at `render.sh`. A request for a review only goes to `doc-review`
+
 ## [0.7.0] - 2026-12-12
 
 ### Added
