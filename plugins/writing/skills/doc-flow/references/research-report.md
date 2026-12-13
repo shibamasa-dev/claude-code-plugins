@@ -50,3 +50,7 @@ A progress or status report the reader gets every week or month, usually `inform
 - A number measured differently from last time is not compared with last time; say in one line that it cannot be.
 - Your plans hold only what you will do; what the reader is to do goes under requests.
 - Before writing, ask the owner about what happened outside the files since last time (visits, meetings, what was received, what was agreed): it is in no material and otherwise ends up blank or guessed.
+
+## Short documents
+
+A report of about two pages or less may carry `size: short` in its outline. It may skip step 7, the argument read by another model; the gate, the structural check, the look at the rendered page and the check skills still run. Leave the line out when the report asks the reader to decide something they cannot undo, or when it was sent back before for its argument.
