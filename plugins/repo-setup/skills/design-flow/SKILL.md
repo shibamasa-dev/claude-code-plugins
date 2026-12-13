@@ -1,13 +1,23 @@
 ---
 name: design-flow
 description: Runs the architecture phase of an application repo from 0 to 1. Finds the next design step from codebase-doctor's latest report, calls the part that does it (typed-diagram, /architect, issue-ops, /statechart, dev-flow, a probe subagent) and records each design decision as an issue, not an ADR file. Use when starting the design of a new app, deciding its architecture, or picking the design up where it stopped, or in Japanese 「設計フェーズを始めたい」「アーキテクチャを決めたい」「0→1 で設計して」「設計の続きをやって」「次の設計ステップは？」.
-last_reviewed: 2026-12-08
-review_after: 2027-06-08
+last_reviewed: 2026-12-14
+review_after: 2027-06-14
 ---
 
 # Design flow
 
 Goal: every done criterion in `${CLAUDE_PLUGIN_ROOT}/references/design-criteria.md` holds for this repo. This skill only conducts; each part below is the source for how its step is done.
+
+## Gather what exists
+
+Before the first step, and when picking the design up in a new session, look for design material that already exists, so a step never redoes or contradicts it:
+
+- Branches that are not merged or not pushed: `git branch -a --no-merged <default branch>` and `git log --branches --not --remotes --oneline`. For each, list the markdown files it adds or changes (`git diff --stat <default branch>...<branch> -- '*.md'`) and read the design ones.
+- Design documents under other names or places (a spec, a design note, a folder per project): search tracked markdown for a `sequenceDiagram`, a components or boundaries table, or words such as architecture and design in the repo's language.
+- Decisions already made in issues: the goal issue's body and comments, and decision tables in comments of related issues.
+
+Show the user what you found and ask which of it is current; feed that into the steps instead of starting from the templates.
 
 ## Next step
 
@@ -17,7 +27,7 @@ Read the newest report under `.context/repo-setup/doctor/`. Run `repo-setup:code
 
 | Step | Part |
 |---|---|
-| `purpose` | `workflow:issue-ops` (the architecture goal issue) |
+| `purpose` | `workflow:issue-ops` (the architecture goal issue). When the issue has success or acceptance criteria but no representative use case, ask the user for one before writing it |
 | `flow` | `diagram:typed-diagram` |
 | `structure` | `/architect` when installed; otherwise pick the shape where each piece of state has one owner, each task has one way to do it, and callers know least |
 | `contracts` | `workflow:issue-ops` for the Gherkin criteria; `/statechart` when installed and the flow is stateful |
@@ -30,4 +40,4 @@ The `workflow:` and `diagram:` parts come from those plugins of this marketplace
 ## Where things go
 
 - Map and ledger start from `${CLAUDE_PLUGIN_ROOT}/templates/architecture.md` and `${CLAUDE_PLUGIN_ROOT}/templates/capabilities.yaml`. They go where `.claude/architecture.json` names them (codebase-doctor writes it from where they are), else to `docs/architecture.md` and `capabilities.yaml` at the root. In a monorepo: one map at the root, and a ledger (`<pkg>/capabilities.yaml`) only in packages where duplicates tend to appear.
-- Decisions: one issue per design decision, a child of the architecture goal issue. Its body is the current decision; a replaced decision stays as a closed child that the new one links to. In a monorepo the title starts with the owning component's id. No ADR files.
+- Decisions: one issue per design decision, a child of the architecture goal issue. Its body is the current decision; a replaced decision stays as a closed child that the new one links to. In a monorepo the title starts with the owning component's id. No ADR files. When a child issue cannot be made (the goal issue is itself a child and the tracker or `workflow:issue-ops` allows no deeper level), the decisions go into a decision table in the goal issue's body (decision / choice / why / status), kept current like a decision issue's body; comments hold only the discussion.

@@ -3,7 +3,9 @@
 # then the copied check script on what it wrote. Expected declarations come from #175 Q3 / #178: locations only
 # (map, ledgers, copied check script), taken from where the files are and updated when they move; never a package
 # list. Single package: the map in docs/ and a root capabilities.yaml. Monorepo: one root map, a ledger only in the
-# package that has one. The map and ledgers start from part 1's templates.
+# package that has one. The map and ledgers start from part 1's templates. Japanese map: from #200 rows 2 and 3, a
+# map whose headings are in Japanese is found (and its Components table read by the copied script), and a
+# non-ASCII path is written as UTF-8, not as \u escapes; the headings are the issue's examples, not a real map.
 set -u
 PLUGIN="$(cd "$(dirname "$0")/.." && pwd)"
 GEN="$PLUGIN/skills/codebase-doctor/scripts/architecture_json.py"
@@ -64,6 +66,39 @@ row "monorepo: no package list (packages/web appears nowhere)" "$(grep -c 'packa
 row "monorepo: no key beyond map, ledgers, checkScript" "$(python3 -c 'import json,sys; print(sorted(set(json.load(open(sys.argv[1]))) - {"map","ledgers","checkScript"}))' "$M/.claude/architecture.json")" "[]"
 mkdir -p "$M/.github/scripts"; cp "$CHECK" "$M/.github/scripts/check-architecture.py"; gen "$M" >/dev/null
 row "chained: the copied script passes on the monorepo declaration" "$(python3 "$M/.github/scripts/check-architecture.py" --root "$M" >/dev/null; echo $?)" 0
+
+# Japanese map in a non-ASCII folder
+J="$TMP/ja"; mkdir -p "$J/docs/設計" "$J/.github/scripts"; git -C "$J" init -q; echo '{"name": "x"}' > "$J/package.json"
+cat > "$J/docs/設計/architecture.md" <<'MD'
+# アーキテクチャ
+
+## 目的
+
+チームのメモを共有する。
+
+## コンポーネントと責務
+
+| コンポーネント | 責務 |
+|---|---|
+| `notes` | メモを保存する |
+| `auth` | ログインを扱う |
+
+## 境界
+
+`notes` は `auth` だけを呼ぶ。
+MD
+ledger "$J/capabilities.yaml" notes create
+cp "$CHECK" "$J/.github/scripts/check-architecture.py"
+gen "$J" >/dev/null
+row "japanese headings: the map is found" "$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1], encoding="utf-8")).get("map") == "docs/設計/architecture.md")' "$J/.claude/architecture.json")" True
+row "non-ascii path: written as UTF-8 text" "$(grep -c 'docs/設計/architecture.md' "$J/.claude/architecture.json")" 1
+row "non-ascii path: no \\u escapes in the file" "$(grep -c '\\u' "$J/.claude/architecture.json")" 0
+row "non-ascii path: a second run changes nothing" "$(gen "$J" | head -1)" unchanged
+row "chained: the copied script reads the Japanese Components table" "$(python3 "$J/.github/scripts/check-architecture.py" --root "$J" >/dev/null; echo $?)" 0
+ledger "$J/capabilities.yaml" billing create
+row "chained: a ledger component missing from the Japanese table still fails refs" "$(python3 "$J/.github/scripts/check-architecture.py" --root "$J" | grep -c '^FAIL refs:')" 1
+printf '# メモ\n\n## コンポーネント\n\n下を参照\n' > "$J/README.md"
+row "japanese headings: a file with only the components heading is not a map" "$(cd "$J" && rm docs/設計/architecture.md && rm .claude/architecture.json && python3 "$GEN" --root . --dry-run | grep -c '"map"')" 0
 
 # Nothing yet
 E="$TMP/empty"; mkdir -p "$E"; git -C "$E" init -q; echo '{"name": "x"}' > "$E/package.json"

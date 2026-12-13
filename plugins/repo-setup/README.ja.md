@@ -16,7 +16,7 @@
 | スキル | 使いどころ |
 |---|---|
 | `codebase-doctor` | リポに必要な基本（テスト・CI・lint・セキュリティの初期設定など）がそろっているかの点検。空のリポでは目的を聞いて技術スタックを提案し、決めた内容を CLAUDE.md に記録する。アプリのリポの設計フェーズでは[設計の完了基準](references/design-criteria.md)を点検し、`.claude/architecture.json`（マップ・台帳・チェックスクリプトの場所）を書き、CI 用のチェックスクリプトを写し、スタックに合う依存関係リンターを提案する。レポートには、そのフェーズに要る[検証の層](skills/codebase-doctor/references/verification-layers.md)のうち揃っている層と欠けている層を示し、欠けている層ごとに検出したスタックに合う手法を提案する |
-| `design-flow` | アプリのリポの設計フェーズを 0→1 で進める。codebase-doctor のレポートから次の設計ステップを決め、そのステップを担う手段（スキル、probe のステップでは新しいサブエージェント）を使う。設計の決定は ADR ファイルでなく issue に残す。完了基準は [`references/design-criteria.md`](references/design-criteria.md) |
+| `design-flow` | アプリのリポの設計フェーズを 0→1 で進める。codebase-doctor のレポートから次の設計ステップを決め、そのステップを担う手段（スキル、probe のステップでは新しいサブエージェント）を使う。始める前に既存の設計資料（未マージ・未 push のブランチ、別名の文書、issue の中の決定）を集める。設計の決定は ADR ファイルでなく issue に残す（ゴール issue 自体が子 issue のときは、ゴール issue の本文の決定表に残す）。完了基準は [`references/design-criteria.md`](references/design-criteria.md) |
 | `remote-setup` | claude.ai/code や Cowork のクラウド環境用のセットアップ scaffold を作る |
 | `verification-skill-builder` | 実アプリを隔離した環境で台本の順に叩き、観測した証拠を残すプロジェクト専用の `verify-<app>` スキルと、機能ごとの「操作 → コマンド → 結果」の地図を作る |
 | `python-venv` | venv の置き場を決める（そのリポだけなら `.venv`、別のリポや worktree からも使うなら用途ごとの共有 venv）。共有 venv を壊さずにパッケージを足し、死んだ venv を読むだけの棚卸し → `uv pip freeze` → 削除の順で掃除する |

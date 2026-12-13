@@ -2,6 +2,18 @@
 
 Change history of the repo-setup plugin (named devtools up to 0.2.2). Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the `version` in plugin.json.
 
+## [0.12.0] - 2026-12-14
+
+### Added
+- design-flow: a "Gather what exists" section run before the first step and when the design is picked up again. It looks for design material on branches that are not merged or not pushed, design documents under other names or places, and decisions already made in issue bodies and comments, then asks the user which is current.
+- design-flow: where decisions go when no child issue can be made (the goal issue is itself a child): a decision table in the goal issue's body, kept current; comments hold only the discussion.
+
+### Changed
+- `references/design-criteria.md`: `purpose` needs a representative use case that says who does what, with a concrete input and result; success or acceptance criteria alone no longer meet it. design-flow asks the user for the use case when the goal issue has criteria but none.
+- codebase-doctor: `scripts/architecture_json.py` finds a map whose level-2 headings start with the Japanese equivalents of Components and Boundaries (`コンポーネント`, `構成要素`; `境界`) as well as the English ones, so a map written in Japanese is no longer missed. It writes `.claude/architecture.json` as UTF-8, so a non-ASCII path stays readable instead of becoming `\u` escapes.
+- `templates/check-architecture.py` (template version 2): reads the components table under the same Japanese headings, so a ledger checked against a Japanese map passes its `refs` check. The doctor reports existing copies as older and proposes replacing them.
+- `tests/test-architecture-json.sh`: a Japanese-heading map in a non-ASCII folder, chained through the copied check script.
+
 ## [0.11.0] - 2026-12-10
 
 ### Added
