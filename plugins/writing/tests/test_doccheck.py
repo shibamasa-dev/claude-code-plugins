@@ -290,6 +290,9 @@ class Check(Base):
         said = self.strength(hedged, "Recommendation\n\n```\nA shared vault is likely to cut sharing if one team tries it first.\n```\n\n"
                                      "A shared vault will always stop leaks.")
         self.assertIn("always", said)
+        # a soft line break inside the anchor is the same paragraph to the reader
+        said = self.strength(hedged, "Recommendation\n\nA shared\nvault will always stop leaks.")
+        self.assertIn("always", said)
         # the anchor only in the heading: nothing in the body to compare, and the report says so
         said = self.strength(hedged, "A shared vault first\n\nIt is likely to help if one team tries it first.")
         self.assertIn("not compared", said)

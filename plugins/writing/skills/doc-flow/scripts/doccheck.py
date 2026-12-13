@@ -111,6 +111,12 @@ def norm(text):
     return unicodedata.normalize("NFKC", text).strip()
 
 
+def flat(text):
+    """Text for finding the conclusion anchor: whitespace removed inside each paragraph, so a soft line break or a
+    wrapped Japanese line still matches, while blank lines still separate paragraphs."""
+    return "\n\n".join(re.sub(r"\s+", "", p) for p in re.split(r"\n\s*\n", norm(text)))
+
+
 def heading_key(text):
     return re.sub(r"\s+", " ", NUMBERING.sub("", norm(text))).lower()
 
@@ -576,7 +582,7 @@ def cmd_check(args):
     anchor = norm(k.get("conclusion anchor", ""))
     if k.get("shape") != "inform" and anchor:
         first = next((i for i, c in enumerate(chapters)
-                      if anchor in norm(c["heading"] + "\n" + strip_fences("\n".join(c["lines"])))), None)
+                      if flat(anchor) in flat(c["heading"] + "\n\n" + strip_fences("\n".join(c["lines"])))), None)
         cc = k.get("conclusion chapter", "")
         if first is None:
             reports.append(("conclusion-chapter", "the conclusion anchor '%s' is not in the document" % anchor))
@@ -617,7 +623,7 @@ def anchor_paragraph(chapter, anchor):
         if line.strip() and not line.lstrip().startswith("#") and was is None and mark is None:
             para.append(line)
             continue
-        if anchor in norm("\n".join(para)):
+        if flat(anchor) in flat("\n".join(para)):
             return "\n".join(para)
         para = []
     return ""
