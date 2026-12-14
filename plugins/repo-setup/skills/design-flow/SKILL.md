@@ -13,7 +13,7 @@ The project is one project root, as codebase-doctor's Step 1 defines it: the rep
 
 ## Gather what exists
 
-Before the first step, and when picking the design up in a new session, look for design material that already exists, so a step never redoes or contradicts it:
+Before the first step, and when picking the design up in a new session, look for design material that already exists, so a step never redoes or contradicts it. Run the git commands in the project root (`git -C <project root> ...`), so the paths they list are this project's only:
 
 - Branches not merged into the default branch: `git branch -a --no-merged <default branch>`, then for each `git diff --stat <default branch>...<branch> -- '*.md'`; read the design ones.
 - Commits not pushed, on any local branch including the default one: `git log --branches --not --remotes --name-only --oneline -- '*.md'` lists the markdown files they touch; read the design ones.

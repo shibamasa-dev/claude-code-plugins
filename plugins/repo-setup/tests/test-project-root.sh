@@ -47,7 +47,7 @@ printf '# ledger\n\nBookkeeping app.\n\nPhase: design\n' > "$R/apps/ledger/CLAUD
 map "$R/apps/ledger/docs/design/architecture.md" entries reports
 sed -e 's/<component>.<capability>/entries.post/' -e 's/<component id from the architecture map>/entries/' \
     -e 's/<one line>/post an entry/' "$PLUGIN/templates/capabilities.yaml" > "$R/apps/ledger/capabilities.yaml"
-mkdir -p "$R/apps/ledger/scripts"; cp "$PLUGIN/templates/check-architecture.py" "$R/apps/ledger/scripts/"
+mkdir -p "$R/apps/ledger/scripts/architecture"; cp "$PLUGIN/templates/check-architecture.py" "$R/apps/ledger/scripts/architecture/"
 commit "ledger: start the design"
 
 L="$R/apps/ledger"; S="$R/apps/shop"
@@ -55,11 +55,11 @@ row "ledger: the history its root reads is its own (1 commit of 5)" \
   "$(git -C "$R" log --oneline -- apps/ledger | wc -l | tr -d ' ')/$(git -C "$R" log --oneline | wc -l | tr -d ' ')" 1/5
 row "ledger: generator run on its root writes" "$(python3 "$GEN" --root "$L" | head -1)" written
 row "ledger: declares its own map, ledger and check script only" "$(decl "$L")" \
-  '{"checkScript": "scripts/check-architecture.py", "ledgers": ["capabilities.yaml"], "map": "docs/design/architecture.md"}'
+  '{"checkScript": "scripts/architecture/check-architecture.py", "ledgers": ["capabilities.yaml"], "map": "docs/design/architecture.md"}'
 row "ledger: the map is not directly under a docs/ folder" \
   "$(python3 -c 'import json,sys,pathlib; print(pathlib.PurePosixPath(json.load(open(sys.argv[1]))["map"]).parent.name)' "$L/.claude/architecture.json")" design
 row "nothing is written at the repo root" "$([ -e "$R/.claude/architecture.json" ] && echo yes || echo no)" no
-(cd "$R" && python3 apps/ledger/scripts/check-architecture.py --root apps/ledger >/dev/null 2>&1); rc=$?
+(cd "$R" && python3 apps/ledger/scripts/architecture/check-architecture.py --root apps/ledger >/dev/null 2>&1); rc=$?
 row "ledger: the copied script passes when run from the repo root on the project root" "$rc" 0
 row "shop: generator declares only its own map" "$(python3 "$GEN" --root "$S" >/dev/null; decl "$S")" '{"map": "docs/design/architecture.md"}'
 

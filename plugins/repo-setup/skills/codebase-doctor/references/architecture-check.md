@@ -34,6 +34,6 @@ design-flow reads these lines to pick its next step. The script, the linter and 
 ## Fixes
 
 - Unmet criteria and drift: run `repo-setup:design-flow`, which takes the first step the report names.
-- Check script missing or older: propose a copy of the template, stamp line kept, under the project root, where the generator finds it: for GitHub Actions and a project at the repo root, `.github/scripts/check-architecture.py`; for a project in a subfolder, `<project>/scripts/check-architecture.py`. Finished once the generator declares it as current and the gate runs it with `--root <project root>` (the default `.` when that is the repo root).
+- Check script missing or older: propose a copy of the template, stamp line kept, under the project root, where the generator finds it: for GitHub Actions and a project at the repo root, `.github/scripts/check-architecture.py`; for a project in a subfolder, `<project>/scripts/architecture/check-architecture.py` (a subfolder, so a layout rule against scripts directly under `scripts/` is not hit). Finished once the generator declares it as current and the gate runs it with `--root <project root>` (the default `.` when that is the repo root).
 - Linter missing: install the stack's tool and add it to the gate; its rules come out of design step `structure`.
 - `/architect` and `/statechart` missing in `design`: Check 13.

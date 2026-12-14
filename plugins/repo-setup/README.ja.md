@@ -37,7 +37,7 @@
 |---|---|
 | codebase-doctor のレポート | リポの `.context/repo-setup/doctor/`（複数のプロジェクトを持つリポで 1 つを診断したときは `.context/repo-setup/doctor/<プロジェクトのパス>/`）。先に `.context/` を `.git/info/exclude` に足すので git には入らない |
 | スキルが用意してコミットするもの | リポの中: `CLAUDE.md` の Decided setup の節、設計マップ `docs/design/architecture.md` と機能台帳 `capabilities.yaml`（モノレポでは必要なパッケージの `<pkg>/capabilities.yaml`）（design-flow。複数のプロジェクトを持つリポではそのプロジェクトのフォルダの中。`.claude/architecture.json` があればその指す場所）、`.claude/skills/verify-<app>/`、`scripts/remote-setup/` |
-| codebase-doctor がアプリの設計のために書く・写すもの | `.claude/architecture.json`（生成物。手で直さない）と、承認されたら CI 用の [`templates/check-architecture.py`](templates/check-architecture.py) の写し（GitHub Actions なら `.github/scripts/check-architecture.py`。複数のプロジェクトを持つリポの 1 つなら `<project>/scripts/check-architecture.py` で、`.claude/architecture.json` もそのプロジェクトのフォルダに置く） |
+| codebase-doctor がアプリの設計のために書く・写すもの | `.claude/architecture.json`（生成物。手で直さない）と、承認されたら CI 用の [`templates/check-architecture.py`](templates/check-architecture.py) の写し（GitHub Actions なら `.github/scripts/check-architecture.py`。複数のプロジェクトを持つリポの 1 つなら `<project>/scripts/architecture/check-architecture.py` で、`.claude/architecture.json` もそのプロジェクトのフォルダに置く） |
 | 生成したセットアップスクリプトのログ | 動かしたマシンの `~/.cache/remote-setup/<リポ名>.log` |
 
 python-venv 自身は何も書かない（棚卸しのスクリプトは読むだけ）。消す前に作る `requirements-frozen-<venv 名>-<日付>.txt` は、消す venv の隣に置く。
