@@ -5,7 +5,7 @@ Changes to the writing plugin. The format follows [Keep a Changelog](https://kee
 ## [0.10.1] - 2026-12-14
 
 ### Changed
-- Blog articles: once the reader's problem is stated (after a teaser or not), one sentence saying what the article covers or what the reader will get is allowed. An article that opens with that announcement, or spends more than that one sentence on it, is still a finding. `blog-article.md` (Body and Check) and `doc-review` layer 1 say the same
+- Blog articles: once the reader's problem or situation is stated (after a teaser or not), one sentence saying what the article covers or what the reader will get is allowed. An article that opens with that announcement, or spends more than that one sentence on it, is still a finding. `blog-article.md` (Body and Check) and `doc-review` layer 1 say the same
 
 ## [0.10.0] - 2026-12-14
 

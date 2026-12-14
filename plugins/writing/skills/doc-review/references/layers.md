@@ -36,7 +36,7 @@ Layers marked (scan) are where `scan.py` prints something. Its output points at 
 - From the lead alone, can the reader say what they are to do (decide, provide, know)? A request that sits only in a late chapter is found only by those who read to the end.
 - Is there one place that gives the whole, and does it say the rest can be read as needed?
 - Is space spent on what this reader will not do with the document?
-- A blog article may open with a teaser (the result, a number, a scene, a question) before the reader's problem. That is not a finding; a problem not reached within two paragraphs after the teaser is. Once the problem is stated, one sentence saying what the article covers or what the reader will get is not a finding either; an opening that leads with that announcement, or spends more than that one sentence on it, is.
+- A blog article may open with a teaser (the result, a number, a scene, a question) before the reader's problem. That is not a finding; a problem not reached within two paragraphs after the teaser is. Once the problem or situation is stated, one sentence saying what the article covers or what the reader will get is not a finding either; an opening that leads with that announcement, or spends more than that one sentence on it, is.
 
 Rules: the type reference's Outline and Body (the lead; the proposal's "what we want to confirm" table; the blog article's opening), `argument-shapes.md` (pick the shape by the request; where the conclusion sits for the shape).
 
