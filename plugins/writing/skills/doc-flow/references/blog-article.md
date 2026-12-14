@@ -130,6 +130,9 @@ The form of paragraphs, images, screenshots, code and links follows `elements.md
 - Notes and preconditions sit at the end of the chapter they apply to, not collected at the end of the article.
 - No mechanical "Summary" chapter. The close is the next step, or a call to the reader.
 - Numbers sit in the chapter about the work they measure.
+- Parallel items (three tools, three settings, three principles) are laid out in the same frame: the same sub-headings or table rows in the same order for each, so the reader can compare them.
+- Items named in the lead or an overview table keep the same names in their own chapters and in the close; a reader scrolling for a name they were given should find it.
+- Where the next chapter answers a question, the end of the current one may raise it ("So where did the missing context go?"), when the link is not obvious. A device, not a pattern for every chapter.
 - Experience in the past tense; the evaluation of the thing in the present tense.
 
 ## Check

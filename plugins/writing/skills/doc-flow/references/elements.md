@@ -1,6 +1,6 @@
 # Elements
 
-How each element of a document is written, wherever it appears. These rules hold for every document type. Read this file in step 4 for the figures, charts, screenshots and clippings, and in step 5 for the elements the body uses.
+How each element of a document is written, wherever it appears. These rules hold for every document type. Read this file in step 4 for the figures, charts, screenshots and clippings, and in step 5 for Sentences and the elements the body uses.
 
 Who decides what:
 
@@ -29,8 +29,17 @@ Not for: a heading over a single short paragraph. Merge it into its neighbor.
 - Bold marks the one phrase in a paragraph that the reader must not miss: at most one per paragraph, and the same kind of phrase across the document (always the decision, or always the number). Bold everywhere marks nothing.
 - A callout (a note, warning or tip box) holds one thing the reader must act on or avoid at that point. Two callouts in a row, or one per section, stop being seen.
 - No emoji in documents for outside readers unless the guide allows them.
+- The main statement and its supporting detail look different, so the reader can skim the main line and stop where they need the detail: the how set smaller, indented or in a note under the statement ("Approvals drop to one step" above a smaller line on which approver is removed and how).
 
 Not for: a callout or bold to make up for a sentence that buries its point. Rewrite the sentence.
+
+## Sentences
+
+- Who acts decides the voice. An action a person takes on purpose is in the active voice, with the person named; what the system does on its own is in the passive voice (「担当者が金額を確定する」「確定すると、差分が記録される」). The reader then sees where the person's part ends and the system takes over, which is where they act, wait or check. Writing everything in the active voice erases that line.
+- A word business documents rarely use makes the reader stop and translate it. Use the plain word that says the same (「正本」 → 「基準にする版」, 「導出」 → 「求める」, 「帰結」 → 「結果」, 「退行」 → 「以前動いていた機能が動かなくなる」). A term established in the reader's field stays: they read it faster than the plain word.
+- A word that leaves the reader to guess what is meant (「適切に」「効果的に」「様々な」「柔軟に」「しっかり」) is replaced by what to do and how (for 「適切に設定する」, the value to set). Readers who fill in the meaning themselves each fill it in differently. "Important" (「重要」) comes with its reason, or goes.
+
+Not for: a contract, whose voice and terms its own conventions decide.
 
 ## Lists
 
@@ -53,7 +62,8 @@ Not for: one or two rows, or a single column. Write a sentence or a list.
 ## Figures
 
 - One look across one document: the same fonts, colors, line weights and arrow styles in every figure.
-- One or two sentences before each figure say what it shows and what to see in it. The caption under it is one line; a caption that needs more is part of those sentences, or the figure is the wrong one.
+- One or two sentences before each figure say what it shows and what to see in it. The caption under it is one line; a caption that needs more is part of those sentences, or the figure is the wrong one. When the figure alone does not make its point obvious (a reader who looks at figures first will miss it), that one line says what to read from it ("Requests wait longest at the second approval"), not only what the figure is.
+- Emphasis (a strong color, a thick line, a callout) goes only on what the reader should look at; the rest stays neutral (grey, thin). The legend says what the emphasis means. Emphasis on everything marks nothing, as with bold in text.
 - Alt text is not seen in a rendered or printed page, so it does not count as that explanation. Write it anyway, for screen readers and for when the image does not load.
 - No meaning carried by color alone: documents are often printed in black and white, and some readers do not see the difference. Add a label, a pattern or a line style, and say in a legend what each means.
 - The boxes of one figure stand for one kind of thing (components, steps, people, states). Say which in the caption or the legend. When steps and components want to share a figure, draw two figures.
@@ -65,7 +75,9 @@ Not for: what one sentence says as well, or a list of words in boxes with no rel
 
 ## Data charts
 
-- A title that says what the chart shows, units on every axis, and the source and date of the data under it.
+- Above the chart, up to two lines: the claim the reader should take from it ("Incidents halved after the second year"), then what was measured (the unit, the population, the source: "Incidents per 1,000 staff, all branches, internal log"). When the chart only shows data without a claim, the second line alone is its title. Units on every axis, and the source and date of the data under it.
+- Partial or preliminary data (a year still in progress, an estimate, a forecast) is drawn differently from final data (a lighter fill, a dashed line) and labeled ("2026: through September"). A bar for a part of a year set beside full years reads as a drop.
+- What would make the chart read stronger than it is gets one line next to it: categories left out, a unit or a method that changes across the series, a y-axis that does not start at zero. See also Numbers, units and dates.
 
 Not for: two or three numbers. Put them in a sentence or a small table.
 
@@ -89,6 +101,8 @@ Not for: a long listing in the body. Link the file, or move it to an appendix, a
 ## Citations and quotes
 
 - A claim or a number from a source names the source where the claim or number is: in the same sentence, the same cell, or a footnote marker on it. Not one list of sources at the end for the whole document.
+- A source is named precisely enough to find the number in it: the page, section or table, not only the title ("2025 white paper, p. 42, Table 3"). A reader who checks one number and cannot find it doubts the rest.
+- Where two independent sources agree on a claim the argument rests on, name both: the reader trusts it more. A source that others only repeat counts as one. One good source is enough when there is no second.
 - A quote is marked as a quote and keeps the exact words. A cut inside it is marked, and a quote is not reworded to fit the sentence.
 
 Not for: quoting where a summary with the source would do.
@@ -140,5 +154,6 @@ Not for: a short document with one or two figures that sit next to the text abou
 - One notation per document for each kind of value: dates, thousands separators, decimal marks, units, currency, full-width or half-width digits. The values are chosen in the guide.
 - A rate comes with its count: "12 of 40 (30%)", not "30%". Say what the whole is ("of the 40 staff", "of the tickets in March").
 - Numbers measured under different conditions (another environment, another period) are not set side by side as if comparable; the condition is written next to each.
+- The weak points of a number the argument rests on are stated next to it, so the reader does not take it as stronger than it is: a mean where a few large values pull it up (give the median too), an estimate whose method is not known ("vendor estimate, method not published"), a unit or a definition that changed partway through the series.
 
 Not for: a notation the guide has not chosen yet. Pick one, use it throughout, and add it to the guide's Notation and layout.

@@ -2,7 +2,7 @@
 
 Eleven layers above the sentence, read from the top. Each layer has a question, what to look at, and where the rule lives. The rules are doc-flow's references, shared with the writer: a finding cites the rule it rests on, so the writer and the reviewer read the same text. This file adds only what a reviewer asks and checks.
 
-Paths: `elements.md`, `argument-shapes.md` and the type references (`research-report.md`, `proposal.md`, `blog-article.md`) are in `skills/doc-flow/references/` of this plugin. `contract.md` is in this skill's `references/`.
+Paths: `elements.md`, `argument-shapes.md` and the type references (`research-report.md`, `proposal.md`, `blog-article.md`, `slides.md`) are in `skills/doc-flow/references/` of this plugin. `contract.md` is in this skill's `references/`.
 
 Layers marked (scan) are where `scan.py` prints something. Its output points at places to look; the answer comes from the question.
 
@@ -22,7 +22,7 @@ Layers marked (scan) are where `scan.py` prints something. Its output points at 
 | 10 Agreement with other documents | heavy | when there is an earlier version | heavy (master agreement, schedules, specs) | skip | when there is an earlier version |
 | 11 Stance | heavy | heavy | skip | light | look |
 
-"Inverted" means the usual rule would cause an error: read `contract.md` before that layer. "Skip" is reported as "skipped for this type".
+"Inverted" means the usual rule would cause an error: read `contract.md` before that layer. "Skip" is reported as "skipped for this type". A slide deck takes the proposal column when it is a client proposal deck and the "other" column otherwise.
 
 ---
 
@@ -58,9 +58,11 @@ Rules: the type reference's Material (the deletion test), `research-report.md` P
 - Numbers copied from notes are a starting point. Ask whether they were recounted from the data. Check that a breakdown adds up to its total and runs the right way.
 - Every count says what it is a count of; numbers measured under other conditions are not set side by side.
 - A summary that says "all four are supported", followed by a table with one row still open.
+- A number the argument rests on that reads stronger than it is: a mean pulled up by a few large values, an estimate whose method is unknown, a unit or definition that changes across the series, partial data (a year in progress) drawn like final data, categories left out of a chart. Raise it when a reader would take the number as firmer than the source allows; say what to state next to it.
+- A source the reader cannot find the number in (a title with no page, section or table), when the number matters to the decision.
 - Something decided shown as an option, or something open written or drawn as decided. A product not released, not tested or not priced says so next to its name, in text and in figures.
 
-Rules: `elements.md` Citations and quotes, Numbers, units and dates, Open items, Figures (what is not decided yet).
+Rules: `elements.md` Citations and quotes, Numbers, units and dates, Data charts, Open items, Figures (what is not decided yet).
 
 ### 4. Structure (scan)
 
@@ -71,8 +73,10 @@ Rules: `elements.md` Citations and quotes, Numbers, units and dates, Open items,
 - Chapters in the order the work was done read as a work log; cut them by the reader's questions instead.
 - The same proper noun or number in two chapters means the same material twice; keep it in one.
 - References run from the overview down to the detail, not back up. Plans, issues and requests sit in one place, not in both the overview and the detail.
+- Parallel items (three measures, three options) laid out in different frames (other sub-headings, another order, one as a table and one as prose), so the reader cannot compare them: lay them out in the same frame.
+- A question that ends a chapter and that the next chapter answers is allowed, not required. Its absence is not a finding; a chapter whose link to the next the reader cannot see may be pointed out, with such a question as one fix.
 
-Rules: `argument-shapes.md` (the shape's chapter order), the type reference's Outline (a proposal's Options compared; phases are not chapters), `elements.md` Headings (references to another section).
+Rules: `argument-shapes.md` (the shape's chapter order), the type reference's Outline and Body (a proposal's Options compared; phases are not chapters; parallel items; a question that leads to the next chapter), `elements.md` Headings (references to another section).
 
 ### 5. Paragraphs
 
@@ -80,8 +84,10 @@ Rules: `argument-shapes.md` (the shape's chapter order), the type reference's Ou
 
 - When it cannot, there are too many facts or the form does not fit them: make a table, or split the section.
 - The first sentence after a claim-style heading goes on to what follows from it, not the heading again.
+- Who acts: where a person's action and what the system does next are told together, a person's deliberate action in the passive (「金額が確定される」 where the person confirms it), or the system's own step written as if someone did it, hides where the reader acts and where they wait. Raise it where the reader could take a step for automatic or miss one they must take.
+- The main line and its detail at the same weight, so a reader who skims cannot find the main line: set the how smaller or apart.
 
-Rules: `elements.md` Headings, Paragraphs and emphasis. Word choice, word order and how each sentence reads belong to the sentence layer, not here.
+Rules: `elements.md` Headings, Paragraphs and emphasis, Sentences. Word choice, word order and how each sentence reads belong to the sentence layer, not here, except who acts (above) and the two kinds of words in layer 6, which the sentence-layer plugin does not cover.
 
 ### 6. Names (scan)
 
@@ -93,8 +99,11 @@ Rules: `elements.md` Headings, Paragraphs and emphasis. Word choice, word order 
 - Internal names: list the main nouns and ask the writer whether the reader uses them. Neither a machine nor a first read can tell. Whatever the reader was given or sees on a screen is called what it says there.
 - A word chosen earlier (in an earlier version, with the reader) is not changed without asking the writer.
 - `count_words` lists words that depend on the number of options ("both", "2 案").
+- Items named in an overview (the lead, a summary table, an agenda slide) that come back under other names in their own chapters or in the summary.
+- Words a business document rarely uses, which make the reader stop and translate (「導出」「表出」「退行」 and the like), where a plain word says the same. The examples in `elements.md` Sentences are examples, not a list to match. A term established in the reader's field stays; in a contract, its defined and legal terms stay (`contract.md`).
+- Words that leave the reader to guess what is meant (「適切に」「様々な」 and the like). Raise one where the reader would have to guess what to do; the fix says what to do and how. "Important" (「重要」) gets its reason, or goes.
 
-Rules: `elements.md` Terms and abbreviations.
+Rules: `elements.md` Terms and abbreviations, Sentences (the two kinds of words); the type reference's Body (names kept from the overview).
 
 ### 7. How it is shown
 
@@ -122,9 +131,10 @@ Render the built page and look (SKILL.md step 4). `figure_no_icon` and `figure_s
 - Two similar figures: can the difference be pointed at within three seconds?
 - What is not decided is drawn apart from what is; no line for a connection nobody confirmed; the recommended option visible from the figure.
 - A component diagram that names products or services shows their official icons.
+- A figure or chart whose point the reader would miss: no line saying what to read from it, a chart title that only names what was measured where the chapter needs its claim, or emphasis spread over everything so nothing stands out. Raise it only when the point is not obvious from the figure itself.
 - In a blog article, text before the first figure is not counted. In a how-to, a release explainer or a tool introduction, check that a figure, screenshot, code block or link card is on the first screen. Otherwise ask for a figure only where it would show something the text cannot (a step of a how-to, a screen, an output); an essay or a log told as a story may run on text.
 
-Rules: `elements.md` Figures, Data charts, Screenshots and clippings, Figure and table numbers; `blog-article.md` Body.
+Rules: `elements.md` Figures, Data charts, Screenshots and clippings, Figure and table numbers; `blog-article.md` Body; `slides.md` Body.
 
 ### 9. Layout
 

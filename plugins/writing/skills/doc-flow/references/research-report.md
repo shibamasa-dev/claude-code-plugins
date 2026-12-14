@@ -37,6 +37,9 @@ The number of tables and the length are not targets; they do not decide whether 
 - As a rule each chapter opens with its claim, then the figure or clipping that shows it, then the text that explains it. A chapter that needs background before its claim can make sense may start with the background.
 - Tables, figures and clippings take the form `elements.md` gives (a table is for what the reader compares).
 - Material that supports the report but does not carry the argument (method, full data, long lists) goes to an appendix.
+- Parallel items (three findings, three cases, three measures) are laid out in the same frame: the same sub-headings, rows or kind of figure, in the same order for each, so the reader compares them without rebuilding the comparison in their head.
+- Items named in the overview keep the same names in their own chapters and in the summary, so a reader who looks for the name they were given finds it ("shared passwords" in the overview stays "shared passwords" in chapter 3, not "credential reuse").
+- Where the next chapter answers a question, the end of the current one may raise it ("Then why do small offices leak more?"), so the reader sees why the next chapter follows. Use it where the link is not obvious, not at the end of every chapter.
 
 ## Periodic reports
 

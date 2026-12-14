@@ -1,15 +1,15 @@
 ---
 name: doc-review
-description: Reviews a document for outside readers (a client report, progress report, proposal, cost or architecture explainer, contract, blog article) and its figures, above the sentence - reader and purpose, what is in it, facts and sources, structure, names, tables and figures, layout, agreement with the last version, stance toward the reader - with questions per layer and a scan script, against the same references doc-flow writes with. Start it before reading the file when asked to review a document or check it before it goes out, or when one was sent back as hard to read, and before sending any document for outside readers, even unasked. A document that passed sentence checks is not passed. Hands the sentence layer to natural-japanese. Use for "review this document", or in Japanese 「レビューして」「出す前に見て」「客先に出して大丈夫か」「読みにくい」「頭に入ってこない」「図が分かりにくい」「何を決めればいいか分からない」. Not for code review, Markdown formatting of a README or spec only, or slide design.
+description: Reviews a document for outside readers (a client report, progress report, proposal, cost or architecture explainer, contract, blog article, slide deck) and its figures, above the sentence - reader and purpose, what is in it, facts and sources, structure, names, tables and figures, layout, agreement with the last version, stance toward the reader - with questions per layer and a scan script, against the same references doc-flow writes with. Start it before reading the file when asked to review a document or check it before it goes out, or when one was sent back as hard to read, and before sending any document for outside readers, even unasked. A document that passed sentence checks is not passed. Hands the sentence layer to natural-japanese. Use for "review this document", or in Japanese 「レビューして」「出す前に見て」「客先に出して大丈夫か」「読みにくい」「頭に入ってこない」「図が分かりにくい」「何を決めればいいか分からない」. Not for code review, Markdown formatting of a README or spec only, or the visual design of slides.
 last_reviewed: 2026-12-14
 review_after: 2027-06-14
 ---
 
 # doc-review
 
-When a document is called hard to read, the cause usually sits above the sentences: what the reader is to decide is not at the top, one axis of decision is spread over every chapter, one thing has two names, two similar figures do not show how they differ. No sentence check finds these. This skill reads those layers from the top and leaves the sentences to a sentence skill.
+When a document is called hard to read, the cause usually sits above the sentences: what the reader is to decide is not at the top, one axis of decision is spread over every chapter, one thing has two names, two similar figures do not show how they differ. No sentence check finds these. This skill reads those layers from the top and leaves the sentences to a sentence skill, except three word-level checks no sentence skill covers (step 5).
 
-It keeps no rules of its own about how a document is written. The rules are doc-flow's references, the same ones the writer used: the type references (`research-report.md`, `proposal.md`, `blog-article.md`), `elements.md` and `argument-shapes.md`, in `${CLAUDE_PLUGIN_ROOT}/skills/doc-flow/references/`. This skill adds the order of the review, the questions per layer (`references/layers.md`), the report, and the one type doc-flow does not write (`references/contract.md`). A finding names the rule it rests on.
+It keeps no rules of its own about how a document is written. The rules are doc-flow's references, the same ones the writer used: the type references (`research-report.md`, `proposal.md`, `blog-article.md`, `slides.md`), `elements.md` and `argument-shapes.md`, in `${CLAUDE_PLUGIN_ROOT}/skills/doc-flow/references/`. This skill adds the order of the review, the questions per layer (`references/layers.md`), the report, and the one type doc-flow does not write (`references/contract.md`). A finding names the rule it rests on.
 
 Run the scripts as
 
@@ -26,6 +26,7 @@ Fix the upper layers first. A new structure rewrites the paragraphs, and new par
    - a research report, a progress report or a client report: doc-flow's `research-report.md`
    - a proposal, a cost or architecture explainer: `proposal.md`
    - a blog article: `blog-article.md`
+   - a slide deck: `slides.md`, and for a client proposal deck `proposal.md` too
    - a contract, terms or a policy: `references/contract.md`, first, because some usual rules turn into errors there
    - anything else: no type file; use the "other" column of the weight table in `references/layers.md`
 
@@ -39,7 +40,7 @@ Fix the upper layers first. A new structure rewrites the paragraphs, and new par
    bash ${CLAUDE_PLUGIN_ROOT}/skills/doc-review/scripts/render.sh <page.html> <figure2.png> 1200 900 5200 8000
    ```
    Write the images to the session's scratchpad. Chrome does not start inside a command sandbox: run the script outside it when the session allows that. When the deliverable is a PDF or a CMS preview, open it the way the reader will. A figure that could not be rendered is reported as not looked at; never call it fine from its source.
-5. **Hand over the sentence layer.** Only after the upper layers are fixed. Skip this step only when doc-flow's step 9 called this skill and said so: doc-flow runs the sentence skills itself, after this one. A review-only request that doc-flow passed on is not such a call; run this step. For Japanese, run `natural-japanese` from the natural-japanese plugin; for a contract, do not run it. When it is not installed, report "sentence layer not checked" and give the install commands: `/plugin marketplace add coji/natural-japanese`, then `/plugin install natural-japanese@natural-japanese`. For other languages, run a sentence skill when one is installed; otherwise report "sentence layer not checked". Never imitate a missing skill.
+5. **Hand over the sentence layer.** Only after the upper layers are fixed. Skip this step only when doc-flow's step 9 called this skill and said so: doc-flow runs the sentence skills itself, after this one. A review-only request that doc-flow passed on is not such a call; run this step. For Japanese, run `natural-japanese` from the natural-japanese plugin; for a contract, do not run it. When it is not installed, report "sentence layer not checked" and give the install commands: `/plugin marketplace add coji/natural-japanese`, then `/plugin install natural-japanese@natural-japanese`. For other languages, run a sentence skill when one is installed; otherwise report "sentence layer not checked". Never imitate a missing skill. Three word-level checks stay in this skill, because the sentence-layer plugin does not cover them: who acts decides the voice (layer 5), and words that make the reader stop or guess (layer 6). Raise them in those layers, not here.
 6. **Report**, in the form below. Asked to review only: do not change the document. Asked to fix it: fix from the top layer down, then run step 2 again and give the counts before and after.
 
 ## Report
