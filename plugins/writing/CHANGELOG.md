@@ -12,6 +12,7 @@ Changes to the writing plugin. The format follows [Keep a Changelog](https://kee
 ### Changed
 - Sources: a source named in the sentence counts as attributed; the page, section or table is asked for only when the number decides something (`elements.md` Citations and quotes, doc-review layer 3)
 - Case narratives and a chronological story stay prose in every type, not only blog articles; an overview table of cases only where the reader compares them on the same attributes (`elements.md` Tables, doc-review layer 7). Layer 7 no longer counts a before/after pair of screenshots as the whole drawn twice
+- doc-review weight table: layer 8 is read for every blog article, not only one that has figures, so a how-to with no figure is still asked for its first-screen figure and its flow figure. doc-flow step 4 also covers a `diagram` older than 0.3.0, which lacks the screenshots reference
 
 ## [0.11.0] - 2026-12-14
 

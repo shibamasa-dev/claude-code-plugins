@@ -44,6 +44,8 @@ One way that leaves the original untouched: an SVG whose `viewBox` is the screen
   <image href="settings.png" width="1280" height="800"/>
   <rect class="mark-box" x="912" y="236" width="96" height="40" rx="6"/>
   <circle class="mark-num" cx="890" cy="256" r="16"/><text class="mark-num-text" x="890" y="262">2</text>
+  <rect class="mark-box" x="1060" y="700" width="120" height="48" rx="6"/>
+  <circle class="mark-num" cx="1038" cy="724" r="16"/><text class="mark-num-text" x="1038" y="730">3</text>
 </svg>
 ```
 

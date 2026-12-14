@@ -17,7 +17,7 @@ Layers marked (scan) are where `scan.py` prints something. Its output points at 
 | 5 Paragraphs | look | look | skip | look | look |
 | 6 Names | heavy | heavy | inverted | look | look |
 | 7 How it is shown | heavy | look | skip | light | look |
-| 8 Figures and tables | look | heavy | when it has figures | when it has figures | look |
+| 8 Figures and tables | look | heavy | when it has figures | look | look |
 | 9 Layout | look | look | look | look | look |
 | 10 Agreement with other documents | heavy | when there is an earlier version | heavy (master agreement, schedules, specs) | skip | when there is an earlier version |
 | 11 Stance | heavy | heavy | skip | light | look |
