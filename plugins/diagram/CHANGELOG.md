@@ -2,6 +2,14 @@
 
 Changes to the diagram plugin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the `version` in plugin.json.
 
+## [0.3.0] - 2026-12-14
+
+### Added
+- `one-page-diagram` `references/screenshots.md`: annotated screenshots and before/after pairs, written as what the reader needs from each mark. Numbered markers carry the step numbers of the text, a box goes on the control the reader acts on, a callout says only what the text does not; one mark style across a document, colored against the screenshot so it reads in light and dark pages; a crowded screenshot is split into crops. A before/after pair has the same crop and size with the difference marked in both. Marks go on a copy; the original stays the clipping with its source and date. Both skills' "Which skill" sections route screenshot markup to it
+
+### Changed
+- `one-page-diagram` §1: "a before/after comparison is a table" applies to concepts and options, not to a pair of screenshots; §6: only screenshots taken to check the rendering are working files
+
 ## [0.2.0] - 2026-11-24
 
 ### Added

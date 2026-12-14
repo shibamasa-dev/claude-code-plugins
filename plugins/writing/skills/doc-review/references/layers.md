@@ -44,11 +44,12 @@ Rules: the type reference's Outline and Body (the lead; the proposal's "what we 
 
 **For each thing included, does the reader act differently because of it?**
 
-- Results, not the inside story: how the work went, how a decision turned, internal quality work. "For reference", "in addition" and "also" paragraphs that change nothing are cut.
+- Results, not the inside story: how the work went, how a decision turned, internal quality work. "For reference", "in addition" and "also" paragraphs that change nothing are cut. So is a chapter lead that announces what the chapter will do instead of doing it ("This chapter explains ..."); a blog article's one sentence after the reader's problem (layer 1) is not a finding.
+- A section that the document's own stated scope excludes (a phase plan or schedule in a spec that says it describes only the current configuration): ask the writer to move it to the document it belongs to, or to widen the stated scope.
 - A caveat that makes up for a wrong word: fix the word.
 - Something the writer cut before and that came back. Cuts happen in drafts and leave no trace; ask the writer whether they kept a record.
 
-Rules: the type reference's Material (the deletion test), `research-report.md` Periodic reports.
+Rules: the type reference's Material (the deletion test), the outline's `scope`, `elements.md` Paragraphs and emphasis (a chapter opens by doing it), `research-report.md` Periodic reports.
 
 ### 3. Facts and sources
 
@@ -59,7 +60,7 @@ Rules: the type reference's Material (the deletion test), `research-report.md` P
 - Every count says what it is a count of; numbers measured under other conditions are not set side by side.
 - A summary that says "all four are supported", followed by a table with one row still open.
 - A number the argument rests on that reads stronger than it is: a mean pulled up by a few large values, an estimate whose method is unknown, a unit or definition that changes across the series, partial data (a year in progress) drawn like final data, categories left out of a chart. Raise it when a reader would take the number as firmer than the source allows; say what to state next to it.
-- A source the reader cannot find the number in (a title with no page, section or table), when the number matters to the decision.
+- A source named in the sentence counts as attributed; do not ask for its name again. Ask for the page, section or table only when the number decides something for the reader (a cost, a threshold, the figure the argument rests on).
 - Something decided shown as an option, or something open written or drawn as decided. A product not released, not tested or not priced says so next to its name, in text and in figures.
 
 Rules: `elements.md` Citations and quotes, Numbers, units and dates, Data charts, Open items, Figures (what is not decided yet).
@@ -110,11 +111,12 @@ Rules: `elements.md` Terms and abbreviations, Sentences (the two kinds of words)
 
 **Does the reader have to match things up in their head?**
 
-- Three or more facts with the same attributes are a table; the overview table comes first in its part, not at the end. In a blog article, ask for a table only where the reader compares or scans items with the same attributes; a chronological story and case narratives stay prose.
+- Three or more facts with the same attributes are a table; the overview table comes first in its part, not at the end. In a blog article, ask for a table only where the reader compares or scans items with the same attributes.
+- Case narratives and a chronological story stay prose in every type. Ask for an overview table of cases only where the reader compares the cases on the same attributes.
 - A note outside a table that sends the reader back into it; a cell holding a paragraph; a rate with no count.
-- The whole drawn twice to show one difference.
+- The whole drawn twice to show one difference. A before/after pair of screenshots, the same crop with the difference marked, is not this.
 
-Rules: `elements.md` Lists, Tables, Figures, Numbers, units and dates; `blog-article.md` Body (tables).
+Rules: `elements.md` Lists, Tables (case narratives), Figures, Screenshots and clippings (before/after pairs), Numbers, units and dates; `blog-article.md` Body (tables).
 
 ---
 
@@ -133,6 +135,8 @@ Render the built page and look (SKILL.md step 4). `figure_no_icon` and `figure_s
 - What is not decided is drawn apart from what is; no line for a connection nobody confirmed; the recommended option visible from the figure.
 - A component diagram that names products or services shows their official icons.
 - A figure or chart whose point the reader would miss: no line saying what to read from it, a chart title that only names what was measured where the chapter needs its claim, or emphasis spread over everything so nothing stands out. Raise it only when the point is not obvious from the figure itself.
+- In every type, a process with several steps and more than one actor or a branch, told only in text where the reader needs the order: ask for a flow figure. One actor's straight sequence in a numbered list is not a finding, nor is an approved `figures: none (<reason>)` or a story told as one.
+- Marked screenshots: the numbers match the steps in the text, the marks share one style and do not hide what the reader must see, and the original is not retouched.
 - In a blog article, text before the first figure is not counted. In a how-to, a release explainer or a tool introduction, check that a figure, screenshot, code block or link card is on the first screen. Otherwise ask for a figure only where it would show something the text cannot (a step of a how-to, a screen, an output); an essay or a log told as a story may run on text.
 
 Rules: `elements.md` Figures, Data charts, Screenshots and clippings, Figure and table numbers; `blog-article.md` Body; `slides.md` Body.

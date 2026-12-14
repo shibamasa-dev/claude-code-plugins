@@ -11,7 +11,7 @@ A sequence diagram, a state diagram and an ER diagram each come with a rule for 
 
 ## Which skill
 
-Ask one question: does an existing notation already fix what a box and an arrow mean here? If yes, stay here. If the reader wants how the whole thing fits together on one page, with several kinds of element, logos or free layout, use one-page-diagram.
+Ask one question: does an existing notation already fix what a box and an arrow mean here? If yes, stay here. If the reader wants how the whole thing fits together on one page, with several kinds of element, logos or free layout, use one-page-diagram. To mark up a screenshot (numbered markers for the steps, a box on the control the reader acts on, a before/after pair), follow one-page-diagram's [references/screenshots.md](../one-page-diagram/references/screenshots.md); a flowchart of the same steps, when the reader also needs the order and the branches, stays here.
 
 ## 1. Pick the type from the reader's question
 

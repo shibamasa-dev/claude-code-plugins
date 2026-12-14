@@ -1,6 +1,6 @@
 ---
 name: one-page-diagram
-description: 'Draws a one-page explanatory diagram as inline SVG or HTML: an architecture overview, an organization chart, a business concept or a "how it all fits together" picture, where no notation decides what a box means. Tags every element with one kind before drawing, keeps only same-kind elements side by side, gives arrows one declared meaning, uses official logos for named services and concept icons for kinds, and renders the result to check it. Use it for "draw a diagram of this", "explain this in one picture", "overview diagram", "concept diagram", "the boxes in this diagram are inconsistent", or in Japanese 「図解して」「一枚図にして」「全体像を図にして」「概念図」「構成図を描いて」「組織図」「ポンチ絵」「図の枠がバラバラ」「図の粒度が揃っていない」. For a sequence, state, ER or step-by-step flow diagram, or anything asked for in Mermaid or as C4, use typed-diagram. Not for generated images or illustrations, and not for data charts.'
+description: 'Draws a one-page explanatory diagram as inline SVG or HTML: an architecture overview, an organization chart, a business concept or a "how it all fits together" picture, where no notation decides what a box means. Tags every element with one kind before drawing, keeps only same-kind elements side by side, gives arrows one declared meaning, uses official logos for named services and concept icons for kinds, and renders the result to check it. Use it for "draw a diagram of this", "explain this in one picture", "overview diagram", "concept diagram", "the boxes in this diagram are inconsistent", "mark up this screenshot", "before/after screenshots", or in Japanese 「図解して」「一枚図にして」「全体像を図にして」「概念図」「構成図を描いて」「組織図」「ポンチ絵」「図の枠がバラバラ」「図の粒度が揃っていない」「スクショに番号を振って」「スクショに枠を付けて」. For a sequence, state, ER or step-by-step flow diagram, or anything asked for in Mermaid or as C4, use typed-diagram. Not for generated images or illustrations, and not for data charts.'
 last_reviewed: 2026-11-21
 review_after: 2027-05-20
 ---
@@ -23,6 +23,7 @@ Ask one question: does an existing notation already fix what a box and an arrow 
 | A formal architecture document set, or C4 by name | typed-diagram |
 | Who the parties are, what each is responsible for and what they use | this skill |
 | How the whole thing fits together, on one page | this skill |
+| Where on this screen to click, in the order of the steps; what a change looks like on screen | this skill, [references/screenshots.md](references/screenshots.md) (annotated screenshots and before/after pairs) |
 
 A software subject does not by itself mean typed-diagram or C4: a one-page explainer of a software system follows this skill's rules. Switch to C4 only when the user asks for C4 or the deliverable is a formal architecture document set.
 
@@ -31,7 +32,7 @@ When the user asks for Mermaid, use typed-diagram: Mermaid cannot nest, band and
 ## 1. Decide whether a diagram earns its place
 
 - Draw one only when the structure, flow or relationship is the point. When a short list, a table or two sentences say the same thing, write that instead and say so.
-- A before/after comparison is a table. A single box is not a diagram.
+- A before/after comparison of concepts or options is a table. A before/after pair of screenshots is not a drawing: see [references/screenshots.md](references/screenshots.md). A single box is not a diagram.
 - When a draft feels crowded, delete elements before adding decoration. Aim for a density a first-time reader takes in in one pass.
 
 ## 2. Decompose before drawing
@@ -97,7 +98,7 @@ When the reply or the document makes two or more points about the same picture (
 
 Where HTML cannot be shown (Mermaid only, a static image, a printed document), number the points on the one figure as §3 does for a demoted sequence, and list one conclusion per number under it.
 
-Downloaded icons, screenshots and any generator script are working files: keep them in the session scratchpad (the system temp directory when there is none), not next to the deliverable.
+Downloaded icons, screenshots taken to check the rendering and any generator script are working files: keep them in the session scratchpad (the system temp directory when there is none), not next to the deliverable.
 
 ## 7. Validate before delivering
 
