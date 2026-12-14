@@ -1,8 +1,8 @@
 ---
 name: doc-flow
 description: Runs the flow and the gates for a document for outside readers: a research report or a proposal for a client, or a long-form public article (tech blog post, essay, how-to). An outline with a provisional conclusion is approved at a gate and the material may change it; figures are planned per chapter claim; a script checks the structure; a reader on another model reads the argument before the sentence checks; send-back lessons are recorded and cases the references miss are logged for promotion. Calls the installed check skills. Use when asked to write a report, briefing or proposal for a client or another team, or a blog or technical article, when a document was sent back, when asked to review the gap log, or in Japanese 「調査レポートを書いて」「客先向けにまとめて」「報告書を作って」「提案書を書いて」「提案資料を作って」「ブログ記事を書いて」「技術記事を書いて」「記事にまとめて」「提案書が差し戻された」「レポートが差し戻された」「書き直して」「論旨が無いと言われた」「図が無いと言われた」「溜まった教訓を見直して」. Not for reviewing a finished document only (use doc-review), sentence-level rewriting, or social posts (X, short announcements).
-last_reviewed: 2026-12-12
-review_after: 2027-06-12
+last_reviewed: 2026-12-14
+review_after: 2027-06-14
 ---
 
 # doc-flow
@@ -31,7 +31,7 @@ When the guides and the references disagree, the project's `writing-guide.md` wi
 
 ## The flow
 
-A request to check a finished document starts at step 6, against its approved outline (with no outline, write one from the document and take it through the gate first). A request for a review only, with no rework, goes to the `doc-review` skill of this plugin, which then runs on its own, its sentence layer included.
+A request to check a finished document starts at step 6, against its approved outline (with no outline, write one from the document and take it through the gate first; a document with no figure, of a kind its type's reference lists as text only, gets `figures: none (<reason>)` in that outline). A request for a review only, with no rework, goes to the `doc-review` skill of this plugin, which then runs on its own, its sentence layer included.
 
 ### 1. Outline
 
@@ -41,7 +41,7 @@ Decide the document type (a research report, a proposal that asks the reader to 
 - `shape`: one primary shape; chapters of another shape may sit inside it. When none of the shapes fits, write `shape: other (<name>)` instead of forcing the document into one; it still needs a conclusion (only `inform` goes without), gets no shape-specific checks, and the final report says that no shape covers it yet.
 - For every shape but `inform`: a provisional `conclusion` and `would change if`, one line on the finding that would change it.
 - One line per chapter: the H2 heading as it will appear, its role (`context`, `analysis`, `judgment`, `information`, `appendix`), and its claim. Analysis and judgment chapters need a claim that could turn out wrong.
-- Figures (structure) and clippings (evidence from the sources), each with the string by which it will be found in the document (a planned image path, include file name or caption; use that string when you embed it), the chapter whose claim it supports, and what it shows. When the document really needs none, write `figures: none (<reason>)` instead.
+- Figures (structure) and clippings (evidence from the sources), each with the string by which it will be found in the document (a planned image path, include file name or caption; use that string when you embed it), the chapter whose claim it supports, and what it shows. When the document needs none, write `figures: none (<reason>)` instead. Each type's reference lists the kinds that are normally text only; for those, propose that line rather than adding figures for their own sake, so the user decides it at the gate. An outline that decides neither way fails `figures-zero` in step 6.
 - Under "Applied from the guide": each lesson and reader assumption the outline follows, from either guide.
 - `size: short` for a document of about two pages or less, when its type's reference has a Short documents section; leave the line out otherwise. It is part of the approval, and needs a `conclusion anchor` unless the shape is `inform`. The reference says which steps such a document may skip (for `other (<name>)`: step 7 only); the gate and the structural check always run.
 

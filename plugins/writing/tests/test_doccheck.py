@@ -229,6 +229,20 @@ class Check(Base):
         rc, out = self.check("doc-zero-figures.md", path)
         self.assertEqual(rc, 0, out)
 
+    def test_approved_figures_none_exempts_an_inform_outline(self):
+        # the same document fails figures-zero without the line (test_lead_blockquote_is_not_a_clipping)
+        path = self.outline("outline-inform.md", approve=False)
+        with open(path, encoding="utf-8") as f:
+            text = f.read()
+        text = re.sub(r"## Figures.*?(?=## Applied)", "", text, flags=re.S)
+        self.write("outline-inform.md", text.replace(
+            "- guide: none", "- guide: none\n- figures: none (a short note read as text)"))
+        run("approve", path, "--date", "2026-12-14")
+        rc, out = self.check("doc-lead-blockquote-only.md", path)
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(ids(out, "fail"), set())
+        self.assertIn("report figures: 0", out)
+
     def test_lead_blockquote_is_not_a_clipping(self):
         rc, out = self.check("doc-lead-blockquote-only.md", self.outline("outline-inform.md"))
         self.assertIn("figures-zero", ids(out, "fail"))

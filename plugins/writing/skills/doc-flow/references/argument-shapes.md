@@ -1,6 +1,6 @@
 # Argument shapes
 
-Pick one primary shape in step 1 and build the outline from it. The shape gives a default order of chapters and a usual place for the conclusion; chapters of another shape may sit inside it (a `consult` report may hold a `compare` chapter). Pick by what the reader asked for and what they do after reading, not by how much material there is. A reader's block in the guide can override a shape's defaults.
+Pick one primary shape in step 1 and build the outline from it. The shape gives a default order of chapters and a usual place for the conclusion; chapters of another shape may sit inside it (a `consult` report may hold a `compare` chapter). Pick by what the reader asked for and what they do after reading, not by how much material there is, and not by the layout a draft already has: a reply to a consultation is `consult` even when it lays out options the writer brought in; it is `compare` only when the reader named the options. A reader's block in the guide can override a shape's defaults.
 
 | Shape (`shape:`) | Use when the reader | Where the conclusion usually sits |
 |---|---|---|
@@ -44,6 +44,8 @@ Chapters, in order:
 3. Recommendation: what to do, for this reader, and the conditions under which the recommendation would change.
 
 By default the recommendation is not put at the top: a reader who asked a question reads the situation and the evidence first, and a recommendation in the lead can read as a verdict reached before looking. A reader who wants the answer first (their block in the guide says so) gets it in the lead. Either way, every chapter before the recommendation must make it more likely; a chapter that does not is cut or moved to an appendix.
+
+What the answer depends on in the reader's situation, and the material does not settle, is written as conditions with what follows from each case ("if approvals go through one manager, then ..."), not as a chapter of questions back to the reader. A fact only the reader can give, without which the recommendation cannot go ahead, is asked once, where requests go, with what changes depending on the answer.
 
 ## compare: compare options and recommend
 

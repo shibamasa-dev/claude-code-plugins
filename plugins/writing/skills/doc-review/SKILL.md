@@ -1,8 +1,8 @@
 ---
 name: doc-review
 description: Reviews a document for outside readers (a client report, progress report, proposal, cost or architecture explainer, contract, blog article) and its figures, above the sentence - reader and purpose, what is in it, facts and sources, structure, names, tables and figures, layout, agreement with the last version, stance toward the reader - with questions per layer and a scan script, against the same references doc-flow writes with. Start it before reading the file when asked to review a document or check it before it goes out, or when one was sent back as hard to read, and before sending any document for outside readers, even unasked. A document that passed sentence checks is not passed. Hands the sentence layer to natural-japanese. Use for "review this document", or in Japanese 「レビューして」「出す前に見て」「客先に出して大丈夫か」「読みにくい」「頭に入ってこない」「図が分かりにくい」「何を決めればいいか分からない」. Not for code review, Markdown formatting of a README or spec only, or slide design.
-last_reviewed: 2026-12-12
-review_after: 2027-06-12
+last_reviewed: 2026-12-14
+review_after: 2027-06-14
 ---
 
 # doc-review
@@ -22,7 +22,7 @@ bash ${CLAUDE_PLUGIN_ROOT}/skills/doc-review/scripts/render.sh <page.html> <out.
 
 Fix the upper layers first. A new structure rewrites the paragraphs, and new paragraphs rewrite the sentences; polishing from the bottom throws the polish away.
 
-1. **Decide the type.** Say in one sentence who reads the document and what they do after reading; when you cannot, ask the writer, and when nobody can answer, infer it from the document and say in the report that it is inferred. When doc-flow wrote it, its outline (`.context/writing/<document name>/outline.md`, or `<document name>.outline.md` next to it) gives the type, the reader and what they do after reading; use them. Then read:
+1. **Decide the type.** Say in one sentence who reads the document and what they do after reading; when you cannot, ask the writer, and when nobody can answer, infer it from the document and say in the report that it is inferred. When doc-flow wrote it, its outline (`.context/writing/<document name>/outline.md`, or `<document name>.outline.md` next to it) gives the type, the reader and what they do after reading; use them. Decide the shape too (`argument-shapes.md`), from the outline or the kind of request, not from the layout the document has: a reply to a consultation is `consult` even when it is laid out as a comparison of options the writer brought in; only options the reader named make it `compare`. Then read:
    - a research report, a progress report or a client report: doc-flow's `research-report.md`
    - a proposal, a cost or architecture explainer: `proposal.md`
    - a blog article: `blog-article.md`

@@ -107,6 +107,8 @@ Not for: a page the outside reader cannot open (an internal tool, a private repo
 - An abbreviation or a term the reader may not know is defined on first use, in the text; once defined, it stays the same.
 - Options carry labels from one series only ("Option A, Option B"); a second axis gets names, not a second series of letters.
 - Words that depend on a count ("both", "the two options") are checked again when an option is added or removed.
+- A name claims no more than the thing is: one script is not a "platform", a trial is not a "rollout", a sample is not "all". A name chosen to sound bigger reads as a claim, and the reader checks it.
+- Related names say how they relate where the second one first appears (a site and the team that runs it, a product and its maker, a service and the tool it is built on), so the reader does not take them for one thing, or for two unrelated things.
 
 Not for: defining what every reader of this document already knows.
 

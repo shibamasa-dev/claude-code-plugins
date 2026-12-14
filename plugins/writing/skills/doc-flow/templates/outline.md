@@ -12,7 +12,7 @@
 
 Optional (delete the lines you do not use):
 
-- figures: none (<why the document needs no figure or clipping>)
+- figures: none (<why the document needs no figure or clipping; propose this line for a kind its type's reference lists as normally text only, so the user decides it at the gate>)
 - conclusion anchor: <a short phrase the document will contain where it states the conclusion; check reports where it first appears>
 - conclusion chapter: <the chapter that states the conclusion; 0 is the lead before chapter 1>
 - size: <short: about two pages or less, and the type's reference has a Short documents section; needs a conclusion anchor unless the shape is inform>

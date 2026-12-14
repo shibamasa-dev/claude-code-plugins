@@ -6,7 +6,7 @@ A document that asks an outside reader (a client, a manager, an approver) to dec
 
 | The reader sends it back when | So |
 |---|---|
-| It reads like an essay: paragraphs explain what a figure or a table could show | Figures and tables carry the proposal; the prose of a chapter is its one-sentence point plus at most one or two sentences |
+| It reads like an essay: paragraphs explain what a figure or a table could show | Figures and tables carry the proposal; the prose of a chapter is its one-sentence point plus at most one or two sentences. The text-only kinds under Kinds are the exception |
 | The paragraphs were moved into table cells, and the table is now as hard to read as the text was | Moving text into a table is not a fix; cutting it is (cells: Tables in `elements.md`) |
 | The chapter list is long because each phase got its own chapter | Phases are not chapters; they are tables under headings inside the "how to proceed" chapter |
 | Specs or architecture were cut for being too detailed, and an approver then asked for them | Specs stay, as a table, in a section or an appendix; architecture the reader already understands moves to an appendix but is not deleted |
@@ -41,6 +41,9 @@ A document that asks an outside reader (a client, a manager, an approver) to dec
 | Re-proposal after a rejection | the default set, opened by a chapter on what changed since the last proposal and why (`context`) |
 | Answer to a given table of contents (an RFP, a required template) | the client's chapters, in the client's order and under the client's headings. Give each the role of the default chapter it stands for, and end its claim with that chapter's name in parentheses. A default chapter with no place in the given list goes into the closest given chapter |
 | Decision memo (one or two pages) | what to decide (`context`), the recommendation (`judgment`), the options table (`judgment`), what it needs (`information`); no appendix |
+| Policy proposal or position paper (numbered recommendations to a committee, a public body or an industry, published as text) | the problem (`context`), one chapter per recommendation with its evidence (`judgment`), what it takes to carry them out (`information`) |
+
+- Text-only kinds: a decision memo whose options fit one table, and a policy proposal or position paper. These are normally read as text, with tables where options or numbers are compared. Propose `figures: none (<reason>)` in the outline, so the user decides it at the gate.
 
 - Phases are not chapters. The structural check counts H2 chapters, so an outline with one chapter per phase makes every new phase a change of the argument. Give the phases H3 headings or table captions inside "How to proceed".
 - Plan the figures here: the overall picture, one figure or screenshot per operation in "how it works", the options table, and a phase table per phase. Screenshots go in the figures list with the caption that will sit above them.
@@ -54,7 +57,7 @@ A document that asks an outside reader (a client, a manager, an approver) to dec
 
 ## Body
 
-- Prose per chapter: the chapter's point in one sentence, then at most one or two sentences. Everything else is a figure or a table.
+- Prose per chapter: the chapter's point in one sentence, then at most one or two sentences. Everything else is a figure or a table. A text-only kind (Kinds) is the exception: its numbered recommendations carry their argument in prose, with tables where options or numbers are compared.
 - The first chapter may open with a table of what you want to confirm: "what we want to confirm / our recommendation / details" (the details column names the chapter that explains it). Call it what you want to confirm, not decisions the reader must make, and list only items for which the proposal gives options. The skeleton for the argument read (step 7) shows a table only when it opens the chapter; when the chapter's point comes before the table, pass the chapter with `--full`.
 - Options compared: one table with every option in a column and the same rows for each, including initial cost and running cost (per month or per year). The recommendation and its reason sit above the table in one or two sentences.
 - Specs: a "category / item / spec" table, in a section of its own or in the appendix.
