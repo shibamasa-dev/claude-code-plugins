@@ -100,7 +100,7 @@ Rules: `elements.md` Terms and abbreviations.
 
 **Does the reader have to match things up in their head?**
 
-- Three or more facts with the same attributes are a table; the overview table comes first in its part, not at the end. In a blog article, ask for a table only where the reader compares items across attributes; a chronological story and case narratives stay prose.
+- Three or more facts with the same attributes are a table; the overview table comes first in its part, not at the end. In a blog article, ask for a table only where the reader compares or scans items with the same attributes; a chronological story and case narratives stay prose.
 - A note outside a table that sends the reader back into it; a cell holding a paragraph; a rate with no count.
 - The whole drawn twice to show one difference.
 
@@ -122,7 +122,7 @@ Render the built page and look (SKILL.md step 4). `figure_no_icon` and `figure_s
 - Two similar figures: can the difference be pointed at within three seconds?
 - What is not decided is drawn apart from what is; no line for a connection nobody confirmed; the recommended option visible from the figure.
 - A component diagram that names products or services shows their official icons.
-- In a blog article, text before the first figure is not counted. Ask for a figure only where it would show something the text cannot (a step of a how-to, a screen, an output); an essay or a log told as a story may run on text.
+- In a blog article, text before the first figure is not counted. In a how-to, a release explainer or a tool introduction, check that a figure, screenshot, code block or link card is on the first screen. Otherwise ask for a figure only where it would show something the text cannot (a step of a how-to, a screen, an output); an essay or a log told as a story may run on text.
 
 Rules: `elements.md` Figures, Data charts, Screenshots and clippings, Figure and table numbers; `blog-article.md` Body.
 

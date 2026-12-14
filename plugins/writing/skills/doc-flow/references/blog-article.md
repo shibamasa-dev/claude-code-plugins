@@ -124,7 +124,7 @@ The form of paragraphs, images, screenshots, code and links follows `elements.md
 
 - Open from the reader's situation (a common problem, a recent change), or with a teaser: the result, a number, a scene or a question that makes the reader want the rest. Either way the reader's problem is named within two paragraphs after the teaser. No opening that announces the article ("In this article I will introduce ...").
 - In a how-to, a release explainer and a tool introduction, a figure, screenshot, code block or link card appears within the first screen. An essay or a log told as a story may run on text: its figures sit where they show something the text cannot, not after a count of paragraphs.
-- A table only where the reader compares items across attributes (tools, options, settings, versions). A chronological story, the turns of a trial-and-error log and case narratives stay prose: a table drops the cause and effect that carries them.
+- A table only where the reader compares or scans items with the same attributes (tools, options, settings, versions, the parts of your own tool). A chronological story, the turns of a trial-and-error log and case narratives stay prose: a table drops the cause and effect that carries them.
 - No three short chapters in a row without a figure or a table, except in an essay or a log told as a story; merge short ones into their neighbors.
 - No two link cards in a row: split the explanation and put one card after each part.
 - Notes and preconditions sit at the end of the chapter they apply to, not collected at the end of the article.
