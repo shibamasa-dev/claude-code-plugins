@@ -15,8 +15,8 @@ Skills for writing documents for outside readers.
 
 | Skill | Use it for |
 |---|---|
-| `doc-flow` | Writing a document someone outside the team will read: a research report or a proposal for a client, or a long-form public article (a tech blog post, an essay, a how-to; not social posts). It owns the order of the work and the gates, and leaves sentence and layout checks to the check skills you have installed |
-| `doc-review` | Reviewing a finished document for outside readers (a client or progress report, a proposal, a cost or architecture explainer, a contract, a blog article) and its figures, above the sentence, against the same references `doc-flow` writes with. doc-flow's step 9 calls it; use it on its own for a document written by hand, by someone else or before doc-flow |
+| `doc-flow` | Writing a document someone outside the team will read: a research report or a proposal for a client, a long-form public article (a tech blog post, an essay, a how-to; not social posts), or a slide deck (a conference talk, a decision deck, a client proposal deck, training). It owns the order of the work and the gates, and leaves sentence and layout checks to the check skills you have installed |
+| `doc-review` | Reviewing a finished document for outside readers (a client or progress report, a proposal, a cost or architecture explainer, a contract, a blog article, a slide deck) and its figures, above the sentence, against the same references `doc-flow` writes with. doc-flow's step 9 calls it; use it on its own for a document written by hand, by someone else or before doc-flow |
 
 `doc-flow` runs ten steps:
 
@@ -24,7 +24,7 @@ Skills for writing documents for outside readers.
 2. **Gate**: you approve the outline. It stops only when nobody can answer, and then reports the outline's path
 3. **Material** per chapter claim. Material is kept when its conditions hold for the reader's; discarded counter-evidence is noted and reported. Material that changes the conclusion goes back to the gate as a diff only: the old and new conclusion, the evidence that moved it, and any `would change if` or chapter claim that changes with it, which you approve without the whole outline being redone. A changed question, reader or scope still shows the whole outline
 4. **Figures and clippings** from the planned lists, in the form `references/elements.md` gives (figures drawn with the `diagram` plugin when installed; a chart of data made by a chart skill or from the data, never by hand)
-5. **Body** to the approved outline, each element (headings, tables, code, links, terms) in the form `elements.md` gives
+5. **Body** to the approved outline, each element (headings, tables, code, links, terms) in the form `elements.md` gives, with who acts deciding the voice (a person's deliberate action active, the system's own step passive) in every type. A slide deck is handed to a slide-building skill when one is installed; otherwise the outline and slide text are delivered
 6. **Structural check** with `doccheck.py`
 7. **Argument read**: a fresh subagent on another model gets the skeleton, one or two chapters in full and the reader's assumptions, but not the conclusion. A mismatch is diagnosed as the body's writing or the outline's argument. The reader also says what conditions, certainty and request the body gives the conclusion; a body that states it more strongly than the approved outline is reported. A `size: short` document may skip this step, and the report says so
 8. **Look at it as the reader will**: open the deliverable the way the reader receives it (the built HTML, the PDF, the CMS preview) and look at every figure, table and screenshot; when it cannot be opened, it is reported as not visually checked
@@ -33,7 +33,7 @@ Skills for writing documents for outside readers.
 
 ### Rules per element
 
-`references/elements.md` says how each element is written, whatever the document type: headings, paragraphs and emphasis, lists, tables, figures, data charts, screenshots and clippings, code and commands, citations and quotes, links, terms and abbreviations, open items, document metadata, figure and table numbers, and numbers, units and dates. Each element has its rules and when not to use it. The type's reference says whether a type needs an element, how much of it and where; the project's `writing-guide.md` holds the values a project chooses (date format, figure labels, cover fields, terms) under Notation and layout. When they disagree, the project's guide wins, then your own guide, then the type's reference, then `elements.md`.
+`references/elements.md` says how each element is written, whatever the document type: headings, paragraphs and emphasis, sentences (who acts decides the voice; plain, concrete words), lists, tables, figures, data charts (a claim line and a measured-what line above, partial data drawn apart), screenshots and clippings, code and commands, citations and quotes, links, terms and abbreviations, open items, document metadata, figure and table numbers, and numbers, units and dates. Each element has its rules and when not to use it. The type's reference says whether a type needs an element, how much of it and where; the project's `writing-guide.md` holds the values a project chooses (date format, figure labels, cover fields, terms) under Notation and layout. When they disagree, the project's guide wins, then your own guide, then the type's reference, then `elements.md`.
 
 ### Cases the references do not cover yet
 
@@ -66,7 +66,7 @@ Everything else is reported, not judged: a heading worded differently from the o
 2. **Scan**: `scan.py` finds option labels from more than one series, references by item number ("see 5.1, items 2 and 3") and figures without icons, and points at chapters where labels and amounts appear, words that depend on the number of options and figures with much the same text. Its patterns cover Japanese and English. A contract (three or more article headings) gets no label or reference findings
 3. **Layers**: eleven layers from the reader and purpose down to stance toward the reader, weighted per type
 4. **Figures**: the built page is rendered with `render.sh` (headless Chrome or Chromium) and each figure looked at at full size; a figure that could not be rendered is reported as not looked at
-5. **Sentences**: handed to `natural-japanese` for Japanese; when it is missing, the report says "sentence layer not checked" with the install commands. When doc-flow called it, doc-flow runs the sentence skills itself
+5. **Sentences**: three word-level checks stay in `doc-review` because the sentence-layer plugin does not cover them: who acts decides the voice (layer 5), and words that make the reader stop or guess (layer 6). The rest is handed to `natural-japanese` for Japanese; when it is missing, the report says "sentence layer not checked" with the install commands. When doc-flow called it, doc-flow runs the sentence skills itself
 6. **Report**: at most about seven things to fix before sending, the rest apart, questions for the writer, and what was not looked at
 
 ### Check skills it calls
@@ -100,7 +100,7 @@ No settings and no hooks.
 
 ## Limitations
 
-- Document types: research reports (`references/research-report.md`), proposals (`references/proposal.md`) and blog articles (`references/blog-article.md`), picked by the outline's `type`. Social posts (X, short announcements) are not covered. Any other type or shape is written as `other (<name>)` and gets no type- or shape-specific guidance until it is promoted
+- Document types: research reports (`references/research-report.md`), proposals (`references/proposal.md`), blog articles (`references/blog-article.md`) and slide decks (`references/slides.md`), picked by the outline's `type`. Social posts (X, short announcements) are not covered. Any other type or shape is written as `other (<name>)` and gets no type- or shape-specific guidance until it is promoted
 - The gap log counts only identical lessons (after normalizing width, case and spacing and dropping a closing period; other symbols count); lessons worded differently are compared by Claude when it reads the log. A document is recognized by its question line only, so one whose question changes before it is approved again is counted twice
 - `doccheck.py` reads Markdown. A document built into HTML is checked from its Markdown source
 - `scan.py` reads Markdown or text. Its patterns are for Japanese and English documents; a figure is read only when the document includes it as an HTML or SVG file. Whether a name is the reader's word, whether a statement has a source and whether two figures can be told apart are judgment, asked by the layer questions

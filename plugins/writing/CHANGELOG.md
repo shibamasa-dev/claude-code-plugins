@@ -2,6 +2,18 @@
 
 Changes to the writing plugin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the `version` in plugin.json.
 
+## [0.11.0] - 2026-12-14
+
+### Added
+- A slide type, `references/slides.md`, with kinds by purpose: a conference talk (may build to the conclusion; each slide reads on its own when the deck is shared), an internal decision deck (conclusion and the ask first), a client proposal deck (follows `proposal.md`) and training (steps and exercises). Chapters are the deck's sections, not single slides; the build goes to an installed slide-building skill, or the outline and slide text are delivered. doc-flow lists it as a type (`type: slides`), and doc-review reads it
+- `elements.md` Sentences, for every type: who acts decides the voice (a person's deliberate action in the active voice, what the system does on its own in the passive); a word business documents rarely use gives way to the plain word, unless it is a term of the reader's field; a word that leaves the reader to guess (「適切に」, 「様々な」) gives way to what to do and how, and "important" comes with its reason. doc-flow step 5 always reads it; doc-review checks the voice in layer 5 and the words in layer 6
+- `elements.md`: a chart may carry a claim line and a measured-what line above it; a figure's one-line caption says what to read from it when that is not obvious; emphasis only on what the reader should look at; partial or preliminary data drawn differently and labeled; the weak points of a number stated next to it; sources precise to the page or table, and a carrying claim backed by two independent sources where they agree; the main statement set apart from its supporting detail
+- Type references (research report, proposal, blog article, slides): parallel items in the same frame, overview names kept in their chapters and summary, and a question at the end of a chapter that the next one answers, where the link is not obvious
+
+### Changed
+- doc-review: layer 3 asks about numbers that read stronger than they are and sources a reader cannot find the number in; layer 4 about parallel items in different frames (a closing question is allowed, never required); layer 5 about who acts; layer 6 about overview names that change, words a business document rarely uses (a term of the reader's field stays) and words that make the reader guess what to do; layer 8 about a figure whose point the reader would miss. Each is raised only when its absence costs the reader something. These word-level checks stay in doc-review because the sentence-layer plugin does not cover them
+- doc-review: the two word checks do not apply to a contract (`contract.md` lists them under What not to flag); for a deck or another file without a Markdown source, `scan.py` runs on the extracted text, or the report says the scan did not run
+
 ## [0.10.1] - 2026-12-14
 
 ### Changed

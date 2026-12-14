@@ -62,6 +62,9 @@ A document that asks an outside reader (a client, a manager, an approver) to dec
 - Options compared: one table with every option in a column and the same rows for each, including initial cost and running cost (per month or per year). The recommendation and its reason sit above the table in one or two sentences.
 - Specs: a "category / item / spec" table, in a section of its own or in the appendix.
 - Screenshots, figure captions and table cells follow `elements.md`; the sentences above each screenshot and the one-line captions do not count toward the prose limit above.
+- Parallel items are laid out in the same frame, so they can be compared: options as in Options compared, and in the same way three measures or three phases, each with the same rows or sub-headings in the same order.
+- Items named in the "what we want to confirm" table or the overall picture keep the same names in their chapters and in the closing request; an option called "Option B" in the table is not "the cloud plan" later.
+- Where the next chapter answers a question, the end of the current one may raise it ("What would this cost to run?"), when the link between them is not obvious.
 - What we ask of you: what the reader decides, by when, and the facts of how they work today that you need. Not a standard they do not have, and not a list of open questions you could answer with a recommendation. When the plan includes a prototype, build it on the recommendation and show it rather than asking first.
 
 ## Check
