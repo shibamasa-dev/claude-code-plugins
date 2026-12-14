@@ -5,7 +5,7 @@ Change history of the repo-setup plugin (named devtools up to 0.2.2). Format fol
 ## [0.13.0] - 2026-12-14
 
 ### Added
-- codebase-doctor: a project root. Every step works on one folder: the repo root, or a project folder the user names (or the session's working directory, when it is a subfolder with its own manifest or CLAUDE.md). A repo that holds several projects not listed in one workspace makes the doctor ask which one; a run that cannot ask audits the repo root and says so. The phase is inferred from that folder's own history (`git log -- <project root>`), tests, manifests and deploy config, and CI counts only where a workflow runs something in that folder (a path filter alone does not count). `.claude/architecture.json` is written in the project root; a subfolder project's reports go to `.context/repo-setup/doctor/<project path>/`.
+- codebase-doctor: a project root. Every step works on one folder: the repo root, or a project folder the user names. A repo that holds several projects not listed in one workspace makes the doctor ask which one; a run that cannot ask audits the repo root and says so. The phase is inferred from that folder's own history (`git log -- <project root>`), tests, manifests and deploy config, and CI counts only where a workflow runs something in that folder (a path filter alone does not count). `.claude/architecture.json` is written in the project root; a subfolder project's reports go to `.context/repo-setup/doctor/<project path>/`.
 - design-flow: works on the same project root, reads that project's reports, and runs its "Gather what exists" git commands in that root.
 - `tests/test-project-root.sh`: a repo with a project in design beside one with tests, CI and a Dockerfile.
 
