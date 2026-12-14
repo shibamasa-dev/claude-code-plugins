@@ -73,4 +73,4 @@ row "doctor: the generator runs on the project root" "$(grep -c 'architecture_js
 row "doctor: no single root linter config for projects in different languages" \
   "$(grep -c 'Projects in different languages are not one workspace' "$DOCTOR_REF")/$(grep -c 'In a monorepo, one config at the root' "$DOCTOR_REF")" 1/0
 row "design-flow: reads this project's reports" "$(grep -c 'doctor/<project path>/' "$FLOW")" 1
-row "design-flow: the default map is docs/design/architecture.md" "$(grep -c 'else to `docs/design/architecture.md`' "$FLOW")" 1
+row "design-flow: the default map is docs/design/architecture.md" "$(grep -c 'With no map yet, they go to `docs/design/architecture.md`' "$FLOW")" 1

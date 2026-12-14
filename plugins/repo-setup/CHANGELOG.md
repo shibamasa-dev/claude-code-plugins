@@ -5,13 +5,13 @@ Change history of the repo-setup plugin (named devtools up to 0.2.2). Format fol
 ## [0.13.0] - 2026-12-14
 
 ### Added
-- codebase-doctor: a project root. Every step works on one folder: the repo root, or a project folder the user names (or the session's working directory, when it is a subfolder with its own manifest or CLAUDE.md). A repo that holds several projects not listed in one workspace makes the doctor ask which one; a run that cannot ask audits the repo root and says so. The phase is inferred from that folder's own history (`git log -- <project root>`), tests, manifests and deploy config, and CI counts only where a workflow runs in that folder. `.claude/architecture.json` is written in the project root; a subfolder project's reports go to `.context/repo-setup/doctor/<project path>/`.
+- codebase-doctor: a project root. Every step works on one folder: the repo root, or a project folder the user names (or the session's working directory, when it is a subfolder with its own manifest or CLAUDE.md). A repo that holds several projects not listed in one workspace makes the doctor ask which one; a run that cannot ask audits the repo root and says so. The phase is inferred from that folder's own history (`git log -- <project root>`), tests, manifests and deploy config, and CI counts only where a workflow runs something in that folder (a path filter alone does not count). `.claude/architecture.json` is written in the project root; a subfolder project's reports go to `.context/repo-setup/doctor/<project path>/`.
 - design-flow: works on the same project root and reads that project's reports.
 - `tests/test-project-root.sh`: a repo with a project in design beside one with tests, CI and a Dockerfile.
 
 ### Changed
 - codebase-doctor: in `design`, checks 2–5 are SKIP ("prototype code; checked from `build` on") and other checks outside the weighted set are listed one line each with no fix proposal.
-- design-flow: the default map location is `docs/design/architecture.md` in the project root, so a layout rule against new files directly under `docs/` is not hit.
+- design-flow: the default location of a new map is `docs/design/architecture.md` in the project root (an existing map stays where it is unless moved), so a layout rule against new files directly under `docs/` is not hit.
 - codebase-doctor (Check 18): one root dependency-linter config applies to a workspace of one language; projects in different languages keep their own linter and config, each checked on its own. The copied check script goes under the project root and the gate runs it with `--root <project root>`.
 
 ## [0.12.0] - 2026-12-14
