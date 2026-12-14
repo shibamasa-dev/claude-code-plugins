@@ -15,7 +15,7 @@
 
 | スキル | 使いどころ |
 |---|---|
-| `codebase-doctor` | リポに必要な基本（テスト・CI・lint・セキュリティの初期設定など）がそろっているかの点検。空のリポでは目的を聞いて技術スタックを提案し、決めた内容を CLAUDE.md に記録する。アプリのリポの設計フェーズでは[設計の完了基準](references/design-criteria.md)を点検し、`.claude/architecture.json`（マップ・台帳・チェックスクリプトの場所）を書き、CI 用のチェックスクリプトを写し、スタックに合う依存関係リンターを提案する。レポートには、そのフェーズに要る[検証の層](skills/codebase-doctor/references/verification-layers.md)のうち揃っている層と欠けている層を示し、欠けている層ごとに検出したスタックに合う手法を提案する |
+| `codebase-doctor` | リポに必要な基本（テスト・CI・lint・セキュリティの初期設定など）がそろっているかの点検。空のリポでは目的を聞いて技術スタックを提案し、決めた内容を CLAUDE.md に記録する。アプリのリポの設計フェーズでは[設計の完了基準](references/design-criteria.md)を点検し、`.claude/architecture.json`（マップ・台帳・チェックスクリプトの場所）を書き、CI 用のチェックスクリプトを写し、スタックに合う依存関係リンターを提案する。レポートには、そのフェーズに要る[検証の層](skills/codebase-doctor/references/verification-layers.md)のうち揃っている層と欠けている層を示し、欠けている層ごとに検出したスタックに合う手法を提案する。独立した複数のプロジェクトを持つリポでは、1 回に 1 つのプロジェクトのフォルダを、そのフォルダ自身のフェーズで点検する |
 | `design-flow` | アプリのリポの設計フェーズを 0→1 で進める。codebase-doctor のレポートから次の設計ステップを決め、そのステップを担う手段（スキル、probe のステップでは新しいサブエージェント）を使う。始める前に既存の設計資料（未マージ・未 push のブランチ、別名の文書、issue の中の決定）を集める。設計の決定は ADR ファイルでなく issue に残す（ゴール issue 自体が子 issue のときは、ゴール issue の本文の決定表に残す）。完了基準は [`references/design-criteria.md`](references/design-criteria.md) |
 | `remote-setup` | claude.ai/code や Cowork のクラウド環境用のセットアップ scaffold を作る |
 | `verification-skill-builder` | 実アプリを隔離した環境で台本の順に叩き、観測した証拠を残すプロジェクト専用の `verify-<app>` スキルと、機能ごとの「操作 → コマンド → 結果」の地図を作る |
@@ -35,9 +35,9 @@
 
 | 何か | 置き場 |
 |---|---|
-| codebase-doctor のレポート | リポの `.context/repo-setup/doctor/`。先に `.context/` を `.git/info/exclude` に足すので git には入らない |
-| スキルが用意してコミットするもの | リポの中: `CLAUDE.md` の Decided setup の節、設計マップ `docs/architecture.md` と機能台帳 `capabilities.yaml`（モノレポでは必要なパッケージの `<pkg>/capabilities.yaml`）（design-flow。`.claude/architecture.json` があればその指す場所）、`.claude/skills/verify-<app>/`、`scripts/remote-setup/` |
-| codebase-doctor がアプリの設計のために書く・写すもの | `.claude/architecture.json`（生成物。手で直さない）と、承認されたら CI 用の [`templates/check-architecture.py`](templates/check-architecture.py) の写し（GitHub Actions なら `.github/scripts/check-architecture.py`） |
+| codebase-doctor のレポート | リポの `.context/repo-setup/doctor/`（複数のプロジェクトを持つリポで 1 つを診断したときは `.context/repo-setup/doctor/<プロジェクトのパス>/`）。先に `.context/` を `.git/info/exclude` に足すので git には入らない |
+| スキルが用意してコミットするもの | リポの中: `CLAUDE.md` の Decided setup の節、設計マップ `docs/design/architecture.md` と機能台帳 `capabilities.yaml`（モノレポでは必要なパッケージの `<pkg>/capabilities.yaml`）（design-flow。複数のプロジェクトを持つリポではそのプロジェクトのフォルダの中。`.claude/architecture.json` があればその指す場所）、`.claude/skills/verify-<app>/`、`scripts/remote-setup/` |
+| codebase-doctor がアプリの設計のために書く・写すもの | `.claude/architecture.json`（生成物。手で直さない）と、承認されたら CI 用の [`templates/check-architecture.py`](templates/check-architecture.py) の写し（GitHub Actions なら `.github/scripts/check-architecture.py`。複数のプロジェクトを持つリポの 1 つなら `<project>/scripts/architecture/check-architecture.py` で、`.claude/architecture.json` もそのプロジェクトのフォルダに置く） |
 | 生成したセットアップスクリプトのログ | 動かしたマシンの `~/.cache/remote-setup/<リポ名>.log` |
 
 python-venv 自身は何も書かない（棚卸しのスクリプトは読むだけ）。消す前に作る `requirements-frozen-<venv 名>-<日付>.txt` は、消す venv の隣に置く。

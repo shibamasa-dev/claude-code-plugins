@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Writes .claude/architecture.json from where the design artifacts actually are.
 
-Locations only, relative to the repo root; a key is left out when nothing is found, and a package list never goes
-in (the workspace definition already states it):
+Locations only, relative to --root, the project root (the repo root, or one project's folder in a repo that holds
+several; the file goes to <root>/.claude/architecture.json). A key is left out when nothing is found, and a package
+list never goes in (the workspace definition already states it):
   map          the architecture map: the declared one while it still exists, else the markdown file with both a
                components heading and a boundaries heading (level 2, starting with a word in COMPONENTS and
                BOUNDARIES: the map template's English headings or their Japanese equivalents), fewest directories
@@ -89,7 +90,7 @@ def generate(root, old):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--root", default=".", help="repo root (default: the current directory)")
+    ap.add_argument("--root", default=".", help="project root (default: the current directory)")
     ap.add_argument("--dry-run", action="store_true", help="print the declaration without writing it")
     args = ap.parse_args()
     root = Path(args.root).resolve()
