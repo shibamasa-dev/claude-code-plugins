@@ -77,7 +77,7 @@
 | 出典 | 手元にある資料集めのスキル |
 | 論旨を 1 行ずつ | [coji/natural-japanese](https://github.com/coji/natural-japanese) の `critical-thinking` |
 | 文（日本語） | 同じプラグインの `natural-japanese` |
-| 図 | このマーケットプレイスの `diagram:typed-diagram`・`diagram:one-page-diagram` |
+| 図、印を付けた画面写真 | このマーケットプレイスの `diagram:typed-diagram`・`diagram:one-page-diagram`（無ければ画面写真の印は `elements.md` に沿って付け、そのことを報告に書く） |
 | データのグラフ | 手元にあるグラフ・データ可視化のスキル |
 
 スキルが入っていない層は「検査していない」と報告する。

@@ -77,7 +77,7 @@ Everything else is reported, not judged: a heading worded differently from the o
 | Sources | any source-collection skill you have |
 | Argument, line by line | `critical-thinking` from [coji/natural-japanese](https://github.com/coji/natural-japanese) |
 | Sentence level (Japanese) | `natural-japanese` from the same plugin |
-| Figures | `diagram:typed-diagram`, `diagram:one-page-diagram` from this marketplace |
+| Figures, marked screenshots | `diagram:typed-diagram`, `diagram:one-page-diagram` from this marketplace (without it, screenshots are marked to `elements.md` and the report says so) |
 | Charts of data | any chart or data-visualization skill you have |
 
 A layer with no skill installed is reported as not checked.

@@ -25,6 +25,7 @@ Not for: a heading over a single short paragraph. Merge it into its neighbor.
 
 ## Paragraphs and emphasis
 
+- A chapter or section opens by doing what it is there for, not by announcing it ("This chapter explains the three options" before the options): the first sentence states its point. A blog article's one sentence after the reader's problem is the exception (`blog-article.md` Body).
 - A paragraph holds one point and its reason. Before splitting a long paragraph, cut what the reader does not need; do not cut a fact they need for the next step.
 - Bold marks the one phrase in a paragraph that the reader must not miss: at most one per paragraph, and the same kind of phrase across the document (always the decision, or always the number). Bold everywhere marks nothing.
 - A callout (a note, warning or tip box) holds one thing the reader must act on or avoid at that point. Two callouts in a row, or one per section, stop being seen.
@@ -51,6 +52,7 @@ Not for: two items. Write them in the sentence.
 ## Tables
 
 - A table is for what the reader compares or scans: options side by side, items with the same attributes. A list of facts the reader reads once is prose or a figure.
+- Case narratives and a chronological story stay prose, in every type: a table drops the cause and effect that carries them. An overview table of cases is for a reader who compares the cases on the same attributes (cost, period, result), and sits next to the narratives, not in their place.
 - One column per question the reader asks of the rows; the column heading names it, with the unit when the column holds numbers.
 - A cell holds one or two items. When a cell needs a sentence of explanation, the explanation belongs in the sentence above the table, or the row belongs in another table. Moving paragraphs into cells does not make them shorter.
 - A note below the table that sends the reader back into it belongs in the cell it is about.
@@ -67,6 +69,7 @@ Not for: one or two rows, or a single column. Write a sentence or a list.
 - Alt text is not seen in a rendered or printed page, so it does not count as that explanation. Write it anyway, for screen readers and for when the image does not load.
 - No meaning carried by color alone: documents are often printed in black and white, and some readers do not see the difference. Add a label, a pattern or a line style, and say in a legend what each means.
 - The boxes of one figure stand for one kind of thing (components, steps, people, states). Say which in the caption or the legend. When steps and components want to share a figure, draw two figures.
+- A process with several steps and more than one actor or a branch, where the reader needs the order (who does what, and when), gets a flow figure; text alone leaves the reader to draw it in their head. One actor's straight sequence is a numbered list.
 - What is not decided yet (a later phase, an option not chosen) is drawn apart from what is: a dashed line or a note, explained in the legend. A connection nobody has confirmed is not drawn as a line.
 - Two figures that differ in one place are one figure and a table, or the difference is what stands out (color, position, weight) while the rest stays in the same place.
 - A component diagram that names services or products shows their official icons, so the reader knows what it is about before reading the labels. Take them from the vendor's own icon set, with its terms of use; never draw a look-alike. A box with no published icon (an in-house system, a generic channel such as email) gets none. Flows and concept diagrams need none.
@@ -85,6 +88,9 @@ Not for: two or three numbers. Put them in a sentence or a small table.
 
 - A clipping is a screenshot or an excerpt of a source: a page, a table, a document. It carries its source and the date it was read (for a web page, the URL). A screenshot of your own run (a terminal, a screen, a log) is a clipping too; its source is the run, with the date it was taken.
 - One or two sentences before a screenshot say which operation it shows and in what state ("After the approver presses Approve: the request moves to the Done list").
+- Marks on a screenshot serve the steps in the text: a number beside each control that is the step's number in the text, a box around the control the reader acts on, a callout of a few words only for what the text does not say there. The text still names each control. One mark style across the document. Crop to the part of the screen the steps need, so the labels read at the page's width; when marks crowd it, split it into crops.
+- A before/after pair shows a change the reader must see on the screen: the same crop at the same size, labeled, with the difference marked in both halves. When the difference is a value or a word, a sentence says it.
+- Marks go on a copy; the original stays the clipping, with its source and date, and is not retouched. The document embeds the marked copy under the name its plan uses. How to mark (style, contrast against the screenshot, checking it in light and dark): the `diagram` plugin's `one-page-diagram` skill, `references/screenshots.md`.
 - Before sending, look at every image at full size for what must not leave: another client's name, personal data, tokens or keys, internal URLs, other people's messages, notifications in the corner. Blur or crop them; do not rely on a small size to hide them.
 
 Not for: a page the reader can open themselves, when the text only needs to point at it. Link it.
@@ -101,7 +107,7 @@ Not for: a long listing in the body. Link the file, or move it to an appendix, a
 ## Citations and quotes
 
 - A claim or a number from a source names the source where the claim or number is: in the same sentence, the same cell, or a footnote marker on it. Not one list of sources at the end for the whole document.
-- A source is named precisely enough to find the number in it: the page, section or table, not only the title ("2025 white paper, p. 42, Table 3"). A reader who checks one number and cannot find it doubts the rest.
+- A source named in the sentence (a paper, a report, a vendor page) attributes the claim. When the number decides something for the reader (a cost, a threshold, the figure the argument rests on), name it precisely enough to find the number in it: the page, section or table, not only the title ("2025 white paper, p. 42, Table 3"). A reader who checks that number and cannot find it doubts the rest.
 - Where two independent sources agree on a claim the argument rests on, name both: the reader trusts it more. A source that others only repeat counts as one. One good source is enough when there is no second.
 - A quote is marked as a quote and keeps the exact words. A cut inside it is marked, and a quote is not reworded to fit the sentence.
 
