@@ -6,7 +6,7 @@ The architecture phase of an application repo. Each criterion is checked against
 
 | Id | Goal | Done when |
 |---|---|---|
-| `purpose` | Everyone builds toward the same use case | The architecture goal issue states the representative use case and its success criteria |
+| `purpose` | Everyone builds toward the same use case | The architecture goal issue states the representative use case (who does what, with a concrete input and the result they get) and its success criteria. Success or acceptance criteria without such a use case do not meet it |
 | `flow` | The main path and how it fails are understood before code exists | The map has a sequence diagram of the representative flow, failure paths included |
 | `structure` | Each responsibility has one home and dependencies point one way | The map lists each component's responsibility and the boundaries between components; the dependency rules live in the stack's dependency linter config, which runs in CI (or in the repo's pre-PR checks when it has no CI) |
 | `contracts` | Components agree on data and behavior at their boundaries | Every boundary's data shape has a schema (or the generator that produces it), and its behavior is written as Gherkin acceptance criteria in issues |
