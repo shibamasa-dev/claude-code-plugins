@@ -30,14 +30,16 @@ digraph doctor {
 
 ### Step 1: Detect Stack, Guidelines & Phase
 
+**Project root.** Every step works on one project root; "the repository", "the root" and paths such as `.claude/architecture.json` mean that folder. It is the repo root, unless the user names a project folder or the session's working directory is a subfolder with its own manifest or CLAUDE.md. When neither names one and the repo holds several projects of its own (manifests at depth 1–2 that no workspace definition at the root lists), ask which project to audit; a run that cannot ask audits the repo root and says in the report that the repo holds several projects. Three things stay at the repo root: `.context/` and `.git/info/exclude` (Step 4), and CI config. A project's CI is the workflows that run something in its folder (a working directory, a path filter or a command that names it); the others belong to other projects.
+
 **1a. Detect stack** from manifest files (the Detection table in `references/check-patterns.md`):
 - Language(s) and framework(s) (package.json, go.mod, Cargo.toml, pyproject.toml, etc.)
 - Project type: CLI, web API, library, desktop app, etc.
 - Components: database, external APIs, message queues, etc.
 
-Use Glob and Read on manifest files. Do NOT ask the user — detect automatically. **One exception: project start** — see 1a-start.
+Use Glob and Read on manifest files. Do NOT ask the user — detect automatically. **Two exceptions**: which project, when the repo holds several (Project root above), and project start (1a-start).
 
-Look for manifests anywhere in the repository (a monorepo's `apps/web/package.json` or `packages/api/go.mod` counts), ignoring `node_modules/`, `.git/`, `vendor/` and build output (`dist/`, `build/`, `target/`). Then pick the mode from the repo's tracked files (`git ls-files`):
+Look for manifests anywhere under the project root (a monorepo's `apps/web/package.json` or `packages/api/go.mod` counts), ignoring `node_modules/`, `.git/`, `vendor/` and build output (`dist/`, `build/`, `target/`). Then pick the mode from the project root's tracked files (`git ls-files` run in that folder lists only its files):
 
 | Repo state | Mode |
 |---|---|
@@ -82,9 +84,9 @@ Look for manifests anywhere in the repository (a monorepo's `apps/web/package.js
 
 **The Decided setup section** — its template, where it goes, how later runs shrink it, and what happens to edits inside it — is defined in `references/decided-setup.md`. Read it before writing the section and on every run where CLAUDE.md has one.
 
-**1b. Read AI agent guidelines** (AGENTS.md, CLAUDE.md, or equivalent) if present. A Decided setup section counts as the stack while no manifest states it. This provides project-specific conventions (tech stack, commands, logging rules, coding standards) that inform all subsequent checks. For example, if AGENTS.md specifies "use slog for logging", the Logging check should verify slog usage specifically — not just any logging library.
+**1b. Read AI agent guidelines** (AGENTS.md, CLAUDE.md, or equivalent) if present: the project root's, and the repo root's when that is a different folder. A Decided setup section counts as the stack while no manifest states it. This provides project-specific conventions (tech stack, commands, logging rules, coding standards) that inform all subsequent checks. For example, if AGENTS.md specifies "use slog for logging", the Logging check should verify slog usage specifically — not just any logging library.
 
-**1c. Determine the phase.** The phase decides which checks get weight. Take an explicit statement from the user over inference ("we're entering the test phase" → `test`). With no statement, infer from the repository:
+**1c. Determine the phase.** The phase decides which checks get weight. Take an explicit statement from the user over inference ("we're entering the test phase" → `test`); a phase stated in a CLAUDE.md applies to the project whose root holds that file. With no statement, infer from the project root alone: its history is `git log -- <project root>`, and its tests, manifests and deploy config are the ones under it, its CI as in Project root above:
 
 | Phase | Signals | Weighted checks | Layers |
 |-------|---------|-----------------|--------|
@@ -98,7 +100,7 @@ Look for manifests anywhere in the repository (a monorepo's `apps/web/package.js
 
 Layers are the verification layers the phase needs at least, defined in `references/verification-layers.md`.
 
-State the detected phase in the report. Checks outside the weighted set still run, but fixes for them are proposed at lower priority.
+State the detected phase in the report. Checks outside the weighted set still run, but fixes for them are proposed at lower priority. In `design`, instead: rate checks 2–5 `[SKIP]` with the reason "prototype code; checked from `build` on", and report each other check outside the weighted set as one line with its rating and no fix proposal.
 
 ### Step 2: Select Applicable Checks
 
@@ -123,13 +125,13 @@ Rate each check:
 | `[PASS]` | Library/pattern found AND used consistently across the codebase |
 | `[WARN]` | Found but inconsistent (e.g., logging in some files, print in others) or config exists but no validation |
 | `[FAIL]` | No evidence found, or anti-pattern detected (e.g., empty catch blocks) |
-| `[SKIP]` | Not applicable to this project type |
+| `[SKIP]` | Not applicable to this project type, or held back in `design` (Step 1c) |
 
 ### Step 4: Report
 
 Output both:
 1. **Terminal**: Summary table with ratings
-2. **File**: `.context/repo-setup/doctor/YYYYMMDDHHmmss_doctor_report.md` (timestamp at generation time). Later runs read it again, so it lives in the repo but stays out of git: before writing it, add `.context/` to `.git/info/exclude` (not to the tracked `.gitignore`) with
+2. **File**: `.context/repo-setup/doctor/YYYYMMDDHHmmss_doctor_report.md` at the repo root (timestamp at generation time); for a project root in a subfolder, `.context/repo-setup/doctor/<project path>/YYYYMMDDHHmmss_doctor_report.md`. Later runs read it again, so it lives in the repo but stays out of git: before writing it, add `.context/` to `.git/info/exclude` (not to the tracked `.gitignore`) with
    ```bash
    f=$(git rev-parse --git-path info/exclude) && mkdir -p "$(dirname "$f")" && { grep -qxF '.context/' "$f" 2>/dev/null || { [ -s "$f" ] && [ -n "$(tail -c1 "$f")" ] && echo >> "$f"; echo '.context/' >> "$f"; }; }
    ```
@@ -140,6 +142,7 @@ Both carry the layer section (form in `references/verification-layers.md`).
 Terminal format:
 ```
 === Codebase Doctor Report ===
+Project: . (the repo root)
 Stack: Go / CLI+Server / SQLite
 Phase: test (user-stated)
 
@@ -162,7 +165,7 @@ Scoring: `PASS=1, WARN=0.5, FAIL=0, SKIP=excluded from total`. Score = sum / (to
 Report file structure (`.context/repo-setup/doctor/YYYYMMDDHHmmss_doctor_report.md`):
 ```markdown
 # Codebase Doctor Report
-**Date**: YYYY-MM-DD HH:mm:ss | **Stack**: ... | **Phase**: ... | **Score**: X/Y
+**Date**: YYYY-MM-DD HH:mm:ss | **Project**: ... | **Stack**: ... | **Phase**: ... | **Score**: X/Y
 
 ## Summary
 (terminal format table above)
@@ -186,7 +189,7 @@ List of proposals for user to approve/reject.
 
 ### Step 5: Propose Fixes
 
-For each `[FAIL]` and `[WARN]` item, propose a concrete fix:
+For each `[FAIL]` and `[WARN]` item, propose a concrete fix (in `design`, only for the weighted checks; Step 1c):
 - What to implement (brief description)
 - Where to implement (specific files/locations)
 - Example code snippet (language-appropriate, minimal)
@@ -410,7 +413,7 @@ Whether the project has its own skill that drives the real app the way users do 
 #### 18. Architecture [L1]
 Whether an application repo's design holds: in `design`, that its pieces exist; from `build` on, that the code has not drifted from them. What holds, the rating and the finding form are in `references/architecture-check.md`; read it before rating.
 
-- **Locations**: in `design`, and in later phases when `.claude/architecture.json` exists, run `python3 ${CLAUDE_PLUGIN_ROOT}/skills/codebase-doctor/scripts/architecture_json.py --root <repo>`. Report what it changed and whether the copied check script is older than the template
+- **Locations**: in `design`, and in later phases when `.claude/architecture.json` exists, run `python3 ${CLAUDE_PLUGIN_ROOT}/skills/codebase-doctor/scripts/architecture_json.py --root <project root>`. Report what it changed and whether the copied check script is older than the template
 - **SKIP** only when the phase is `setup` or the repo is not an application (docs, config, a plugin or skill collection). A later-phase app with no `.claude/architecture.json` is rated, not skipped
 - **Fix**: each finding names the design-flow step that fixes it; the check script comes from `${CLAUDE_PLUGIN_ROOT}/templates/check-architecture.py`
 

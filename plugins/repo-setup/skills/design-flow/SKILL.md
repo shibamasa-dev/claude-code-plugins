@@ -7,7 +7,9 @@ review_after: 2027-06-14
 
 # Design flow
 
-Goal: every done criterion in `${CLAUDE_PLUGIN_ROOT}/references/design-criteria.md` holds for this repo. This skill only conducts; each part below is the source for how its step is done.
+Goal: every done criterion in `${CLAUDE_PLUGIN_ROOT}/references/design-criteria.md` holds for this project. This skill only conducts; each part below is the source for how its step is done.
+
+The project is one project root, as codebase-doctor's Step 1 defines it: the repo root, or the folder of one project in a repo that holds several. Every path below is relative to it.
 
 ## Gather what exists
 
@@ -22,7 +24,7 @@ Show the user what you found and ask which of it is current; feed that into the 
 
 ## Next step
 
-Read the newest report under `.context/repo-setup/doctor/`. Run `repo-setup:codebase-doctor` first when there is none, or when the newest one predates the last step you finished. If the report names no design step, the next step is the first one in the criteria file whose criterion does not hold.
+Read the newest report for this project: in `.context/repo-setup/doctor/` at the repo root, or in `.context/repo-setup/doctor/<project path>/` for a project in a subfolder. Run `repo-setup:codebase-doctor` on the same project root first when there is none, or when the newest one predates the last step you finished. If the report names no design step, the next step is the first one in the criteria file whose criterion does not hold.
 
 ## Parts
 
@@ -40,5 +42,5 @@ The `workflow:` and `diagram:` parts come from those plugins of this marketplace
 
 ## Where things go
 
-- Map and ledger start from `${CLAUDE_PLUGIN_ROOT}/templates/architecture.md` and `${CLAUDE_PLUGIN_ROOT}/templates/capabilities.yaml`. They go where `.claude/architecture.json` names them (codebase-doctor writes it from where they are), else to `docs/architecture.md` and `capabilities.yaml` at the root. In a monorepo: one map at the root, and a ledger (`<pkg>/capabilities.yaml`) only in packages where duplicates tend to appear.
+- Map and ledger start from `${CLAUDE_PLUGIN_ROOT}/templates/architecture.md` and `${CLAUDE_PLUGIN_ROOT}/templates/capabilities.yaml`. They go where `.claude/architecture.json` names them (codebase-doctor writes it from where they are), else to `docs/design/architecture.md` (a subfolder, so a layout rule against new files directly under `docs/` is not hit) and `capabilities.yaml` at the project root. In a monorepo of one workspace: one map at the project root, and a ledger (`<pkg>/capabilities.yaml`) only in packages where duplicates tend to appear.
 - Decisions: one issue per design decision, a child of the architecture goal issue. Its body is the current decision; a replaced decision stays as a closed child that the new one links to. In a monorepo the title starts with the owning component's id. No ADR files. When a child issue cannot be made (the goal issue is itself a child and the tracker or `workflow:issue-ops` allows no deeper level), the decisions go into a decision table in the goal issue's body (decision / choice / why / status), kept current like a decision issue's body; comments hold only the discussion.

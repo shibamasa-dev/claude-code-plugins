@@ -9,7 +9,7 @@ Read by codebase-doctor for Check 18. The design steps and their done criteria a
 - **Design criteria**: each row of the criteria file, judged against the repo and its issues. One the repo cannot show (the `probe` run, for example) is reported as unverified, never as met.
 - **Locations**: `.claude/architecture.json`, written by the generator command in SKILL.md (Check 18). People don't edit it.
 - **Check script**: a copy of the plugin's `templates/check-architecture.py`, no older than the template, and run by the gate.
-- **Dependency linter**: the stack's tool (dependency-cruiser for JS/TS, import-linter for Python, Cargo workspace crate boundaries for Rust; otherwise what the ecosystem commonly uses, marked `[inferred]`), configured and run by the gate. In a monorepo, one config at the root holds both the cross-package and the in-package rules. The rules are project content: the doctor checks that the config exists and runs, never what it says.
+- **Dependency linter**: the stack's tool (dependency-cruiser for JS/TS, import-linter for Python, Cargo workspace crate boundaries for Rust; otherwise what the ecosystem commonly uses, marked `[inferred]`), configured and run by the gate. In a workspace of one language (one workspace definition at the project root), one config at that root holds both the cross-package and the in-package rules. Projects in different languages are not one workspace: each keeps its own stack's linter and config, and each is checked on its own. The rules are project content: the doctor checks that the config exists and runs, never what it says.
 
 ## Presence and drift
 
@@ -34,6 +34,6 @@ design-flow reads these lines to pick its next step. The script, the linter and 
 ## Fixes
 
 - Unmet criteria and drift: run `repo-setup:design-flow`, which takes the first step the report names.
-- Check script missing or older: propose a copy of the template, stamp line kept, in the CI's scripts folder (for GitHub Actions, `.github/scripts/check-architecture.py`). Finished once the generator declares it as current and the gate runs it from the repo root.
+- Check script missing or older: propose a copy of the template, stamp line kept, under the project root, where the generator finds it: for GitHub Actions and a project at the repo root, `.github/scripts/check-architecture.py`; for a project in a subfolder, `<project>/scripts/check-architecture.py`. Finished once the generator declares it as current and the gate runs it with `--root <project root>` (the default `.` when that is the repo root).
 - Linter missing: install the stack's tool and add it to the gate; its rules come out of design step `structure`.
 - `/architect` and `/statechart` missing in `design`: Check 13.
