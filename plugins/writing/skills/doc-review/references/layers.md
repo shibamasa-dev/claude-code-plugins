@@ -100,8 +100,9 @@ Rules: `elements.md` Headings, Paragraphs and emphasis, Sentences. Word choice, 
 - A word chosen earlier (in an earlier version, with the reader) is not changed without asking the writer.
 - `count_words` lists words that depend on the number of options ("both", "2 案").
 - Items named in an overview (the lead, a summary table, an agenda slide) that come back under other names in their own chapters or in the summary.
-- Words a business document rarely uses, which make the reader stop and translate (「導出」「表出」「退行」 and the like), where a plain word says the same. The examples in `elements.md` Sentences are examples, not a list to match. A term established in the reader's field stays; in a contract, its defined and legal terms stay (`contract.md`).
+- Words a business document rarely uses, which make the reader stop and translate (「導出」「表出」「退行」 and the like), where a plain word says the same. The examples in `elements.md` Sentences are examples, not a list to match. A term established in the reader's field stays.
 - Words that leave the reader to guess what is meant (「適切に」「様々な」 and the like). Raise one where the reader would have to guess what to do; the fix says what to do and how. "Important" (「重要」) gets its reason, or goes.
+- Neither of these two word checks applies to a contract (`contract.md`, What not to flag).
 
 Rules: `elements.md` Terms and abbreviations, Sentences (the two kinds of words); the type reference's Body (names kept from the overview).
 

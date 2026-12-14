@@ -14,6 +14,7 @@ The reader is whoever reads it when there is a dispute. The aim is one reading, 
 | One series of option labels | **Enumerations ((1)(2), ①②, (a)(b)) stay** | They are the drafting convention, not option labels |
 | Vary sentence length | Not applied | Rhythm is not the aim |
 | Use the reader's words | Use the defined term | The definition decides the name |
+| A plain word for a rare one; what to do instead of a word like 「適切に」 | Not applied | A legal term or a standard of conduct is chosen for how it is read in a dispute; changing it is legal review's call |
 
 `scan.py` treats a document with three or more article headings (「第 N 条」 or "Article N") as a contract and prints no `label_systems` or `item_xref`. The sentence skill is not run on a contract: its checks for repetition, sentence length and vocabulary clash with the table above. A report never calls a repeated defined term or an article reference hard to read.
 

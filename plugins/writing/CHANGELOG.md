@@ -12,6 +12,7 @@ Changes to the writing plugin. The format follows [Keep a Changelog](https://kee
 
 ### Changed
 - doc-review: layer 3 asks about numbers that read stronger than they are and sources a reader cannot find the number in; layer 4 about parallel items in different frames (a closing question is allowed, never required); layer 5 about who acts; layer 6 about overview names that change, words a business document rarely uses (a term of the reader's field stays) and words that make the reader guess what to do; layer 8 about a figure whose point the reader would miss. Each is raised only when its absence costs the reader something. These word-level checks stay in doc-review because the sentence-layer plugin does not cover them
+- doc-review: the two word checks do not apply to a contract (`contract.md` lists them under What not to flag); for a deck or another file without a Markdown source, `scan.py` runs on the extracted text, or the report says the scan did not run
 
 ## [0.10.1] - 2026-12-14
 
