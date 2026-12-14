@@ -1,13 +1,13 @@
 # Research report
 
-A report that answers a question from an outside reader (a client, a manager, another team) with material gathered for it. Usual shapes: `consult` when the reader asked a question, `compare` when they named options, `inform` when they asked to be kept up to date.
+A report that answers a question from an outside reader (a client, a manager, another team) with material gathered for it. Usual shapes: `consult` when the reader asked a question, `compare` when they named options (options the writer brings in to answer a question keep it `consult`), `inform` when they asked to be kept up to date.
 
 ## What sends a report back
 
 | The reader sends it back when | So |
 |---|---|
 | There is no line of argument: the conclusion stands alone in one chapter and the chapters before it do not lead there | Every chapter states a claim that makes the conclusion more likely, in the order of the shape |
-| It is text only: no figures, no clippings from the sources | Figures and clippings are planned in the outline, before writing |
+| It is text only: no figures, no clippings from the sources | Figures and clippings are planned in the outline, before writing, except for the text-only kinds under Outline |
 | Only material that supports the writer's claim is there | The gate approves a provisional conclusion, not a fixed one; counter-evidence is looked for per chapter, and material may change the conclusion |
 | A quota ("at least 3 weaknesses") dragged in material irrelevant to the reader | Material is kept when its conditions hold for the reader's; a count that cannot be met that way is answered with the reason |
 | Cases come from organizations of a very different scale | Cases are chosen by how close their conditions are to the reader's |
@@ -21,6 +21,7 @@ The number of tables and the length are not targets; they do not decide whether 
 - The conclusion is provisional; `would change if` names the finding that would overturn it, so step 3 knows what to look for.
 - Analysis and judgment chapters state a claim that could be wrong, not a topic ("Most leaks at this size start from shared passwords", not "Leak causes").
 - Plan figures and clippings here, each tied to the chapter claim it supports. A research report usually needs one figure of the reader's current situation, one figure per finding that carries the argument (a comparison, a trend, a flow), and a clipping of each source a key number comes from (a screenshot of the page or table; see Screenshots and clippings in `elements.md`).
+- Text-only kinds: a written reply to a consultation of a page or two, sent as a letter or a memo; a short note whose content is a few numbers in a table; a periodic report whose topics are each a sentence and a table. These are normally read as text. Propose `figures: none (<reason>)` in the outline, so the user decides it at the gate; a report that compares options, shows a trend or describes a flow still plans its figures.
 
 ## Material
 

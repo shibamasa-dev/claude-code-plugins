@@ -32,11 +32,13 @@ Layers marked (scan) are where `scan.py` prints something. Its output points at 
 
 **Who reads it, and what do they do after reading? Is that clear on the first screen?**
 
+- Take the shape from the request before reading the layout: the outline's `shape` when there is one, otherwise what the reader asked for (a reply to a consultation is `consult`, even when it lays out options the writer brought in; a choice between options the reader named is `compare`). Review against that shape. A document laid out as another shape is a finding, not the shape to review it against: a reply to a consultation that opens with its recommendation, unless the reader's block asks for the answer first, or that asks the reader questions where the answer should be.
 - From the lead alone, can the reader say what they are to do (decide, provide, know)? A request that sits only in a late chapter is found only by those who read to the end.
 - Is there one place that gives the whole, and does it say the rest can be read as needed?
 - Is space spent on what this reader will not do with the document?
+- A blog article may open with a teaser (the result, a number, a scene, a question) before the reader's problem. That is not a finding; a problem not reached within two paragraphs after the teaser, or an opening that announces the article, is.
 
-Rules: the type reference's Outline and Body (the lead; the proposal's "what we want to confirm" table), `argument-shapes.md` (where the conclusion sits for the shape).
+Rules: the type reference's Outline and Body (the lead; the proposal's "what we want to confirm" table; the blog article's opening), `argument-shapes.md` (pick the shape by the request; where the conclusion sits for the shape).
 
 ### 2. What is in it
 
@@ -86,7 +88,8 @@ Rules: `elements.md` Headings, Paragraphs and emphasis. Word choice, word order 
 **One name per thing, one thing per name, in the reader's words?**
 
 - `label_systems` appears when option labels come from two or more series. Labels stay with one axis; other axes get names.
-- Similar words for different things ("shipment" and "dispatch"; 「出荷」 and 「発送」): before reading on, list every name of a thing in the document (components, data, records, places) with what it is and where it lives. Pairs with different meanings and similar words, and pairs with one meaning and different words, show up in the list.
+- Similar words for different things ("shipment" and "dispatch"; 「出荷」 and 「発送」): before reading on, list every name of a thing in the document (components, data, records, places, teams, sites) with what it is, where it lives and how it relates to the other names in the list (a site and the team that runs it, a product and its maker). Pairs with different meanings and similar words, and pairs with one meaning and different words, show up in the list; so do related names whose relation the document never states.
+- A name that claims more than the thing it names ("platform" for one script, "system" for a shared spreadsheet, "automatic" for a step someone runs, "all" for a sample): ask the writer whether the thing is that. When it is not, the plain name.
 - Internal names: list the main nouns and ask the writer whether the reader uses them. Neither a machine nor a first read can tell. Whatever the reader was given or sees on a screen is called what it says there.
 - A word chosen earlier (in an earlier version, with the reader) is not changed without asking the writer.
 - `count_words` lists words that depend on the number of options ("both", "2 案").
@@ -97,11 +100,11 @@ Rules: `elements.md` Terms and abbreviations.
 
 **Does the reader have to match things up in their head?**
 
-- Three or more facts with the same attributes are a table; the overview table comes first in its part, not at the end.
+- Three or more facts with the same attributes are a table; the overview table comes first in its part, not at the end. In a blog article, ask for a table only where the reader compares or scans items with the same attributes; a chronological story and case narratives stay prose.
 - A note outside a table that sends the reader back into it; a cell holding a paragraph; a rate with no count.
 - The whole drawn twice to show one difference.
 
-Rules: `elements.md` Lists, Tables, Figures, Numbers, units and dates.
+Rules: `elements.md` Lists, Tables, Figures, Numbers, units and dates; `blog-article.md` Body (tables).
 
 ---
 
@@ -119,8 +122,9 @@ Render the built page and look (SKILL.md step 4). `figure_no_icon` and `figure_s
 - Two similar figures: can the difference be pointed at within three seconds?
 - What is not decided is drawn apart from what is; no line for a connection nobody confirmed; the recommended option visible from the figure.
 - A component diagram that names products or services shows their official icons.
+- In a blog article, text before the first figure is not counted. In a how-to, a release explainer or a tool introduction, check that a figure, screenshot, code block or link card is on the first screen. Otherwise ask for a figure only where it would show something the text cannot (a step of a how-to, a screen, an output); an essay or a log told as a story may run on text.
 
-Rules: `elements.md` Figures, Data charts, Screenshots and clippings, Figure and table numbers.
+Rules: `elements.md` Figures, Data charts, Screenshots and clippings, Figure and table numbers; `blog-article.md` Body.
 
 ### 9. Layout
 
@@ -150,6 +154,7 @@ Rules: `research-report.md` Periodic reports. When the outline, the file name or
 - Something the reader is to do, written in the writer's plan ("you will ..."). Requests go where requests go.
 - Requests (do something) mixed with questions (tell us something).
 - Questions the writer could answer by looking it up; requests for something the writer has not checked yet.
+- In a report (a research report, a reply to a consultation, `inform`), a chapter of questions to the reader: turn each into a stated condition and what follows from each case. Only a fact the reader alone can give, and the next step needs, is asked, once, where requests go. A periodic report's table of questions and a proposal's "What we ask of you" are such places, not findings.
 - Internal words, internal circumstances, or what must not leave (another client's name, internal ratings).
 
-Rules: `proposal.md` What we ask of you, `argument-shapes.md` Readers with no standard of their own, `research-report.md` Periodic reports, `elements.md` Screenshots and clippings (what must not leave).
+Rules: `proposal.md` What we ask of you, `argument-shapes.md` consult, inform and Readers with no standard of their own, `research-report.md` Periodic reports, `elements.md` Screenshots and clippings (what must not leave).
