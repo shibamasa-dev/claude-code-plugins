@@ -11,7 +11,7 @@ A how-to shows most of its steps as screenshots. The reader holds the text in on
 
 Example: a settings screen with two marks. A box around the Email digest toggle with a 2 beside it, a box around Save with a 3 beside it, and the callout "off by default" under the toggle. Step 1 (open Settings) is the screenshot before this one, so it is not marked here.
 
-When marks start to cover what the reader must see, or two markers sit so close that the reader cannot tell which control each belongs to, split the screenshot: one crop per step or per group of steps. Crop to the part of the screen the step needs, keeping enough around it (a window title, a menu bar, a panel heading) for the reader to find the same place on their own screen.
+Crop every screenshot to the part of the screen its steps need, keeping enough around it (a window title, a menu bar, a panel heading) for the reader to find the same place on their own screen. A whole window shrunk to the page's width leaves the controls' labels too small to read; at the width the page shows it, the labels should read about as easily as the text around them. A crop edge does not cut through a line of text or a control. When marks start to cover what the reader must see, or two markers sit so close that the reader cannot tell which control each belongs to, split the screenshot: one crop per step or per group of steps.
 
 ## One style across a document
 
@@ -25,8 +25,8 @@ A before/after pair helps when the reader needs to see what a change does and th
 
 The two halves are made comparable so the eye goes straight to the difference:
 
-- the same crop of the same screen, at the same size and scale, side by side (stacked on a narrow page), each labeled in the document's language ("Before", "After");
-- the difference marked in both halves with the same box at the same position; everything else left as it is;
+- the same crop of the same screen, at the same size and scale, each labeled in the document's language ("Before", "After"); side by side when each half still reads at half the page's width, stacked otherwise;
+- the difference marked in both halves with the same box at the same position, and no step number (numbers are for steps); when the difference is a whole region (a list that got shorter, a panel that appeared), the box goes around that region, not around a heading inside it; everything else left as it is;
 - one sentence before the pair saying what changed and what to look at.
 
 This is a pair of screenshots, not a drawn comparison: a comparison of concepts or options is still a table (SKILL.md §1).
