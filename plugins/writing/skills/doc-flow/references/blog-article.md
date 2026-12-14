@@ -122,7 +122,7 @@ Explain each change as problem → what changed → what it solves. A before/aft
 
 The form of paragraphs, images, screenshots, code and links follows `elements.md`; the rules below are about where they go and how much of them an article has.
 
-- Open from the reader's situation (a common problem, a recent change), or with a teaser: the result, a number, a scene or a question that makes the reader want the rest. Either way the reader's problem is named within two paragraphs after the teaser. No opening that announces the article ("In this article I will introduce ...").
+- Open from the reader's situation (a common problem, a recent change), or with a teaser: the result, a number, a scene or a question that makes the reader want the rest. Either way the reader's problem is named within two paragraphs after the teaser. Once the problem is stated, one sentence may say what the article covers or what the reader will get ("This article shows how we ..."). An opening that leads with that announcement ("In this article I will introduce ..."), or spends more than that one sentence on it, is not allowed.
 - In a how-to, a release explainer and a tool introduction, a figure, screenshot, code block or link card appears within the first screen. An essay or a log told as a story may run on text: its figures sit where they show something the text cannot, not after a count of paragraphs.
 - A table only where the reader compares or scans items with the same attributes (tools, options, settings, versions, the parts of your own tool). A chronological story, the turns of a trial-and-error log and case narratives stay prose: a table drops the cause and effect that carries them.
 - No three short chapters in a row without a figure or a table, except in an essay or a log told as a story; merge short ones into their neighbors.
@@ -139,7 +139,7 @@ After the structural check (step 6), before the argument read:
 - The narrator was decided and shown at the gate with the outline, and the draft follows it; nothing is said for a named person who did not say it.
 - Every chapter of an article of three or more chapters has its three lines, or was cut.
 - The kind was chosen and its skeleton followed; the article runs in the reader's order, not the research order.
-- The lead reaches the reader's problem within two paragraphs, not counting a teaser before it; in a how-to, a release explainer or a tool introduction, a figure, screenshot, code block or link card comes within the first screen.
+- The lead reaches the reader's problem within two paragraphs, not counting a teaser before it, and says what the article covers in at most one sentence, after the problem; in a how-to, a release explainer or a tool introduction, a figure, screenshot, code block or link card comes within the first screen.
 - Each chapter moves the article on; no chapter only repeats an earlier one.
 - Technical claims are specific enough to be checked: versions, commands, numbers.
 - The article has enough context to be read months later: dates, versions, links.
