@@ -29,7 +29,7 @@ Optional (delete the lines you do not use):
 
 ## Clippings
 
-- <a string found in the document> | chapter <N> | <what it shows, and its source>
+- <a string found in the document; for an embedded slide or page, its caption, or the frame's URL exactly as its src is written> | chapter <N> | <what it shows, and its source>
 
 ## Conclusion changes
 

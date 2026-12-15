@@ -2,6 +2,14 @@
 
 Changes to the writing plugin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the `version` in plugin.json.
 
+## [0.13.0] - 2026-12-15
+
+### Added
+- `elements.md` Screenshots and clippings: embeds of a live slide or page (when one serves the reader better than a clipping, what stays in the text for when the frame does not show, checking that the site and the place of delivery allow it), and excerpts of sources set off from the writer's own figures the same way throughout a document. The outline's `## Clippings` list takes embeds, by their caption or the frame's URL
+- `elements.md` Links: a pointer to another document is there because the reader needs that page for this question, not because both questions came up in the same meeting
+- `elements.md` Citations and quotes: facts about the reader's own organization go no further than what was confirmed; `material.md` notes what each rests on
+- doc-review looks for them: layer 2 (a pointer to another matter), layer 3 (facts about the reader), layer 8 (embeds, and excerpts told from own figures)
+
 ## [0.12.0] - 2026-12-14
 
 ### Added
