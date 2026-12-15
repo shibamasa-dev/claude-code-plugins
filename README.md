@@ -26,6 +26,7 @@ A Claude Code plugin marketplace: guard hooks and workflow skills from daily dev
 /plugin install research@shibamasa-plugins
 /plugin install hr@shibamasa-plugins
 /plugin install agent-bridge@shibamasa-plugins
+/plugin install codex-bridge@shibamasa-plugins
 /plugin install print@shibamasa-plugins
 /plugin install personal-knowledge@shibamasa-plugins
 /plugin install writing@shibamasa-plugins
@@ -49,6 +50,7 @@ Every plugin is independent. Install only the ones you need.
 | [research](plugins/research/README.md) | Skills that read X and the web. `research-x` asks xAI's X search about the X accounts you choose, keeps clear update announcements, summarizes them in your language and tone, and posts one Slack message each; the channel history is its only state. `read-x-article` reads one X post or X Article from its URL through the fxtwitter API, summarizes it, and saves a Markdown copy only when you ask |
 | [hr](plugins/hr/README.md) | Japan-specific HR and labour admin. Currently `employee-certificate`, which fills the certificates a company issues to an employee (the employment certificate for nursery and after-school applications, proof of enrolment, separation certificates, proof of income) on the requester's Excel form, mapped by item label so a changed layout still fills, from company and employee files you keep outside the plugin |
 | [agent-bridge](plugins/agent-bridge/README.md) | Two-way messaging between Claude Code and other AI agents through a message queue you host on Supabase. Every agent uses one API with its own token and is woken by a webhook or by polling; a listening Claude Code session wakes when a message arrives. A setup skill builds the bridge in your Supabase project with placeholder Vault secrets you replace |
+| [codex-bridge](plugins/codex-bridge/README.md) | An MCP server that reaches your signed-in Codex CLI in two ways: `codex_ask` asks GPT in a Codex thread Claude can continue, and `codex_call_tool` runs OpenAI's own connector tools (such as Video Understanding, which returns video frames Claude can look at) without a GPT turn |
 | [print](plugins/print/README.md) | Prints local files (PDF, image, text, HTML, Markdown) through CUPS `lp`: black and white, duplex long edge, A4 and plain paper by default, with page numbers. It picks the options each printer accepts from `lpoptions -l`, reports what the printer doesn't take, and shows pages, sheets and settings before sending |
 | [personal-knowledge](plugins/personal-knowledge/README.md) | Skills that keep a personal data store on your machine. `get-chrome-history` reads the Chrome browsing history added since the last run, groups it by service and summarizes your interests; the domains it learns go into its own `knowledge.json` in the plugin data directory. `relationship-ledger` keeps a private ledger of the people you know or met (business cards, where you met, SNS accounts, sourced notes, status labels) in SQLite by default, or Postgres/Supabase. `kb-context` searches your folder of Markdown notes by keyword and, with a Gemini API key, by meaning, and lists the notes due for a review |
 | [writing](plugins/writing/README.md) | Writing documents for outside readers. `doc-flow` runs the flow and the gates for a research report, a proposal, a blog article or a slide deck: an outline of the question, the reader and a provisional conclusion that you approve and the material may change, figures and source clippings planned per chapter claim, a structural check script, a fresh reader of the argument before the sentence checks, and each lesson from a send-back kept as a scoped line in your project's guide. `doc-review` reviews a finished document above the sentence against the same references. It calls the check skills you have installed instead of duplicating them |
@@ -82,6 +84,7 @@ English is the base language, and the plugins are being translated from Japanese
 - `inventory` and `creative` also need `uv` (to start their MCP servers)
 - `research`'s `research-x` also needs an xAI API key and a Slack bot token
 - `agent-bridge` also needs a Supabase project and a Supabase connector (claude.ai connector or MCP server) for setup
+- `codex-bridge` also needs the Codex CLI signed in with ChatGPT
 - `print` also needs CUPS (`lp`), poppler, and Chrome for HTML, Markdown and text; qpdf and pandoc are optional
 - `personal-knowledge`'s `get-chrome-history` also needs Google Chrome or Chromium, and its `relationship-ledger` needs `uv` (to start its MCP server)
 
