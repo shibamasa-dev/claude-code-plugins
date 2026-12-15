@@ -46,10 +46,11 @@ Rules: the type reference's Outline and Body (the lead; the proposal's "what we 
 
 - Results, not the inside story: how the work went, how a decision turned, internal quality work. "For reference", "in addition" and "also" paragraphs that change nothing are cut. So is a chapter lead that announces what the chapter will do instead of doing it ("This chapter explains ..."); a blog article's one sentence after the reader's problem (layer 1) is not a finding.
 - A section that the document's own stated scope excludes (a phase plan or schedule in a spec that says it describes only the current configuration): ask the writer to move it to the document it belongs to, or to widen the stated scope.
+- A pointer to a page on another matter, there only because both came up at the same time: cut it, and send the other page on its own. A pointer to a page the reader needs for this document's question is not a finding.
 - A caveat that makes up for a wrong word: fix the word.
 - Something the writer cut before and that came back. Cuts happen in drafts and leave no trace; ask the writer whether they kept a record.
 
-Rules: the type reference's Material (the deletion test), the outline's `scope`, `elements.md` Paragraphs and emphasis (a chapter opens by doing it), `research-report.md` Periodic reports.
+Rules: the type reference's Material (the deletion test), the outline's `scope`, `elements.md` Paragraphs and emphasis (a chapter opens by doing it), Links (a pointer to another document), `research-report.md` Periodic reports.
 
 ### 3. Facts and sources
 
@@ -61,6 +62,7 @@ Rules: the type reference's Material (the deletion test), the outline's `scope`,
 - A summary that says "all four are supported", followed by a table with one row still open.
 - A number the argument rests on that reads stronger than it is: a mean pulled up by a few large values, an estimate whose method is unknown, a unit or definition that changes across the series, partial data (a year in progress) drawn like final data, categories left out of a chart. Raise it when a reader would take the number as firmer than the source allows; say what to state next to it.
 - A source named in the sentence counts as attributed; do not ask for its name again. Ask for the page, section or table only when the number decides something for the reader (a cost, a threshold, the figure the argument rests on).
+- The facts about the reader's own organization, often in a chapter on the current situation that carries no citations: for each, what it rests on, in the text, in `material.md` or from the writer. Wording that goes further than its basis is a finding; a basis that is nowhere to be seen is a question for the writer. A fact whose source is given and that goes no further is not a finding.
 - Something decided shown as an option, or something open written or drawn as decided. A product not released, not tested or not priced says so next to its name, in text and in figures.
 
 Rules: `elements.md` Citations and quotes, Numbers, units and dates, Data charts, Open items, Figures (what is not decided yet).
@@ -137,6 +139,8 @@ Render the built page and look (SKILL.md step 4). `figure_no_icon` and `figure_s
 - A figure or chart whose point the reader would miss: no line saying what to read from it, a chart title that only names what was measured where the chapter needs its claim, or emphasis spread over everything so nothing stands out. Raise it only when the point is not obvious from the figure itself.
 - In every type, a process with several steps and more than one actor or a branch, told only in text where the reader needs the order: ask for a flow figure. One actor's straight sequence in a numbered list is not a finding, nor is an approved `figures: none (<reason>)` or a story told as one.
 - Marked screenshots: the numbers match the steps in the text, the marks share one style and do not hide what the reader must see, and the original is not retouched.
+- An embedded slide or page: read the page as if the frame were blank. What to look at in it, the title, the link and the source are still there in the text next to it. `render.sh` opens the page from disk, where a frame that works on the web can stay blank: before calling the embed broken, or fine, look at the page the way the reader will get it (served over HTTP for a web page, opened from disk for a file that is handed over). When nobody says how it is delivered, report that under "Not looked at".
+- Excerpts of sources can be told from the writer's own figures and screenshots at a glance, set off the same way throughout. Any way that does this will do.
 - In a blog article, text before the first figure is not counted. In a how-to, a release explainer or a tool introduction, check that a figure, screenshot, code block or link card is on the first screen. Otherwise ask for a figure only where it would show something the text cannot (a step of a how-to, a screen, an output); an essay or a log told as a story may run on text.
 
 Rules: `elements.md` Figures, Data charts, Screenshots and clippings, Figure and table numbers; `blog-article.md` Body; `slides.md` Body.

@@ -87,6 +87,11 @@ Not for: two or three numbers. Put them in a sentence or a small table.
 ## Screenshots and clippings
 
 - A clipping is a screenshot or an excerpt of a source: a page, a table, a document. It carries its source and the date it was read (for a web page, the URL). A screenshot of your own run (a terminal, a screen, a log) is a clipping too; its source is the run, with the date it was taken.
+- The reader sees at a glance which images are evidence from a source and which you made: an excerpt, the line on what it shows and its source line stay together as one unit, set off from your own figures and screenshots the same way throughout the document (a rule down the left side, for example).
+- An embed (a live slide or page in a frame, yours or someone else's) is for a slide or a page whose neighbors the reader will want to turn through as well. When one slide or one table makes the point, a clipping does it better.
+- The reader still gets the point when an embed does not show (print, a PDF, an HTML file opened from disk, a viewer that blocks outside frames, a site that refuses to be framed, a page behind a sign-in): the text next to the frame says what to look at in it and gives the title, the link and the source details a clipping carries (for a deck, also the slide number and the speaker). Before choosing an embed, check that the site allows framing and that the place the document is delivered to shows it. On 2026-12-15, for example, Speaker Deck's player page let any site frame it (`frame-ancestors *`) and opened at the slide given in `?slide=N`; learn.microsoft.com allowed only the sites on its own list.
+- Someone else's deck is embedded or linked, not copied into the document's files; a clipping of one slide, with its source, is still a clipping.
+- On a phone the text of an embedded slide is small: look at the rendered page at that width when the reader may use one.
 - One or two sentences before a screenshot say which operation it shows and in what state ("After the approver presses Approve: the request moves to the Done list").
 - Marks on a screenshot serve the steps in the text: a number beside each control that is the step's number in the text, a box around the control the reader acts on, a callout of a few words only for what the text does not say there. The text still names each control. One mark style across the document. Crop to the part of the screen the steps need, so the labels read at the page's width; when marks crowd it, split it into crops.
 - A before/after pair shows a change the reader must see on the screen: the same crop at the same size, labeled, with the difference marked in both halves. When the difference is a value or a word, a sentence says it.
@@ -110,12 +115,14 @@ Not for: a long listing in the body. Link the file, or move it to an appendix, a
 - A source named in the sentence (a paper, a report, a vendor page) attributes the claim. When the number decides something for the reader (a cost, a threshold, the figure the argument rests on), name it precisely enough to find the number in it: the page, section or table, not only the title ("2025 white paper, p. 42, Table 3"). A reader who checks that number and cannot find it doubts the rest.
 - Where two independent sources agree on a claim the argument rests on, name both: the reader trusts it more. A source that others only repeat counts as one. One good source is enough when there is no second.
 - A quote is marked as a quote and keeps the exact words. A cut inside it is marked, and a quote is not reworded to fit the sentence.
+- What the document says about the reader's own organization (how many companies or sites, who uses what, how widely) rests on something too: who said it or which material, and how far that went. Note it in `material.md`. Beyond that, write the narrower wording ("the head office uses it", not "all six companies of the group use it company-wide") or leave it out: the reader knows these facts best and notices first.
 
 Not for: quoting where a summary with the source would do.
 
 ## Links
 
 - The link text says where it leads ("the release notes for 2.3"), not "here" or a bare URL in running text.
+- A pointer to another document is there because this document's reader needs that page for this question. Having been asked in the same meeting is not such a reason: a report that opens with "(Your question about the approval workflow is on another page.)" turns the reader to another matter before it has begun its own. Send the other page on its own.
 - When the document goes out as paper or PDF, the URL is written out next to the link text, because the reader cannot click it.
 - A page that changes (a price, a status, a document under revision) carries the date it was read.
 Not for: a page the outside reader cannot open (an internal tool, a private repository). Say what is there instead.

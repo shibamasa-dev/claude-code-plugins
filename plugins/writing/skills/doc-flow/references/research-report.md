@@ -16,7 +16,7 @@ The number of tables and the length are not targets; they do not decide whether 
 
 ## Outline
 
-- One consultation per document. Two questions the reader raised in the same meeting get two documents, each with its own outline, not one document with two parts: each question has its own reader decision, conclusion and material, and a report in two parts has no single line of argument.
+- One consultation per document. Two questions the reader raised in the same meeting get two documents, each with its own outline, not one document with two parts: each question has its own reader decision, conclusion and material, and a report in two parts has no single line of argument. Whether one points to the other: Links in `elements.md`.
 - The question, the reader and what they do after reading come from the request and from the reader's block in `writing-guide.md`. When the reader's organization has no standard of its own for the topic, the report recommends one instead of asking the reader to choose (see "Readers with no standard of their own" in `argument-shapes.md`).
 - The conclusion is provisional; `would change if` names the finding that would overturn it, so step 3 knows what to look for.
 - Analysis and judgment chapters state a claim that could be wrong, not a topic ("Most leaks at this size start from shared passwords", not "Leak causes").
