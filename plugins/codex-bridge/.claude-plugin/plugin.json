@@ -1,0 +1,41 @@
+{
+  "name": "codex-bridge",
+  "version": "0.1.0",
+  "description": "An MCP server that gives Claude two ways into your signed-in Codex CLI: ask GPT in a Codex thread you can continue, or run OpenAI's own connector tools (such as Video Understanding) directly, without a GPT turn",
+  "author": {
+    "name": "shibamasa-dev"
+  },
+  "homepage": "https://github.com/shibamasa-dev/claude-code-plugins/tree/main/plugins/codex-bridge",
+  "repository": "https://github.com/shibamasa-dev/claude-code-plugins",
+  "license": "MIT",
+  "keywords": [
+    "codex",
+    "openai",
+    "mcp",
+    "video",
+    "delegation"
+  ],
+  "userConfig": {
+    "codex_path": {
+      "type": "string",
+      "title": "Codex CLI path",
+      "description": "Path of the codex command (~ is expanded). Empty means codex on the PATH Claude Code was started with",
+      "required": false,
+      "default": ""
+    },
+    "model": {
+      "type": "string",
+      "title": "Default model for new conversations",
+      "description": "Model codex_ask requests for a new conversation when the call names none. Empty means the default in your Codex config",
+      "required": false,
+      "default": ""
+    },
+    "exclude_connectors": {
+      "type": "string",
+      "title": "Connectors to hide from direct calls",
+      "description": "Comma-separated connector IDs that codex_list_tools and codex_call_tool must not offer, for example connector_openai_plugin_management. Empty means every OpenAI connector you have access to. Does not limit codex_ask",
+      "required": false,
+      "default": ""
+    }
+  }
+}
