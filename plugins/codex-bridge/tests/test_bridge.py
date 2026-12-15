@@ -136,6 +136,14 @@ class Tests(unittest.TestCase):
         self.ask(thread_id=a["thread_id"])
         self.assertEqual(self.agent.requests[-1][1]["sandboxPolicy"]["type"],"readOnly")
 
+    def test_write_access_stays_on_the_turn(self):
+        tid = self.ask(sandbox="workspace-write")["thread_id"]
+        self.agent.close()
+        self.ask(thread_id=tid,sandbox="workspace-write")
+        opened = [p["sandbox"] for m,p in self.agent.requests if m in ("thread/start","thread/resume")]
+        self.assertEqual(opened,["read-only","read-only"])
+        self.assertEqual(self.agent.requests[-1][1]["sandboxPolicy"]["type"],"workspaceWrite")
+
     def test_reject(self):
         for args in [{"sandbox":"danger-full-access"},{"cwd":"."},{"cwd":str(self.root/"missing")},
                      {"ephemeral":"true"},{"thread_id":""},{"skills":["invalid"]}]:

@@ -76,7 +76,9 @@ class Agent(AppServer):
         cwd = (str(Path(tempfile.mkdtemp(prefix="codex-bridge-")).resolve())
                if target == "temp" else directory(target))
         if not existing:
-            options = dict(cwd=cwd, approvalPolicy="never", sandbox=args.get("sandbox", "read-only"))
+            # Opening a thread with workspace-write makes Codex record cwd as trusted in the user's
+            # config.toml, which loads the project's own .codex config. turn() grants the write access.
+            options = dict(cwd=cwd, approvalPolicy="never", sandbox="read-only")
             model = args.get("model") or (previous.get("model") if previous else setting("MODEL"))
             if model:
                 options["model"] = model
