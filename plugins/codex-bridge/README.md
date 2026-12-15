@@ -36,7 +36,7 @@ Each mode starts its own `codex app-server` process on first use and keeps it un
 | `thread_id` | a new conversation |
 | `cwd` | new conversation: a fresh directory in the OS temp area. Continued: the directory it used before. Otherwise an existing absolute path, or `temp` for a fresh one |
 | `sandbox` | `read-only`, on every call. Pass `workspace-write` each time Codex should edit files in `cwd` |
-| `ephemeral` | `false`: Codex keeps the conversation in its history. `true` keeps it in memory only |
+| `ephemeral` | new conversation: `false`, Codex keeps it in its history. `true` keeps it in memory only. Continued: what it started with, which cannot be changed |
 | `model`, `reasoning_effort` | your Codex defaults (`model` can be set in the plugin options) |
 
 ## Looking at a video

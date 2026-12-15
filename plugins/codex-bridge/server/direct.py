@@ -193,10 +193,11 @@ class Direct(AppServer):
         self.connect()
         result = self.rpc("thread/start", cwd=str(self.root), ephemeral=True,
                           approvalPolicy="never", sandbox="read-only")
-        self.tid = result["thread"]["id"]
+        tid = result["thread"]["id"]
         # Returns once the connector server has started. An app/list sent earlier omits
         # connectors that only that server reports.
-        self.rpc("mcpServerStatus/list", threadId=self.tid, serverName=SERVER)
+        self.rpc("mcpServerStatus/list", threadId=tid, serverName=SERVER)
+        self.tid = tid  # only now: call() starts over while this is unset
 
     def apps(self, **filters):
         if filters.pop("refresh", False) and not filters.get("cursor"):

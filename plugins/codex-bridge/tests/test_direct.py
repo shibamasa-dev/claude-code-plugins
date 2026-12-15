@@ -75,6 +75,18 @@ class RelayTest(unittest.TestCase):
         self.assertEqual([m["method"] for m in sent][-2:],["mcpServerStatus/list","app/list"])
         self.assertEqual(sent[-2]["params"],{"threadId":"thread-1","serverName":"codex_apps"})
 
+    def test_failed_start_wait_is_repeated(self):
+        started = [{"id":1,"result":{}},{"id":2,"result":{"thread":{"id":"thread-1"}}}]
+        replies = [*started,{"id":3,"error":"reload failed"},
+                   *[dict(r,id=r["id"]+3) for r in started],{"id":6,"result":{"data":[]}},{"id":7,"result":self.apps}]
+        self.proc.stdout = io.StringIO("".join(json.dumps(r)+"\n" for r in replies))
+        with patch.object(self.proc.stdin,"close"), patch.object(self.proc.stdout,"close"):
+            with self.assertRaises(direct.RPCError):
+                self.relay.call("codex_list_apps",{})
+            self.relay.call("codex_list_apps",{})
+            methods = [m["method"] for m in self.sent()]
+        self.assertEqual(methods[-5:],["initialize","initialized","thread/start","mcpServerStatus/list","app/list"])
+
     def test_local_file_arguments_refused_without_upload(self):
         self.row["tools"]["video_view"]["_meta"]["openai/fileParams"] = ["path"]
         reply = {"content":[{"type":"text","text":"ok"}]}

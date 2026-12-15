@@ -46,7 +46,7 @@ def handle(m):
             return {**direct.output(result), "structuredContent": result}
         except Exception as exc:
             return {"isError":True,"content":[{"type":"text","text":str(exc)}]}
-    raise KeyError(method)
+    raise NotImplementedError("Unknown method: " + str(method))
 
 
 if __name__=="__main__":
@@ -59,5 +59,6 @@ if __name__=="__main__":
             response["id"]=request["id"]
             response["result"]=handle(request)
         except Exception as exc:
-            response["error"]={"code":-32601 if isinstance(exc,KeyError) else -32600,"message":str(exc)}
+            code={json.JSONDecodeError:-32700,NotImplementedError:-32601}.get(type(exc),-32600)
+            response["error"]={"code":code,"message":str(exc)}
         print(json.dumps(response),flush=True)

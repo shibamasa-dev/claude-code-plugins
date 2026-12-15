@@ -36,7 +36,7 @@ Claude ─ codex_call_tool ─────────> Codex App Server ─> �
 | `thread_id` | 新しい会話 |
 | `cwd` | 新しい会話では OS の一時領域に作る新しいフォルダ。続きの会話では前回のフォルダ。指定するなら既存の絶対パスか、新しい一時フォルダを表す `temp` |
 | `sandbox` | 毎回 `read-only`。`cwd` のファイルを Codex に編集させるときは、その都度 `workspace-write` を渡す |
-| `ephemeral` | `false`。会話は Codex の履歴に残る。`true` ならメモリの中だけ |
+| `ephemeral` | 新しい会話では `false`。会話は Codex の履歴に残る。`true` ならメモリの中だけ。続きの会話では始めたときの値のままで、変えられない |
 | `model`・`reasoning_effort` | Codex の既定値（`model` はプラグインの設定でも決められる） |
 
 ## 動画を見る

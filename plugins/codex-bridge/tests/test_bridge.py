@@ -86,6 +86,13 @@ class Tests(unittest.TestCase):
                          {"codex_list_apps","codex_list_tools","codex_call_tool","codex_ask"})
         self.assertTrue(c["result"]["isError"])
 
+    def test_json_rpc_error_codes(self):
+        lines = ['{"id":1,', '{"id":2}', '{"id":3,"method":"nope"}', '{"id":4,"method":"ping"}']
+        out = subprocess.check_output([sys.executable,str(BASE/"server/bridge.py")],text=True,input="\n".join(lines)+"\n")
+        replies = list(map(json.loads,out.splitlines()))
+        self.assertEqual([(r["id"],r.get("error",{}).get("code")) for r in replies],
+                         [(None,-32700),(2,-32600),(3,-32601),(4,None)])
+
     def test_structured(self):
         with patch.object(bridge,"AGENT",self.agent):
             r=bridge.handle(dict(method="tools/call",params=dict(name="codex_ask",arguments=dict(prompt="test"))))
