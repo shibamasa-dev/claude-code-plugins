@@ -90,7 +90,7 @@ Create `features/README.md` and one file per user-facing feature, three to five 
 The table lists the troubles the project expects: how each is noticed, which log narrows the cause, and when it was last caused and confirmed. Its location and template are in [references/trouble-table.md](references/trouble-table.md).
 
 - If the table exists, read its rows and write one Troubles step per row (step 2). Don't add, remove or reword rows.
-- If it does not, create it from the template, with the header row only, and tell the user so. Don't fill in rows yourself, not even likely ones: a guessed row reads as a trouble someone expected and checked, and codebase-doctor passes the table once it exists. Rows come from people who expect or have seen the trouble.
+- If it does not, create it from the template, with the header row only. Don't fill in rows yourself, not even likely ones: a guessed row reads as a trouble someone expected and checked, and codebase-doctor passes the table once it exists. Rows come from people who expect or have seen the trouble. Tell the user the table was created empty and this reason, so they know the rows are theirs to add.
 - Don't add logging to the app for a row. Logging is added only after a trouble was caused and could not be traced, and that is the project's change to make, not this skill's.
 
 ## 4. Prove it once before handing over
@@ -110,7 +110,7 @@ Until it has run cleanly several times, the skill is unfinished.
 - Path of the new skill and its files
 - The proof runs: how many, the duration and the pass or fail result of each run, and for one run its ID, each step's exit code, where the evidence is, and that it survived cleanup
 - Stand-ins and journeys left unverified
-- Per trouble-table row: traced (with the date written), not traced (what the log showed and what it lacked), or unverified (what it needs); or that the table has no rows yet
+- Per trouble-table row: traced (with the date written), not traced (what the log showed and what it lacked), or unverified (what it needs); or that the table has no rows yet and why it starts empty
 - Bugs in the app found along the way, reported only (this skill does not change the app under test)
 
 ## 6. Keep it current
