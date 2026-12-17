@@ -1,0 +1,9 @@
+{
+  "name": "shelf-lending",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.ts",
+    "check": "node tools/check-boundaries.mjs"
+  }
+}
