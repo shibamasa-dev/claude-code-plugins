@@ -2,6 +2,13 @@
 
 Change history of the testing plugin. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the `version` in plugin.json.
 
+## [0.7.0] - 2026-12-17
+
+### Added
+- `rule-test-check` skill: checks, rule by rule, whether the tests notice when a rule from the design document is broken. A design-only extractor writes the rules (must / should / minor, quote, line, ambiguities); matchers break each rule in a temp copy one at a time through `scripts/rtc.py`, confirm with a probe that a green breakage really changed behavior, and record a verdict (caught, partly, missed, no test, static, by review, outside, code differs, rule wrong). `rtc.py finish` refuses verdicts the recorded breakages don't back, compares the repository's checksums with those taken at the start, and writes `report.md` and `verdicts.tsv` under `.context/testing/rule-test-check/<run-id>/` (#228).
+- `rule-extractor` and `rule-matcher` agents, dispatched by `rule-test-check`.
+- `rule-extractor-guard` hook: the `rule-extractor` agent may read only the run's numbered design document and write only its `rules.json`; other agents and the main session pass through.
+
 ## [0.6.1] - 2026-11-26
 
 ### Fixed
