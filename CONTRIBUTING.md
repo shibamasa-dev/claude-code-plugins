@@ -22,12 +22,14 @@ Run the same checks as CI locally:
 claude plugin validate --strict .
 for p in plugins/*/; do claude plugin validate --strict "$p"; done
 python3 .github/scripts/check-repo.py
-for t in plugins/*/tests/run-all.sh; do bash "$t"; done   # tests assume macOS
+for t in plugins/*/tests/run-all.sh; do bash "$t"; done   # macOS or Linux
 claude plugin test plugins/instructions                    # mod tests (*.test.ts)
 claude plugin test plugins/workflow
 ```
 
-The print tests need poppler and qpdf (`brew install poppler qpdf`, the same step as the CI macOS job) and Google Chrome, which does not start inside the Claude Code sandbox.
+The print tests need poppler and qpdf (`brew install poppler qpdf` on macOS, `apt-get install poppler-utils qpdf` on Linux, as the CI jobs do) and Google Chrome, which does not start inside the Claude Code sandbox.
+
+CI runs the suites on Linux for PRs (`ci.yml`) and on macOS after each push to main (`macos.yml`), so a test must pass on both: no BSD-only or GNU-only flags (`sed -i ''`, `date -v`, `date -d`), and no bare `$TMPDIR`, which Linux does not set.
 
 CI also runs these. Run them when you touch the parts they cover:
 

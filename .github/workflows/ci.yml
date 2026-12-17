@@ -45,9 +45,8 @@ jobs:
         if: github.event_name == 'pull_request'
         run: .github/scripts/check-version-bump.sh "origin/${{ github.base_ref }}"
 
-  # Split the plugin suites (plugins/*/tests/run-all.sh) into two shards of about equal time, so the macOS jobs finish sooner.
-  # Two shards, not one job per plugin: each macOS job is one more runner to acquire, and the free account runs about
-  # five at once. HEAVY lists the slowest suites; every other suite, a new plugin included, goes to the second shard.
+  # Split the plugin suites (plugins/*/tests/run-all.sh) into two shards of about equal time, so the jobs finish sooner.
+  # HEAVY lists the slowest suites; every other suite, a new plugin included, goes to the second shard.
   test-shards:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -73,7 +72,7 @@ jobs:
           echo "shards=$shards" | tee -a "$GITHUB_OUTPUT"
 
   tests:
-    # TRIAL (draft PR, not for merge): run the suites on ubuntu-latest to see what breaks on Linux
+    # On Linux, so PRs don't wait for macOS runners; macos.yml runs the same suites on macOS after each push to main
     # Hooks run under the user's python3, which is 3.9 on a stock macOS, so run the suites under 3.9 as well
     name: tests (${{ matrix.shard.name }}, python ${{ matrix.python }})
     needs: test-shards
@@ -87,7 +86,7 @@ jobs:
         python: [default, '3.9']
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # Linux has no stock 3.9, so the 3.9 leg uses a setup-python build
+      # A setup-python 3.9 build (macos.yml covers the stock macOS one, which links the system SQLite)
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         if: matrix.python != 'default'
         with:
@@ -122,17 +121,7 @@ jobs:
         run: |
           git config --global user.name ci
           git config --global user.email ci@users.noreply.github.com
-          fail=0
-          for p in $SUITES; do
-            t=plugins/$p/tests/run-all.sh
-            echo "::group::$t"
-            rc=0; out=$(bash "$t" 2>&1) || rc=$?   # print the output before judging, even on failure (don't die silently under -e)
-            echo "$out"
-            echo "::endgroup::"
-            if [ "$rc" != 0 ]; then echo "::error::$t exited with $rc"; fail=1; fi
-            echo "$out" | grep -qE '/ 0 mismatches ====' || { echo "::error::$t reported mismatches"; fail=1; }
-          done
-          exit $fail
+          bash .github/scripts/suites/run-suites.sh $SUITES
 
   postgres:
     # The inventory, agent-bridge, creative and personal-knowledge tests against a real Postgres: each run-postgres.sh as is (a postgres:16 container)

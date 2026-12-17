@@ -18,8 +18,8 @@
 # tool's own input schema. The ledger line in case 5 is hand-written in the shape older versions of the hook wrote.
 set -u
 HOOK="$(cd "$(dirname "$0")/.." && pwd)/hooks/artifact-ledger.py"
-# Prefer the stock macOS interpreter (3.9); elsewhere fall back to python3 (CI pins 3.9 separately).
-if [ -x /usr/bin/python3 ]; then PY=/usr/bin/python3; else PY=python3; fi
+# python3 from PATH, so each CI leg (stock macOS 3.9, setup-python 3.9, default) runs the hook under its own interpreter
+PY=python3
 T=$(mktemp -d "${TMPDIR:-/tmp}/ledger-fixture.XXXX") || exit 1
 trap 'rm -rf "$T"' EXIT
 # Drop a repository or config inherited from the caller (GIT_DIR from a git hook, XDG or GIT_CONFIG_GLOBAL config)
