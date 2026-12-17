@@ -153,6 +153,28 @@ def reader_version(config):
         return digest(f.read())
 
 
+DATA = (".json", ".yaml", ".yml", ".toml", ".csv")
+
+
+def test_inputs(code, listing):
+    """The lines of `git ls-tree` for the files that are not code but that a test may read: data and config files
+    (by extension, and .env files), and files the code names, by their name or by their folder when that folder holds
+    no code. A README or an image no code names is left out, so a change to it measures nothing again."""
+    code_files = set(code.source + code.tests + code.helpers)
+    text = "\n".join(open(os.path.join(code.base, f), encoding="utf-8", errors="replace").read() for f in sorted(code_files))
+    code_folders = {os.path.dirname(f) for f in code_files}
+    out = []
+    for line in listing:
+        path = line.split("\t", 1)[1]
+        if path in code_files:
+            continue
+        name, folder = os.path.basename(path), os.path.dirname(path)
+        if (name.endswith(DATA) or name.startswith(".env") or name in text
+                or folder and folder not in code_folders and os.path.basename(folder) in text):
+            out.append(line)
+    return out
+
+
 def walk(base):
     for d, dirs, names in os.walk(base):
         dirs[:] = [x for x in dirs if x not in ("node_modules", ".git")]
@@ -285,9 +307,8 @@ def build(top, args):
         code = Code(config, copy.base, plan)
         steps = history(top, commit, config["root"])
         tests, passed, seconds = breakages.run_tests(copy, test["command"], limit)
-        code_files = set(code.source + code.tests + code.helpers)
         listing = git(top, "ls-tree", "-r", f"{commit}:{config['root']}").splitlines()
-        inputs = digest("\n".join(line for line in listing if line.split("\t", 1)[1] not in code_files).encode())
+        inputs = digest("\n".join(test_inputs(code, listing)).encode())
         keys = {f: code.key(f, inputs) for f in code.source}
         # A file that is a link out of the copy is not broken: the write would reach the file it points to
         inside = os.path.realpath(copy.base) + os.sep

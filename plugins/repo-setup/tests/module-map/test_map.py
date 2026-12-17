@@ -85,7 +85,8 @@ class Build(unittest.TestCase):
         cases = [("a source file, so the files loaded by the same tests", {"app/" + LABEL: FILES["app/" + LABEL].replace("open", "due")}, 3),
                  ("a test, so the files it loads", {"app/http/route.test.ts": FILES["app/http/route.test.ts"] + "// more\n"}, 3),
                  ("nothing the tests load", {"app/" + MAIN: "export {};\n"}, 0),
-                 ("a file that is not code, which a test may read", {"app/domain/rates.json": "{}\n"}, 3)]
+                 ("a data file, which a test may read", {"app/domain/rates.json": "{}\n"}, 3),
+                 ("a note no code names", {"app/domain/notes.md": "x\n"}, 0)]
         for what, change, files in cases:
             with self.subTest(what):
                 r.commit(change)
