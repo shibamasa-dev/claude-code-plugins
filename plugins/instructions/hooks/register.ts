@@ -3,7 +3,7 @@ import type { InstructionFile, Register } from 'claude-code'
 // Loads the files under instructions/ as the person's own instruction files (kind "user"),
 // so the engine renders them inside the claudeMd block next to ~/.claude/CLAUDE.md, with the same framing
 // and the same rules for subagents. Listed by name so the order is fixed.
-const FILES = ['communication.md']
+const FILES = ['communication.md', 'living-artifacts.md']
 
 // Instruction files come in load order: managed, user, project, local, memory.
 // Ours go after the last managed or user file, before the project's.

@@ -15,39 +15,49 @@ const BLOCKS = [
   { name: 'claudeMd', text: '...' },
   { name: 'currentDate', text: "Today's date is 2026-10-12." },
 ]
-const TEXT = '# Communication\n'
+// One distinct stub per bundled file, in the order the mod adds them
+const TEXTS = [
+  ['/instructions/communication.md', '# Communication\n'],
+  ['/instructions/living-artifacts.md', '# Living artifacts\n'],
+] as const
 
-// The engine beneath: answers the files as handed, and serves the bundled file from fs.read.
-// The test's $ has no plugin root, so the path the mod reads is recorded and compared instead.
-const SUFFIX = '/instructions/communication.md'
+// The engine beneath: answers the files as handed, and serves the bundled files from fs.read.
+// The test's $ has no plugin root, so the paths the mod reads are recorded and compared instead.
+const textFor = (path: string) => TEXTS.find(([suffix]) => path.endsWith(suffix))?.[1]
 const world = (on: On) => {
   const read: string[] = []
   on('fs.read', (_$, e) => {
-    if (!e.path.endsWith(SUFFIX)) return { deny: 'ENOENT' }
+    const text = textFor(e.path)
+    if (text === undefined) return { deny: 'ENOENT' }
     read.push(e.path)
-    return { value: TEXT }
+    return { value: text }
   })
   on('prompt.context', (_$, e) => ({ blocks: e.blocks, instructionFiles: e.instructionFiles }))
   return read
 }
-const ours = (path: string): InstructionFile => ({ path, kind: 'user', content: TEXT })
+const ours = (paths: readonly string[]): InstructionFile[] =>
+  paths.map(path => ({ path, kind: 'user', content: textFor(path) ?? '' }))
 
-test('adds the bundled file as a user file after the last user file', async ($, on) => {
+test('adds the bundled files as user files after the last user file', async ($, on) => {
   const read = world(on)
   const r = await $.prompt.context({ blocks: BLOCKS, instructionFiles: REAL })
-  expect(read).toHaveLength(1)
-  expect(read[0]?.startsWith('/')).toBe(true)
-  expect(r.instructionFiles).toEqual([...REAL.slice(0, 3), ours(read[0] ?? ''), ...REAL.slice(3)])
+  expect(read).toHaveLength(TEXTS.length)
+  TEXTS.forEach(([suffix], i) => {
+    expect(read[i]?.startsWith('/')).toBe(true)
+    expect(read[i]?.endsWith(suffix)).toBe(true)
+  })
+  expect(r.instructionFiles).toEqual([...REAL.slice(0, 3), ...ours(read), ...REAL.slice(3)])
   // the engine renders the claudeMd block again from the files, framing ours as it frames ~/.claude/CLAUDE.md
-  expect(r.blocks.find(b => b.name === 'claudeMd')?.text).toContain(
-    `Contents of ${read[0]} (user's private global instructions for all projects):\n\n${TEXT}`,
-  )
+  const claudeMd = r.blocks.find(b => b.name === 'claudeMd')?.text
+  TEXTS.forEach(([, text], i) => {
+    expect(claudeMd).toContain(`Contents of ${read[i]} (user's private global instructions for all projects):\n\n${text}`)
+  })
 })
 
 test('goes first when there is no managed or user file', async ($, on) => {
   const read = world(on)
   const r = await $.prompt.context({ blocks: BLOCKS, instructionFiles: REAL.slice(3) })
-  expect(r.instructionFiles).toEqual([ours(read[0] ?? ''), ...REAL.slice(3)])
+  expect(r.instructionFiles).toEqual([...ours(read), ...REAL.slice(3)])
 })
 
 test('adds nothing when a hook rewrote the claudeMd text', async ($, on) => {
@@ -57,11 +67,11 @@ test('adds nothing when a hook rewrote the claudeMd text', async ($, on) => {
   expect(r.blocks).toEqual(BLOCKS)
 })
 
-test('does not add the file twice', async ($, on) => {
-  // a first run learns the path the mod uses, a second run hands that file back already loaded
+test('does not add a file twice', async ($, on) => {
+  // a first run learns the paths the mod uses, a second run hands those files back already loaded
   const read = world(on)
   await $.prompt.context({ blocks: BLOCKS, instructionFiles: REAL })
-  const loaded = [...REAL, ours(read[0] ?? '')]
+  const loaded = [...REAL, ...ours(read)]
   const r = await $.prompt.context({ blocks: BLOCKS, instructionFiles: loaded })
   expect(r.instructionFiles).toEqual(loaded)
 })
