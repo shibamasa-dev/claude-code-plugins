@@ -43,7 +43,7 @@ Drag slides the map, wheel or pinch zooms, a click on a disc or ball opens its r
 
 Modules, their responsibilities and the allowed directions are written once: in the design map (`design-flow`'s step `structure`, found as codebase-doctor finds it, in the project's own folder) and in the dependency linter's config in the settings' root. Changing either changes the next page. Without a design map the skill sends you to `design-flow`. A small settings file holds the rest (test command, labels in your language, the Artifact's URL). In a repository that holds several projects, each project has its own settings file (whose root is a folder of that project), map and Artifact, all named `Module map: <repository> / <project>` (in your language).
 
-Scripts do the reading and measuring, without AI. They read the default branch on origin at one commit and break a copy in a temporary folder, so your files and uncommitted work are not touched. The copy is removed at the end and when the run is interrupted; what a killed run leaves is removed by the next one. A refresh measures again a file when it changed, or when a test that loads it, or anything that test loads, changed, and every file when a data or config file (json, yaml, toml, csv, .env) or a file the code names changed, since a test may read it; it keeps the other results, and what the time limit did not reach is gray.
+Scripts do the reading and measuring, without AI. They read the default branch on origin at one commit and break a copy in a temporary folder, so your files and uncommitted work are not touched. The copy is removed at the end and when the run is interrupted; what a killed run leaves is removed by the next one. A refresh measures again a file when it changed, or when a test that loads it, or anything that test loads, changed, and every file when a data or config file (json, yaml, toml, csv, .env) or a file the code names changed, since a test may read it; it keeps the other results, and what the time limit did not reach is gray. A breakage counts as noticed when a test fails or the tests hang. One that stops the test command before any test fails (a type check, or a signal) is left out of the share, as mutation testing tools treat a compile error, and the file's details say how many were left out.
 
 Measured on an internal TypeScript server (38 source files, 190 tests, 289 breakages; Apple silicon, 12 cores, other work running), with Claude Opus 5.5:
 
@@ -60,7 +60,7 @@ The first hooks of this plugin, all for `module-map`. They act only in a reposit
 
 | Hook | When | What it does |
 |---|---|---|
-| `refresh.py` | after `gh pr merge` or a connector's `merge_pull_request` | Fetches the default branch and, when the merge touched what the page was built from (the mapped folder, the design map, the dependency rules or the settings file), marks it |
+| `refresh.py` | after `gh pr merge` or a connector's `merge_pull_request` | Fetches the default branch and, when the merge touched what the page was built from (the mapped folder, the design map, the dependency rules or the settings file), marks it. A file in the mapped folder that is neither code nor read by a test (a README) does not count |
 | | Claude is about to stop | Asks once per merge to refresh the map; a merge you chose not to refresh is not asked about again |
 | | a session starts | Tells Claude how many merges the map is behind, for PRs merged on GitHub's site |
 

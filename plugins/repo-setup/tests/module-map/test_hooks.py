@@ -58,6 +58,16 @@ class Hooks(Base):
         self.repo.hook("PostToolUse", **MERGE)
         self.assertEqual(self.repo.hook("Stop"), "")
 
+    def test_merge_of_a_file_no_test_reads_does_not_ask(self):
+        self.repo.commit({"app/README.md": "x\n"})
+        status, output, _ = self.repo.build()
+        self.assertEqual(status, 0, output)
+        self.assertEqual(self.repo.map("published", "--out", self.repo.out)[0], 0)
+        self.repo.merge_elsewhere({"app/README.md": "y\n"})
+        self.repo.hook("PostToolUse", **MERGE)
+        self.assertEqual(self.repo.hook("Stop"), "")
+        self.assertEqual(self.repo.hook("SessionStart", source="startup"), "")
+
     def test_merge_that_changes_only_the_design_map_asks(self):
         self.repo.merge_elsewhere({"docs/design/architecture.md": "# Architecture\n"})
         self.repo.hook("PostToolUse", **MERGE)

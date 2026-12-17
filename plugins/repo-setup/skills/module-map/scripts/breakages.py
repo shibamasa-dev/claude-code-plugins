@@ -144,27 +144,43 @@ def pick(places):
     return [places[int(i * step)] for i in range(min(len(places), PER_FILE))]
 
 
-def measure(copy, command, places, seconds, deadline):
-    """{file: (noticed, tried)} for the files whose breakages were all tried before the deadline.
+def failed(path):
+    """Whether the JUnit report at path holds a failing test. No report, or one that cannot be read, holds none."""
+    try:
+        return any(c.find("failure") is not None or c.find("error") is not None for c in ET.parse(path).getroot().iter("testcase"))
+    except (OSError, ET.ParseError):
+        return False
 
-    places: {file: places}, in the order to try them. A breakage is noticed when the tests fail or hang. One at a time:
-    runners use every core themselves, and from the extra load of a second run, tests that wait for something fail.
+
+def measure(copy, command, places, seconds, deadline):
+    """{file: (noticed, tried, excluded)} for the files whose breakages were all tried before the deadline.
+
+    places: {file: places}, in the order to try them. A breakage is noticed when a test fails or the tests hang. When
+    the command fails with no failing test in its report (a type check stopped it, or a signal), the breakage is
+    excluded: neither noticed nor tried, as mutation tools treat a compile error. One at a time: runners use every core
+    themselves, and from the extra load of a second run, tests that wait for something fail.
     """
-    command = command.replace("{report}", os.path.join(copy.dir, "report.xml"))
+    path = os.path.join(copy.dir, "report.xml")
+    command = command.replace("{report}", path)
     results = {}
     for file, all_places in places.items():
-        path = os.path.join(copy.base, file)
-        with open(path, "rb") as f:
+        source = os.path.join(copy.base, file)
+        with open(source, "rb") as f:
             original = f.read()
-        noticed, picked = 0, pick(all_places)
+        noticed, excluded, picked = 0, 0, pick(all_places)
         for place in picked:
-            with open(path, "wb") as f:
+            with open(source, "wb") as f:
                 f.write(original[:place["start"]] + place["text"].encode() + original[place["end"]:])
+            if os.path.exists(path):
+                os.remove(path)
             status = copy.run(command, min(10 + 4 * seconds, deadline - time.monotonic()))
             if status is None and time.monotonic() >= deadline:
                 return results  # cut off, not noticed
-            noticed += status != 0
-        with open(path, "wb") as f:
+            if status is None or status and failed(path):
+                noticed += 1
+            elif status:
+                excluded += 1
+        with open(source, "wb") as f:
             f.write(original)
-        results[file] = (noticed, len(picked))
+        results[file] = (noticed, len(picked) - excluded, excluded)
     return results

@@ -288,7 +288,9 @@ const prs = steps => h3(fill(L.changedBy, {n: steps.length, m: D.history.length}
 function strength(f) {
 	if (f.typesOnly) return `<p>${esc(L.typesOnly)}</p>`;
 	if (f.state == 'none') return `<p class="no">${esc(L.noTest)}</p>`;
-	if (f.tried) return `<p>${esc(fill(L.noticed, {k: f.noticed, m: f.tried}))}</p>`;
+	const left = f.excluded ? `<p>${esc(fill(L.excluded, {n: f.excluded}))}</p>` : '';
+	if (f.tried) return `<p>${esc(fill(L.noticed, {k: f.noticed, m: f.tried}))}</p>${left}`;
+	if (left) return left;
 	return `<p>${esc(f.places ? L.gray : L.nothingToBreak)}</p>`;
 }
 function fileDetails(i) {

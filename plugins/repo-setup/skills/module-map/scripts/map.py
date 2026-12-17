@@ -243,7 +243,7 @@ def page_data(top, commit, config, code, steps, tests, results, problem):
         state = state_of(r.get("noticed", 0), r.get("tried", 0), code.loaded_by[f], fact)
         size, dots, room = layout.ball(fact["lines"], len(own[f]))
         files.append({"path": f, "module": code.module[f], "lines": fact["lines"], "r": size, "dots": dots, "room": room,
-                      "tests": own[f], "state": state, "noticed": r.get("noticed", 0), "tried": r.get("tried", 0),
+                      "tests": own[f], "state": state, "noticed": r.get("noticed", 0), "tried": r.get("tried", 0), "excluded": r.get("excluded", 0),
                       "typesOnly": fact["typesOnly"], "places": len(fact["places"]), "cases": cases.get(f, []),
                       "first": first, "changes": changes, "often": len(changes) >= often and state in ("yellow", "red", "none")})
     modules = [dict(id=m["id"], role=m["role"], design=m["design"], classified=True) for m in code.modules]
@@ -315,7 +315,8 @@ def build(top, args):
         steps = history(top, commit, config["root"])
         tests, problem, seconds = breakages.run_tests(copy, test["command"], limit)
         listing = git(top, "ls-tree", "-r", "-z", f"{commit}:{config['root']}").split("\0")[:-1]
-        inputs = digest("\n".join(test_inputs(code, listing)).encode())
+        read = test_inputs(code, listing)
+        inputs = digest("\n".join(read).encode())
         keys = {f: code.key(f, inputs) for f in code.source}
         # A file that is a link out of the copy is not broken: the write would reach the file it points to
         inside = os.path.realpath(copy.base) + os.sep
@@ -326,7 +327,7 @@ def build(top, args):
         if not problem:
             fresh = breakages.measure(copy, test["command"], {f: code.facts[f]["places"] for f in todo}, seconds,
                                       time.monotonic() + limit)
-            results.update({f: {"key": keys[f], "noticed": n, "tried": t} for f, (n, t) in fresh.items()})
+            results.update({f: {"key": keys[f], "noticed": n, "tried": t, "excluded": x} for f, (n, t, x) in fresh.items()})
             if len(fresh) < len(todo):
                 problem = "timeLimit"
         data = page_data(top, commit, config, code, steps, tests, results, problem)
@@ -339,11 +340,16 @@ def build(top, args):
         json.dump(record, f)
     # What `published` records, kept with the page so that another build in between cannot stand in for it.
     # watch: the paths a merge must touch to make this page out of date
+    # minus the files under the root that are neither code nor read by a test (a README): a merge of only those changes nothing
     inside, _ = repo.locate_config(top, args.settings, args.project)
     rules = code.rules and "/".join(p for p in (config["root"], code.rules) if p)
+    named = [p for p in (plan["map"], rules, inside) if p]
+    code_files, read = set(code.source + code.tests + code.helpers), {line.split("\t", 1)[1] for line in read}
+    quiet = ["/".join(p for p in (config["root"], line.split("\t", 1)[1]) if p) for line in listing
+             if line.split("\t", 1)[1] not in code_files | read]
     with open(os.path.join(args.out, "build.json"), "w", encoding="utf-8") as f:
         json.dump({"commit": commit, "complete": not problem, "project": args.project,
-                   "watch": [p for p in (config["root"] or ".", plan["map"], rules, inside) if p]}, f)
+                   "watch": [config["root"] or ".", *named] + [f":(exclude,literal){p}" for p in quiet if p not in named]}, f)
     summary(config, code, data, counts, todo, results)
     print(f"title: {data['title']}")
     print(f"built: {os.path.join(args.out, 'index.html')} from {commit[:8]} in {time.monotonic() - started:.0f} s")
@@ -360,7 +366,10 @@ def build(top, args):
 def summary(config, code, data, counts, todo, results):
     print(f"{len(code.source)} source files, {len(code.edges)} dependencies, {data['tests']} tests, {len(data['history'])} PRs")
     print("no test loads: " + (", ".join(f["path"] for f in data["files"] if f["state"] == "none") or "-"))
-    print(f"measured now: {sum(f in results for f in todo)} files, {sum(results[f]['tried'] for f in todo if f in results)} breakages; "
+    fresh = [results[f] for f in todo if f in results]
+    left = sum(r.get("excluded", 0) for r in fresh)
+    print(f"measured now: {len(fresh)} files, {sum(r['tried'] + r.get('excluded', 0) for r in fresh)} breakages"
+          + (f" ({left} left out: the command failed with no failing test)" if left else "") + "; "
           f"kept: {len(results) - sum(f in results for f in todo)} files; " + ", ".join(f"{k} {v}" for k, v in counts.items()))
     warnings(code)
 

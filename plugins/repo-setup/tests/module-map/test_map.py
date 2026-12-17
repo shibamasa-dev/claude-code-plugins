@@ -171,6 +171,21 @@ class Build(unittest.TestCase):
         self.assertEqual((status, page["problem"]), (3, "noTests"), output)
         self.assertEqual({f["state"] for f in page["files"]}, {"gray", "none"})
 
+    def test_breakage_that_stops_the_type_check_is_left_out(self):
+        # Run by hand with tsc and node: `>=` passes both; `if (false)` fails the test; without the throw, tsc fails
+        # (a function lacks an ending return) and node never runs, so the report holds no failing test
+        files = {"app/package.json": '{"type": "module"}\n',
+                 "docs/architecture.md": "# A\n\n## Components\n\n| Component | Responsibility |\n|---|---|\n| `calc.ts` | Signs |\n\n## Boundaries\n\nNone.\n",
+                 "app/calc.ts": 'export function sign(n: number): number {\n\tif (n > 0) return 1;\n\tthrow new Error("not positive");\n}\n',
+                 "app/calc.test.ts": 'import test from "node:test";\nimport assert from "node:assert";\nimport { sign } from "./calc.ts";\n'
+                                     'test("two is positive", () => assert.equal(sign(2), 1));\n'}
+        test = {**CONFIG["test"], "command": "node_modules/.bin/tsc --noEmit --strict --target esnext calc.ts && " + CONFIG["test"]["command"]}
+        r = self.start(files=files, config={**CONFIG, "test": test})
+        status, output, page = r.build()
+        self.assertEqual(status, 0, output)
+        f = page["by"]["calc.ts"]
+        self.assertEqual((f["noticed"], f["tried"], f["excluded"]), (1, 2, 1))
+
     def test_failing_tests(self):
         r = self.start()
         r.build()
