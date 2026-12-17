@@ -42,22 +42,65 @@ test("a route answers", () => { route("2"); });
     "app/main.ts": "import { route } from \"./http/route.ts\";\nif (process.argv[2]) console.log(route(process.argv[2]));\n",
     "app/package.json": "{\"type\": \"module\"}\n",
     "README.md": "x\n",
+    # The design map, as design-flow writes it: component ids are paths under the settings' root
+    "docs/design/architecture.md": """# Architecture
+
+## Components
+
+| Component | Responsibility |
+|---|---|
+| `domain` | Prices, without any input or output |
+| `http` | Turns requests into prices |
+| `main.ts` | Starts the program |
+| `invoices` | Sends invoices |
+
+## Boundaries
+
+`http` uses `domain`. Nothing uses `main.ts`.
+""",
+    # The dependency rules, in dependency-cruiser's own format; paths are relative to app
+    "app/.dependency-cruiser.json": json.dumps({"forbidden": [
+        {"name": "domain-uses-nothing", "severity": "error", "from": {"path": "^domain/"}, "to": {"pathNot": "^domain/"}},
+        {"name": "nothing-uses-main", "severity": "error", "from": {}, "to": {"path": "^main\\.ts$"}}],
+        "options": {"tsPreCompilationDeps": True}}),
 }
+# dependency-cruiser, installed once from the lockfile in fixtures/linter and linked into each temporary copy
+LINTER = os.path.join(tempfile.gettempdir(), "module-map-test-linter")
 CONFIG = {
     "root": "app",
-    "test": {"command": "node --test --test-reporter=junit --test-reporter-destination={report} \"**/*.test.ts\"", "timeLimitSeconds": 300},
-    "modules": [
-        {"id": "domain", "paths": ["domain"], "role": "prices", "mayUse": []},
-        {"id": "http", "paths": ["http"], "role": "requests", "mayUse": ["domain"]},
-        {"id": "main", "paths": ["main.ts"], "role": "starts"},
-    ],
+    "test": {"setup": f"ln -s {LINTER}/node_modules node_modules",
+             "command": "node --test --test-reporter=junit --test-reporter-destination={report} \"**/*.test.ts\"", "timeLimitSeconds": 300},
 }
+
+
+def shared_readers(data):
+    """The parser is installed once for all tests: every data directory links to the same readers."""
+    shared = os.path.join(tempfile.gettempdir(), "module-map-test-readers")
+    own = os.path.join(data, "module-map")
+    os.makedirs(shared, exist_ok=True)
+    os.makedirs(own, exist_ok=True)
+    if not os.path.lexists(os.path.join(own, "readers")):
+        os.symlink(shared, os.path.join(own, "readers"))
+
+
+def install_linter():
+    if os.path.isdir(os.path.join(LINTER, "node_modules")):
+        return
+    tmp = tempfile.mkdtemp(prefix="module-map-test-linter-")
+    for name in ("package.json", "package-lock.json"):
+        shutil.copy(os.path.join(HERE, "fixtures", "linter", name), tmp)
+    subprocess.run(["npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund"], cwd=tmp, check=True, capture_output=True)
+    try:
+        os.rename(tmp, LINTER)
+    except OSError:  # another test run installed it first
+        shutil.rmtree(tmp, ignore_errors=True)
 
 
 class Repo:
     """A checkout in a temporary folder, its bare origin, and a data directory for the plugin."""
 
     def __init__(self, files=FILES, config=CONFIG):
+        install_linter()
         self.dir = os.path.realpath(tempfile.mkdtemp(prefix="mm-test-"))
         self.top, self.origin, self.tmp = (os.path.join(self.dir, d) for d in ("work", "origin.git", "tmp"))
         self.data = os.path.join(self.dir, "data", "repo-setup-test")
@@ -106,13 +149,8 @@ class Repo:
         return [sys.executable, "-B", os.path.join(SCRIPTS, "map.py"), *args]
 
     def map(self, *args):
-        """(exit status, output) of map.py. The parser is installed once for all tests."""
-        shared = os.path.join(tempfile.gettempdir(), "module-map-test-readers")
-        os.makedirs(shared, exist_ok=True)
-        own = os.path.join(self.data, "module-map")
-        os.makedirs(own, exist_ok=True)
-        if not os.path.lexists(os.path.join(own, "readers")):
-            os.symlink(shared, os.path.join(own, "readers"))
+        """(exit status, output) of map.py."""
+        shared_readers(self.data)
         r = subprocess.run(self.command(*args), cwd=self.top, env=self.env(), capture_output=True, text=True)
         return r.returncode, r.stdout + r.stderr
 

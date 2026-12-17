@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Builds the module map of a repository. No AI: git, the config file and the repository's own tests.
+"""Builds the module map of a repository. No AI: git, the design map, the dependency linter and the repository's own tests.
 
-  map.py check     [--config PATH]             the modules as the config splits them, without running the tests
-  map.py build     [--config PATH] --out DIR [--full]
-                                               write DIR/index.html and DIR/record.json
+  map.py check     [--settings PATH]           the modules and the dependencies against the rules, without running the tests
+  map.py build     [--settings PATH] --out DIR [--full]
+                                               write DIR/index.html, DIR/record.json and DIR/build.json
   map.py hash      FILE                        the sourceHash of a dangerous case tried on FILE (from the root folder)
-  map.py published                             remember that the last build is the one on the Artifact
+  map.py published --out DIR                   remember that the build in DIR is the one on the Artifact
 
 Everything is read from the default branch on origin at one commit, never from the working tree (read_config in
 repo.py names the one exception). build exits 0 when complete, 3 when a page was built but something could not be
@@ -25,6 +25,7 @@ import time
 
 import breakages
 import config as cfg
+import design
 import layout
 import repo
 from history import history, of_file, web_url
@@ -77,15 +78,21 @@ def read_code(language, root, files):
 class Code:
     """The files of one commit: which module each is in, what it depends on, which tests load it."""
 
-    def __init__(self, config, base):
+    def __init__(self, config, base, plan):
         self.config, self.base = config, base
+        language = config.get("language", "typescript")
         paths = [os.path.relpath(os.path.join(d, f), base).replace(os.sep, "/") for d, dirs, names in walk(base) for f in names]
         self.source, self.tests, self.helpers = cfg.sort_files(config, paths)
-        self.module = cfg.assign(config, self.source)
-        self.facts = read_code(config.get("language", "typescript"), base, self.source + self.tests + self.helpers)
+        self.module = cfg.assign([m["id"] for m in plan["modules"]], self.source)
+        used = set(self.module.values())
+        self.map = plan["map"]
+        self.modules = [m for m in plan["modules"] if m["id"] in used]  # a component with no source file is planned
+        self.planned = [m for m in plan["modules"] if m["id"] not in used]
+        self.facts = read_code(language, base, self.source + self.tests + self.helpers)
         known = set(self.source)
         self.edges = [(a, b) for a in self.source for b in self.facts[a]["imports"] if b in known]
-        self.reverse = [e for e in self.edges if not cfg.allowed(config, self.module[e[0]], self.module[e[1]])]
+        self.rules, against = design.rules(language, base, self.source)
+        self.reverse = {e: against[e] for e in self.edges if e in against}
         self.loaded_by = {f: [] for f in self.source}
         self.closure = {t: self.reach(t) for t in self.tests}
         for t, files in self.closure.items():
@@ -156,9 +163,9 @@ def newest(top):
 def open_config(top, option, commit):
     text, where = repo.read_config(top, option, commit)
     if text is None:
-        raise MapError(f"No config file at {where}")
+        raise MapError(f"No settings file at {where}")
     if where == "working tree":
-        print("note: the config file is not on the default branch yet; using the one in the working tree", file=sys.stderr)
+        print("note: the settings file is not on the default branch yet; using the one in the working tree", file=sys.stderr)
     return cfg.parse(text)
 
 
@@ -194,7 +201,7 @@ def page_data(top, commit, config, code, steps, tests, results, problem):
                       "tests": own[f], "state": state, "noticed": r.get("noticed", 0), "tried": r.get("tried", 0),
                       "typesOnly": fact["typesOnly"], "places": len(fact["places"]), "cases": cases.get(f, []),
                       "first": first, "changes": changes, "often": len(changes) >= often and state in ("yellow", "red", "none")})
-    modules = [dict(id=m["id"], role=m["role"], design=m.get("design", []), classified=True) for m in config["modules"]]
+    modules = [dict(id=m["id"], role=m["role"], design=m["design"], classified=True) for m in code.modules]
     if cfg.UNCLASSIFIED in code.module.values():
         modules.append({"id": cfg.UNCLASSIFIED, "role": "", "design": [], "classified": False})
     radius, spots = {}, {}
@@ -203,10 +210,15 @@ def page_data(top, commit, config, code, steps, tests, results, problem):
         at, radius[m["id"]] = layout.pack([f["room"] for f in members])
         spots[m["id"]] = list(zip(members, at))
         m["tried"] = any(not c["stale"] for f in members for c in f["cases"])
-    for o in config.get("planned", []):
+    for o in code.planned:
         radius[o["id"]] = 5.0
     for o in config.get("external", []):
         radius[o["id"]] = len(o["id"]) * 0.41 + 1.3  # half the width of the box, which holds the name
+    ends = set(radius)
+    for pair in config.get("links", []):
+        for end in pair:
+            if end not in ends:
+                raise MapError(f"links: {end} is no component of the design map and no external service")
     links = [tuple(pair) for pair in config.get("links", [])]
     between = sorted({(code.module[a], code.module[b]) for a, b in code.edges if code.module[a] != code.module[b]})
     for m in modules:  # a small disc has no room for its whole path
@@ -224,8 +236,9 @@ def page_data(top, commit, config, code, steps, tests, results, problem):
         "labels": labels, "url": web_url(top), "commit": commit[:8], "problem": problem, "view": layout.VIEW,
         "often": often, "tests": len(tests), "modules": modules, "files": files,
         "external": [{"id": o["id"], "role": o.get("role", ""), **spot(o["id"])} for o in config.get("external", [])],
-        "planned": [{"id": o["id"], "role": o.get("role", ""), **spot(o["id"])} for o in config.get("planned", [])],
-        "links": links, "edges": [[index[a], index[b], int((a, b) in code.reverse)] for a, b in code.edges],
+        "planned": [{"id": o["id"], "role": o["role"], **spot(o["id"])} for o in code.planned],
+        "design": code.map, "rules": code.rules,
+        "links": links, "edges": [[index[a], index[b], code.reverse.get((a, b), 0)] for a, b in code.edges],
         "history": [{k: s[k] for k in ("pr", "hash", "date", "title")} for s in steps],
     }
 
@@ -243,14 +256,15 @@ def write_page(out, data):
 def build(top, args):
     started = time.monotonic()
     _, commit = newest(top)
-    config = open_config(top, args.config, commit)
+    config = open_config(top, args.settings, commit)
+    plan = design.read(top, commit, config["root"])
     test, last = config["test"], {} if args.full else repo.load(top, "results.json")
+    limit = test.get("timeLimitSeconds", TIME_LIMIT)
     with breakages.Copy() as copy:
         copy.export(top, commit, config["root"])
         breakages.setup(copy, test.get("setup"))
-        code = Code(config, copy.base)
+        code = Code(config, copy.base, plan)
         steps = history(top, commit, config["root"])
-        limit = test.get("timeLimitSeconds", TIME_LIMIT)
         tests, passed, seconds = breakages.run_tests(copy, test["command"], limit)
         keys = {f: code.key(f) for f in code.source}
         # A file that is a link out of the copy is not broken: the write would reach the file it points to
@@ -270,11 +284,16 @@ def build(top, args):
     repo.save(top, "results.json", results)
     counts = {s: sum(f["state"] == s for f in data["files"]) for s in ("green", "yellow", "red", "none", "gray")}
     record = {"commit": commit, "pr": steps[-1]["pr"] if steps else None, "date": steps[-1]["date"] if steps else None, "counts": counts}
-    repo.save(top, "build.json", {"commit": commit, "complete": not problem})
     os.makedirs(args.out, exist_ok=True)
     write_page(args.out, data)
     with open(os.path.join(args.out, "record.json"), "w", encoding="utf-8") as f:
         json.dump(record, f)
+    # What `published` records, kept with the page so that another build in between cannot stand in for it.
+    # watch: the paths a merge must touch to make this page out of date
+    inside, _ = repo.locate_config(top, args.settings)
+    rules = code.rules and "/".join(p for p in (config["root"], code.rules) if p)
+    with open(os.path.join(args.out, "build.json"), "w", encoding="utf-8") as f:
+        json.dump({"commit": commit, "complete": not problem, "watch": [p for p in (config["root"] or ".", plan["map"], rules, inside) if p]}, f)
     summary(config, code, data, counts, todo, results)
     print(f"built: {os.path.join(args.out, 'index.html')} from {commit[:8]} in {time.monotonic() - started:.0f} s")
     print(f"record for the Artifact's database: history/{commit[:8]} = {json.dumps(record)}")
@@ -295,8 +314,10 @@ def summary(config, code, data, counts, todo, results):
 
 
 def warnings(code):
-    for a, b in code.reverse:
-        print(f"against the declared direction: {a} -> {b}")
+    if not code.rules:
+        print("no dependency rules in the root folder, so no direction is checked")
+    for (a, b), rule in code.reverse.items():
+        print(f"against the dependency rule {rule}: {a} -> {b}")
     for f, m in code.module.items():
         if m == cfg.UNCLASSIFIED:
             print(f"in no module: {f}")
@@ -307,32 +328,39 @@ def warnings(code):
 
 def check(top, args):
     _, commit = newest(top)
-    config = open_config(top, args.config, commit)
+    config = open_config(top, args.settings, commit)
+    plan = design.read(top, commit, config["root"])
     with breakages.Copy() as copy:
         copy.export(top, commit, config["root"])
-        code = Code(config, copy.base)
+        breakages.setup(copy, config["test"].get("setup"))
+        code = Code(config, copy.base, plan)
     print(f"{commit[:8]}: {len(code.source)} source files, {len(code.tests)} test files, {len(code.edges)} dependencies")
-    for m in config["modules"]:
+    print(f"design map: {code.map}; dependency rules: {code.rules or 'none'}")
+    for m in code.modules:
         uses = sorted({code.module[b] for a, b in code.edges if code.module[a] == m["id"] != code.module[b]})
         print(f"- {m['id']}: {sum(v == m['id'] for v in code.module.values())} files; uses {', '.join(uses) or 'nothing'}")
+    for m in code.planned:
+        print(f"- {m['id']}: no source file under the root folder, so it is drawn as planned")
     warnings(code)
     return 0
 
 
 def source_hash(top, args):
     _, commit = newest(top)
-    config = open_config(top, args.config, commit)
+    config = open_config(top, args.settings, commit)
     path = "/".join(p for p in (config["root"], args.file) if p)
     print(digest(git(top, "show", f"{commit}:{path}", text=False)))
     return 0
 
 
-def published(top, _args):
-    last = repo.load(top, "build.json")
-    if not last:
-        raise MapError("Nothing has been built on this machine")
+def published(top, args):
+    try:
+        with open(os.path.join(args.out, "build.json"), encoding="utf-8") as f:
+            last = json.load(f)
+    except (OSError, ValueError):
+        raise MapError(f"No build in {args.out}")
     state = repo.load(top, "state.json")
-    state["published"] = last["commit"]
+    state["published"], state["watch"] = last["commit"], last["watch"]
     pending = state.get("pending")
     if last["complete"] and pending and repo.contains(top, last["commit"], pending["commit"]):
         del state["pending"]
@@ -345,12 +373,12 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("command", choices=["check", "build", "hash", "published"])
     p.add_argument("file", nargs="?")
-    p.add_argument("--config", default=os.environ.get("CLAUDE_PLUGIN_OPTION_MODULE_MAP_SETTINGS", ""))
+    p.add_argument("--settings", default=os.environ.get("CLAUDE_PLUGIN_OPTION_MODULE_MAP_SETTINGS", ""))
     p.add_argument("--out")
     p.add_argument("--full", action="store_true", help="measure every file again")
     args = p.parse_args()
-    if args.command == "build" and not args.out or args.command == "hash" and not args.file:
-        p.error("build needs --out, hash needs a file")
+    if args.command in ("build", "published") and not args.out or args.command == "hash" and not args.file:
+        p.error("build and published need --out, hash needs a file")
     top = repo.toplevel(os.getcwd())
     try:
         if not top:

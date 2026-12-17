@@ -292,13 +292,13 @@ function strength(f) {
 	return `<p>${esc(f.places ? L.gray : L.nothingToBreak)}</p>`;
 }
 function fileDetails(i) {
-	const f = D.files[i], other = (from, to) => list(D.edges.filter(e => e[from] == i).map(e => (e[2] ? '<span class="no">' : '<span>') + esc(D.files[e[to]].path) + '</span>'));
+	const f = D.files[i], other = (from, to) => list(D.edges.filter(e => e[from] == i).map(e => (e[2] ? '<span class="no">' : '<span>') + esc(D.files[e[to]].path) + (e[2] ? ` (${esc(e[2])})` : '') + '</span>'));
 	return `<h2>${esc(f.path)}</h2>${strength(f)}${f.cases.length ? h3(L.cases, list(f.cases.map(caseText))) : ''}${h3(fill(L.ownTests, {n: f.tests.length}), list(f.tests.map(esc)))}${h3(L.uses, other(0, 1))}${h3(L.usedBy, other(1, 0))}${prs(f.changes)}`;
 }
 function moduleDetails(i) {
 	const m = D.modules[i], files = D.files.filter((_, j) => moduleOf[j] == i), cases = files.flatMap(f => f.cases);
 	const steps = [...new Set(files.flatMap(f => f.changes))].sort((a, b) => a - b);
-	return `<h2>${esc(m.classified ? m.id : L.unclassified)}</h2><p>${code(m.classified ? m.role : L.unclassifiedRole)}</p>${m.classified ? '' : list(files.map(f => esc(f.path)))}${m.design.length ? h3(L.design, list(m.design.map(esc))) : ''}${h3(L.cases, cases.length ? list(cases.map(caseText)) : `<p class="no">${esc(L.casesNone)}</p>`)}${prs(steps)}`;
+	return `<h2>${esc(m.classified ? m.id : L.unclassified)}</h2><p>${code(m.classified ? m.role : L.unclassifiedRole)}</p>${m.classified ? '' : list(files.map(f => esc(f.path)))}${m.design.length ? h3(fill(L.design, {map: D.design}), list(m.design.map(esc))) : ''}${h3(L.cases, cases.length ? list(cases.map(caseText)) : `<p class="no">${esc(L.casesNone)}</p>`)}${prs(steps)}`;
 }
 function open(p) {
 	if (!pick) before = {target: orbit.target.clone(), from: cam.position.clone()};
@@ -383,7 +383,7 @@ const shapes = [[disc('fill="#4667c955" stroke="#9db8ff" stroke-width="2.6"'), L
 	['<circle cx="-7" r="3" fill="#cfd8ee"/><circle cx="5" r="7" fill="#cfd8ee"/>', L.ball],
 	['<circle r="3.5" fill="#8c98b4"/><circle cx="-9" r="2" fill="#fff"/><circle cx="9" r="2" fill="#fff"/><circle cy="-8" r="2" fill="#fff"/><circle cy="8" r="2" fill="#fff"/>', fill(L.dots, {n: D.tests})],
 	[stroke('stroke="#6b99ff" stroke-width="1.5"') + '<circle cx="4" r="3" fill="#dbe7ff"/>', L.line],
-	[stroke('stroke="#ff5a52" stroke-width="2"'), fill(L.redLine, {n: D.edges.filter(e => e[2]).length})],
+	[stroke('stroke="#ff5a52" stroke-width="2"'), D.rules ? fill(L.redLine, {n: D.edges.filter(e => e[2]).length, rules: D.rules}) : L.noRules],
 	[stroke('stroke="#d5ddf2" stroke-width="1.5" stroke-dasharray="4 3"'), L.dashed], ['<rect x="-12" y="-6" width="24" height="12" fill="#2a3450" stroke="#b9c4de"/>', L.box],
 	[disc('fill="none" stroke="#b9c4de" stroke-dasharray="4 3"'), L.ring]];
 $('rows').innerHTML = `<h2>${esc(L.colorHeading)}</h2>` + filters.map(([k, s, t]) => `<button data-filter="${k}" aria-pressed="false">${icon(s)}<span>${esc(t)}</span><b>${D.files.filter((_, i) => matches(i, k)).length}</b></button>`).join('')

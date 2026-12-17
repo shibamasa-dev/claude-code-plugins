@@ -43,7 +43,7 @@ function optionsFor(file) {
 	if (!optionsByConfig.has(own))
 		optionsByConfig.set(own, own
 			? ts.parseJsonConfigFileContent(ts.readConfigFile(own, ts.sys.readFile).config ?? {}, NO_FILES, path.dirname(own), undefined, own).options
-			: { module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Bundler });
+			: { module: ts.ModuleKind.Preserve, moduleResolution: ts.ModuleResolutionKind.Bundler });
 	return optionsByConfig.get(own);
 }
 
@@ -85,8 +85,9 @@ for (const file of files) {
 	const options = optionsFor(file);
 	const erased = ts.transpileModule(text, {
 		fileName: file,
-		// Of the repository's own options only this one decides which imports stay; others (emitDeclarationOnly) stop the output
-		compilerOptions: { verbatimModuleSyntax: options.verbatimModuleSyntax, module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ESNext, jsx: ts.JsxEmit.Preserve, removeComments: true },
+		// Of the repository's own options only this one decides which imports stay; others (emitDeclarationOnly) stop the output.
+		// Preserve keeps a CommonJS `import x = require("./x")` (as require), which ESNext drops
+		compilerOptions: { verbatimModuleSyntax: options.verbatimModuleSyntax, module: ts.ModuleKind.Preserve, target: ts.ScriptTarget.ESNext, jsx: ts.JsxEmit.Preserve, removeComments: true },
 	}).outputText;
 	const tree = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
 	const names = importsOf(text);

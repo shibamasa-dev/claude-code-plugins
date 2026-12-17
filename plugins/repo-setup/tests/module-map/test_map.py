@@ -9,10 +9,11 @@ import tempfile
 import time
 import unittest
 
-from fixture import CONFIG, FILES, HERE, Repo, files_under
+from fixture import CONFIG, FILES, HERE, Repo, files_under, shared_readers
 import breakages
 import config
 import layout
+import map as map_py
 from repo import MapError
 
 PRICE, TYPES, ROUTE, LABEL, MAIN = "domain/price.ts", "domain/types.ts", "http/route.ts", "http/label.ts", "main.ts"
@@ -45,6 +46,11 @@ class Build(unittest.TestCase):
             self.assertEqual(os.listdir(r.tmp), [])
         with self.subTest("reads the commit, not the working tree"):
             self.assertEqual(page["by"][PRICE]["lines"], 5)
+        with self.subTest("modules: the components of the design map, with their responsibility"):
+            self.assertEqual([(m["id"], m["role"]) for m in page["modules"]],
+                             [("domain", "Prices, without any input or output"), ("http", "Turns requests into prices"), ("main.ts", "Starts the program")])
+            self.assertEqual([m["id"] for m in page["planned"]], ["invoices"])
+            self.assertEqual(page["modules"][1]["design"], ["Boundaries"])
         with self.subTest("dependencies"):
             paths = [f["path"] for f in page["files"]]
             self.assertEqual({(paths[a], paths[b]) for a, b, _ in page["edges"]}, {(PRICE, TYPES), (ROUTE, PRICE), (ROUTE, LABEL), (MAIN, ROUTE)})
@@ -88,9 +94,27 @@ class Build(unittest.TestCase):
         r.commit({"app/domain/types.ts": "import \"../http/label.ts\";\nexport interface Order { count: number }\n", "app/extra.ts": "export const a = 1;\n"})
         _, output, page = r.build()
         paths = [f["path"] for f in page["files"]]
-        self.assertEqual([(paths[a], paths[b]) for a, b, reverse in page["edges"] if reverse], [(TYPES, LABEL)])
+        self.assertEqual([(paths[a], paths[b], rule) for a, b, rule in page["edges"] if rule], [(TYPES, LABEL, "domain-uses-nothing")])
         self.assertEqual([f["path"] for f in page["files"] if f["module"] == "unclassified"], ["extra.ts"])
         self.assertIn("in no module: extra.ts", output)
+
+    def test_modules_and_directions_live_in_the_design_and_the_rules(self):
+        r = self.start()
+        r.commit({"app/domain/types.ts": "import \"../http/label.ts\";\nexport interface Order { count: number }\n"})
+        before = r.build()[2]
+        rules = json.loads(FILES["app/.dependency-cruiser.json"])
+        rules["forbidden"] = rules["forbidden"][1:]  # domain may now use anything
+        r.commit({"docs/design/architecture.md": FILES["docs/design/architecture.md"].replace("Turns requests into prices", "Answers requests"),
+                  "app/.dependency-cruiser.json": json.dumps(rules)})
+        page = r.build()[2]
+        self.assertEqual([sum(1 for e in p["edges"] if e[2]) for p in (before, page)], [1, 0])
+        self.assertEqual([m["role"] for m in page["modules"] if m["id"] == "http"], ["Answers requests"])
+
+    def test_without_design_map_the_user_is_sent_to_design_flow(self):
+        r = self.start(files={k: v for k, v in FILES.items() if not k.startswith("docs/")})
+        status, output, _ = r.build()
+        self.assertEqual(status, 1)
+        self.assertIn("repo-setup:design-flow", output)
 
     def test_failing_tests(self):
         r = self.start()
@@ -102,7 +126,7 @@ class Build(unittest.TestCase):
         self.assertEqual((page["by"][PRICE]["state"], page["by"][LABEL]["state"]), ("gray", "gray"))
 
     def test_time_limit(self):
-        test = {"command": "sleep 5; " + CONFIG["test"]["command"], "timeLimitSeconds": 1}
+        test = {**CONFIG["test"], "command": "sleep 5; " + CONFIG["test"]["command"], "timeLimitSeconds": 1}
         r = self.start(config={**CONFIG, "test": test})
         status, output, page = r.build()
         self.assertEqual((status, page["problem"]), (3, "timeLimit"), output)
@@ -110,7 +134,7 @@ class Build(unittest.TestCase):
 
     def test_interrupted(self):
         marker = "$MM_TEST_STARTED"
-        test = {"command": f"echo x >> \"{marker}\"; sleep 1; " + CONFIG["test"]["command"]}
+        test = {**CONFIG["test"], "command": f"echo x >> \"{marker}\"; sleep 1; " + CONFIG["test"]["command"]}
         r = self.start(config={**CONFIG, "test": test})
         r.map("check")  # the parser is there before the clock starts
         before, started = files_under(r.top), os.path.join(r.dir, "started")
@@ -175,11 +199,25 @@ class Parts(unittest.TestCase):
                         t = (by - ay) / layout.VIEW[1]
                         self.assertGreater(math.hypot(x + t * layout.VIEW[0] - bx, z + t * layout.VIEW[2] - bz), radius[b], (n, a, b))
 
+    def test_commonjs_import_is_a_load(self):
+        with tempfile.TemporaryDirectory() as base:
+            files = {"bridge.ts": 'import impl = require("./impl");\nimport type { T } from "./t";\nexport const x: T = impl.run();\n',
+                     "impl.ts": "export function run() { return 1; }\n", "t.ts": "export type T = number;\n"}
+            for name, text in files.items():
+                with open(os.path.join(base, name), "w", encoding="utf-8") as f:
+                    f.write(text)
+            data = os.path.join(base, "data", "repo-setup-test")
+            shared_readers(data)
+            os.environ["CLAUDE_PLUGIN_DATA"] = data
+            self.addCleanup(os.environ.pop, "CLAUDE_PLUGIN_DATA", None)
+            facts = map_py.read_code("typescript", base, sorted(files))
+        self.assertEqual(facts["bridge.ts"]["loads"], ["impl.ts"])
+
     def test_config_mistakes_are_named(self):
-        bad = {"modules": [{"id": "a", "paths": ["a"], "role": "x", "mayUse": ["zz"]}, {"id": "a", "paths": ["b"]}], "test": {"command": "npm test"}}
+        bad = {"modules": [{"id": "a", "paths": ["a"]}], "external": [{"role": "x"}], "test": {"command": "npm test"}}
         with self.assertRaises(MapError) as e:
             config.parse(json.dumps(bad))
-        for part in ("a may use zz", "id a is used twice", "id, paths and role", "{report}"):
+        for part in ("modules: modules come from the components of the design map", "external: an id is needed", "{report}"):
             self.assertIn(part, str(e.exception))
 
 

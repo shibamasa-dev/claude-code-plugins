@@ -24,12 +24,13 @@
   "ball": "Large ball: source file (size = lines)",
   "dots": "White dots around it: one test each, for that file ({n} tests in all)",
   "line": "Line: dependency (the light flows to the file it uses)",
-  "redLine": "Red line: dependency against the declared direction (now {n})",
+  "redLine": "Red line: dependency that the rules in {rules} forbid (now {n})",
+  "noRules": "Red line: none, because the root folder has no dependency rules",
   "dashed": "Dashed line: link known only from the design",
   "box": "Box: external service",
   "ring": "Dashed ring: in the design, no code yet",
   "unclassified": "unclassified",
-  "unclassifiedRole": "These files are in no module of the config file.",
+  "unclassifiedRole": "These files are in no component of the design map.",
   "blue": "Blue: files this PR changed",
   "past": "Test strength is only known for the latest commit",
   "noticed": "The tests notice {k} of {m} deliberate breakages",
@@ -43,6 +44,6 @@
   "ownTests": "Tests for this file: {n}",
   "uses": "Uses",
   "usedBy": "Used by",
-  "design": "Design sections",
+  "design": "Sections of {map} about it",
   "changedBy": "PRs that changed it: {n} of {m}"
 }

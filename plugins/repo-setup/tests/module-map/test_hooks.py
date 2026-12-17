@@ -7,6 +7,8 @@ from fixture import CONFIG, Repo
 import repo
 
 MERGE = {"tool_name": "Bash", "tool_input": {"command": "gh pr merge 2 --squash"}}
+# What map.py build records for the fixture: the mapped folder, the design map, the dependency rules, the settings
+WATCH = ["app", "docs/design/architecture.md", "app/.dependency-cruiser.json", ".claude/module-map.json"]
 
 
 class Base(unittest.TestCase):
@@ -21,8 +23,10 @@ class Base(unittest.TestCase):
         """The map of this commit was built and published."""
         os.environ["CLAUDE_PLUGIN_DATA"] = self.repo.data
         self.addCleanup(os.environ.pop, "CLAUDE_PLUGIN_DATA", None)
-        repo.save(self.repo.top, "build.json", {"commit": commit, "complete": complete})
-        status, output = self.repo.map("published")
+        os.makedirs(self.repo.out, exist_ok=True)
+        with open(os.path.join(self.repo.out, "build.json"), "w", encoding="utf-8") as f:
+            json.dump({"commit": commit, "complete": complete, "watch": WATCH}, f)
+        status, output = self.repo.map("published", "--out", self.repo.out)
         self.assertEqual(status, 0, output)
 
     def merge(self, **more):
@@ -54,6 +58,11 @@ class Hooks(Base):
         self.repo.hook("PostToolUse", **MERGE)
         self.assertEqual(self.repo.hook("Stop"), "")
 
+    def test_merge_that_changes_only_the_design_map_asks(self):
+        self.repo.merge_elsewhere({"docs/design/architecture.md": "# Architecture\n"})
+        self.repo.hook("PostToolUse", **MERGE)
+        self.assertIn("block", self.repo.hook("Stop"))
+
     def test_does_not_ask_while_another_stop_hook_is_continuing(self):
         self.merge()
         self.assertEqual(self.repo.hook("Stop", stop_hook_active=True), "")
@@ -83,7 +92,7 @@ class Hooks(Base):
 
 
 class WithoutConfig(Base):
-    """The same repository after its config file is gone."""
+    """The same repository without the settings file."""
     config = None
 
     def test_nothing_happens(self):

@@ -1,4 +1,4 @@
-"""What the hooks and the scripts share: git, the place of the config file, and the state kept between runs.
+"""What the hooks and the scripts share: git, the place of the settings file, and the state kept between runs.
 
 Nothing here writes to the repository except `git fetch`, which moves refs/remotes/origin/<default branch>.
 """

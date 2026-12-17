@@ -6,8 +6,10 @@
   Stop          ask once per marked commit to refresh. The mark is written before asking, so it can never loop
   SessionStart  say how many merges the map is behind (merged on GitHub's site, or the request was not followed)
 
-Does nothing unless the repository has the config file and this machine has recorded a published map (map.py
-published). Whether a PR was merged is read from origin, not from the command's output.
+Does nothing unless the repository has the settings file and this machine has recorded a published map (map.py
+published), and returns before any fetch otherwise. Whether a PR was merged is read from origin, not from the
+command's output. A merge counts when it touches what the published page was built from (map.py published records
+it): the mapped folder, the design map, the dependency rules or the settings file.
 """
 import json
 import os
@@ -33,7 +35,7 @@ def main():
         return
     option = os.environ.get("CLAUDE_PLUGIN_OPTION_MODULE_MAP_SETTINGS", "")
     branch = repo.default_branch(top)
-    if not branch:
+    if not branch or repo.read_config(top, option, repo.tip(top, branch))[0] is None:
         return
     if event != "Stop":
         repo.fetch(top, branch, timeout=15 if event == "SessionStart" else 30)
@@ -55,8 +57,7 @@ def main():
             "does not show it yet. Refresh it with the module-map skill, unless the user said not to. This is asked once."}))
         return
 
-    inside, _ = repo.locate_config(top, option)
-    behind = repo.merges_since(top, state["published"], tip, [p for p in (config.get("root") or ".", inside) if p])
+    behind = repo.merges_since(top, state["published"], tip, state["watch"])
     if event == "PostToolUse":
         if behind != 0:
             state["pending"] = {"commit": tip, "session": inp.get("session_id")}
