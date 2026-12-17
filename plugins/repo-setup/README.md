@@ -49,10 +49,10 @@ Measured on an internal TypeScript server (38 source files, 190 tests, 289 break
 
 | | Time of the scripts | Output tokens of Claude | Cost of the session |
 |---|---|---|---|
-| First build, publishing onto an existing Artifact | 501 s | 4,475 | $1.44 |
-| Refresh after a merge that changed one file (the merge included) | 203 s (10 files, 79 breakages: the changed file and the files loaded by the same tests) | 2,098 | $0.60 |
+| First build, creating a new Artifact and its database | 483 s | 2,885 | $0.81 |
+| Refresh after a merge that changed one file (the merge included) | 195 s (10 files, 79 breakages: the changed file and the files loaded by the same tests) | 2,248 | $0.62 |
 
-Each session also read 0.5 to 0.8 million input tokens, almost all from the prompt cache. Creating the Artifact and declaring its database were not part of these runs. The time is mostly (number of breakages) × (time of one run of all tests), up to 14 breakages per file.
+Each session also read 0.45 to 0.8 million input tokens, almost all from the prompt cache. The time is mostly (number of breakages) × (time of one run of all tests), up to 14 breakages per file.
 
 ## Hooks
 
