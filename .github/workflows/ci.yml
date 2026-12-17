@@ -45,9 +45,8 @@ jobs:
         if: github.event_name == 'pull_request'
         run: .github/scripts/check-version-bump.sh "origin/${{ github.base_ref }}"
 
-  # Split the plugin suites (plugins/*/tests/run-all.sh) into two shards of about equal time, so the macOS jobs finish sooner.
-  # Two shards, not one job per plugin: each macOS job is one more runner to acquire, and the free account runs about
-  # five at once. HEAVY lists the slowest suites; every other suite, a new plugin included, goes to the second shard.
+  # Split the plugin suites (plugins/*/tests/run-all.sh) into two shards of about equal time, so the jobs finish sooner.
+  # HEAVY lists the slowest suites; every other suite, a new plugin included, goes to the second shard.
   test-shards:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -73,11 +72,12 @@ jobs:
           echo "shards=$shards" | tee -a "$GITHUB_OUTPUT"
 
   tests:
-    # The tests assume macOS date -v / touch -t (3 runbook tests fail on Linux)
-    # Hooks run under the user's python3, which is 3.9 on a stock macOS, so run the suites under that python3 as well
+    # On Linux, so PRs don't wait for macOS runners; macos.yml runs the same suites on macOS after each push to main
+    # Hooks run under the user's python3, which is 3.9 on a stock macOS, so run the suites under 3.9 as well
     name: tests (${{ matrix.shard.name }}, python ${{ matrix.python }})
     needs: test-shards
-    runs-on: macos-latest
+    # ubuntu-latest (26.04) has no setup-python 3.9 build; 22.04 and 24.04 do
+    runs-on: ${{ matrix.python == 'default' && 'ubuntu-latest' || 'ubuntu-24.04' }}
     timeout-minutes: 15
     strategy:
       fail-fast: false
@@ -86,14 +86,11 @@ jobs:
         python: [default, '3.9']
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # The stock macOS python3 (/usr/bin/python3, from Xcode or the Command Line Tools), not a setup-python build:
-      # setup-python's 3.9.13 links SQLite 3.37.2, while the one users have links the system SQLite
-      - name: Put the stock macOS python3 first on PATH
+      # A setup-python 3.9 build (macos.yml covers the stock macOS one, which links the system SQLite)
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         if: matrix.python != 'default'
-        run: |
-          mkdir -p "$RUNNER_TEMP/stock-python"
-          ln -s /usr/bin/python3 "$RUNNER_TEMP/stock-python/python3"
-          echo "$RUNNER_TEMP/stock-python" >> "$GITHUB_PATH"
+        with:
+          python-version: ${{ matrix.python }}
       - name: Show which python3 the tests use
         run: |
           command -v python3
@@ -112,7 +109,7 @@ jobs:
           node-version: 24
       # The print tests count pages with poppler's pdfinfo / pdftotext and stamp page numbers with qpdf (Chrome is on the image)
       - name: Install poppler and qpdf
-        run: brew install poppler qpdf
+        run: sudo apt-get update && sudo apt-get install -y poppler-utils qpdf
       # py_compile is not enough: a 3.10-only annotation (`str | None`) parses on 3.9 and fails only when the module runs
       # It covers every plugin, so one 3.9 job runs it
       - name: Execute every plugin hook and script at module level (without main)
@@ -124,17 +121,7 @@ jobs:
         run: |
           git config --global user.name ci
           git config --global user.email ci@users.noreply.github.com
-          fail=0
-          for p in $SUITES; do
-            t=plugins/$p/tests/run-all.sh
-            echo "::group::$t"
-            rc=0; out=$(bash "$t" 2>&1) || rc=$?   # print the output before judging, even on failure (don't die silently under -e)
-            echo "$out"
-            echo "::endgroup::"
-            if [ "$rc" != 0 ]; then echo "::error::$t exited with $rc"; fail=1; fi
-            echo "$out" | grep -qE '/ 0 mismatches ====' || { echo "::error::$t reported mismatches"; fail=1; }
-          done
-          exit $fail
+          bash .github/scripts/suites/run-suites.sh $SUITES
 
   postgres:
     # The inventory, agent-bridge, creative and personal-knowledge tests against a real Postgres: each run-postgres.sh as is (a postgres:16 container)

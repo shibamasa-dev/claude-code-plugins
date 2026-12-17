@@ -1,0 +1,62 @@
+# Run every plugin suite on macOS, where the plugins' users are, after each push to main.
+# PRs run the suites on Linux (ci.yml); this catches what only macOS shows (the stock python3 3.9 and its SQLite,
+# BSD tools in hook shell code, the case-insensitive filesystem). A separate workflow so release.yml, which waits
+# for the ci workflow, never waits for a macOS runner.
+name: macos
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push covers an older one, so drop the older run instead of queueing for one more macOS runner
+concurrency:
+  group: macos-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: tests (python ${{ matrix.python }})
+    runs-on: macos-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        python: [default, stock]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # The stock macOS python3 (/usr/bin/python3, 3.9 from Xcode or the Command Line Tools), not a setup-python build:
+      # setup-python's 3.9 links its own SQLite, while the one users have links the system SQLite
+      - name: Put the stock macOS python3 first on PATH
+        if: matrix.python == 'stock'
+        run: |
+          mkdir -p "$RUNNER_TEMP/stock-python"
+          ln -s /usr/bin/python3 "$RUNNER_TEMP/stock-python/python3"
+          echo "$RUNNER_TEMP/stock-python" >> "$GITHUB_PATH"
+      - name: Show which python3 the tests use
+        run: |
+          command -v python3
+          python3 --version
+          python3 -c 'import sqlite3; print("SQLite", sqlite3.sqlite_version)'  # inventory needs 3.38+ for ->>
+      # The creative proxy tests run scripts/history.py under `uv run --script` (it brings Pillow)
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          enable-cache: false
+      # repo-setup's module-map tests run TypeScript tests with node itself, which needs type stripping
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+      # The print tests count pages with poppler's pdfinfo / pdftotext and stamp page numbers with qpdf (Chrome is on the image)
+      - name: Install poppler and qpdf
+        run: brew install poppler qpdf
+      - name: Execute every plugin hook and script at module level (without main)
+        if: matrix.python == 'stock'
+        run: python3 .github/scripts/imports/import-check.py
+      - name: Hook regression sweep, every suite (fails on any mismatch)
+        run: |
+          git config --global user.name ci
+          git config --global user.email ci@users.noreply.github.com
+          bash .github/scripts/suites/run-suites.sh $(ls plugins/*/tests/run-all.sh | cut -d/ -f2)
