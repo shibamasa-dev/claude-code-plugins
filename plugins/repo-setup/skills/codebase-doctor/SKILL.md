@@ -265,7 +265,7 @@ From `build` on, when the policy exists, two more questions, both reported by pa
 Rating:
 
 - **In `design`**: `[PASS]` the policy exists, `[WARN]` it does not, `[SKIP]` without the testing plugin or without a design document. No `[FAIL]` here: no policy yet is the normal state of the phase, not a broken suite, so it does not star the other checks
-- **From `build` on**: `[FAIL]` no tests, no runner, or the tests don't run; `[WARN]` the tests run but the policy is missing, a test file fits no layer, or an entry point has no test; `[PASS]` everything that was checked holds (name what was not checked)
+- **From `build` on**: `[FAIL]` no tests, no runner, or the tests don't run; `[WARN]` the tests run but the policy is missing where it is asked for, a test file fits no layer, or an entry point has no test; `[PASS]` everything that was checked holds (name what was not checked)
 - **Fix**: for a missing policy, propose drafting it from the design document, with the three parts filled from this project: its layers in its own words, the things that must never happen written out one by one from the design's must rules (the reader judges the list by reading it, so not just their count), and the from-the-rules sentence, and hand the writing to `testcase-generator` (testing plugin); without the testing plugin, say the policy's location comes from it and how to install it. For an unfit test file, the user decides whether it moves into a layer or the policy gains one. For an entry point without a test, propose an integration test through it. The doctor writes neither the policy nor tests
 
 **At the test milestone.** In `test`, Fix Proposals also carry two recommendations, whatever Check 6's rating, and they go through the same user review:
