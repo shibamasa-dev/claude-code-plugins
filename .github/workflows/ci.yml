@@ -45,15 +45,44 @@ jobs:
         if: github.event_name == 'pull_request'
         run: .github/scripts/check-version-bump.sh "origin/${{ github.base_ref }}"
 
+  # Split the plugin suites (plugins/*/tests/run-all.sh) into two shards of about equal time, so the macOS jobs finish sooner.
+  # Two shards, not one job per plugin: each macOS job is one more runner to acquire, and the free account runs about
+  # five at once. HEAVY lists the slowest suites; every other suite, a new plugin included, goes to the second shard.
+  test-shards:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      shards: ${{ steps.plan.outputs.shards }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Split the suites into shards
+        id: plan
+        env:
+          HEAVY: workflow guards personal-knowledge testing
+        run: |
+          all=$(ls plugins/*/tests/run-all.sh | cut -d/ -f2)
+          [ -n "$all" ] || { echo "::error::no plugins/*/tests/run-all.sh found"; exit 1; }
+          for p in $HEAVY; do
+            echo "$all" | grep -qx "$p" || { echo "::error::HEAVY names $p, which has no tests/run-all.sh"; exit 1; }
+          done
+          rest=$(echo "$all" | grep -vxF -f <(printf '%s\n' $HEAVY) | xargs)
+          [ -n "$rest" ] || { echo "::error::no suites left for the second shard"; exit 1; }
+          shards=$(jq -nc --arg a "$HEAVY" --arg b "$rest" '[
+            {name: ($a | gsub(" "; ", ")), suites: $a, import_check: true},
+            {name: "other \($b | split(" ") | length) plugins", suites: $b, import_check: false}]')
+          echo "shards=$shards" | tee -a "$GITHUB_OUTPUT"
+
   tests:
     # The tests assume macOS date -v / touch -t (3 runbook tests fail on Linux)
     # Hooks run under the user's python3, which is 3.9 on a stock macOS, so run the suites under that python3 as well
-    name: tests (python ${{ matrix.python }})
+    name: tests (${{ matrix.shard.name }}, python ${{ matrix.python }})
+    needs: test-shards
     runs-on: macos-latest
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
+        shard: ${{ fromJSON(needs.test-shards.outputs.shards) }}
         python: [default, '3.9']
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -85,15 +114,19 @@ jobs:
       - name: Install poppler and qpdf
         run: brew install poppler qpdf
       # py_compile is not enough: a 3.10-only annotation (`str | None`) parses on 3.9 and fails only when the module runs
+      # It covers every plugin, so one 3.9 job runs it
       - name: Execute every plugin hook and script at module level (without main)
-        if: matrix.python != 'default'
+        if: matrix.python != 'default' && matrix.shard.import_check
         run: python3 .github/scripts/imports/import-check.py
       - name: Hook regression sweep (fails on any mismatch)
+        env:
+          SUITES: ${{ matrix.shard.suites }}
         run: |
           git config --global user.name ci
           git config --global user.email ci@users.noreply.github.com
           fail=0
-          for t in plugins/*/tests/run-all.sh; do
+          for p in $SUITES; do
+            t=plugins/$p/tests/run-all.sh
             echo "::group::$t"
             rc=0; out=$(bash "$t" 2>&1) || rc=$?   # print the output before judging, even on failure (don't die silently under -e)
             echo "$out"
