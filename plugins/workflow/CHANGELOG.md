@@ -2,6 +2,11 @@
 
 Changes to the workflow plugin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are plugin.json's `version`.
 
+## [0.22.0] - 2026-12-17
+
+### Added
+- dev-flow: when a diff adds an outside call (HTTP, a database, a queue, a cloud API, a credential or certificate) or a new error path, the PR body now says which log line would let someone find the cause if it fails, and whether it carries enough to find it without logging user content. "None" is an accepted answer for the reviewer to judge. Diffs with neither are not asked (#230).
+
 ## [0.21.0] - 2026-12-08
 
 ### Added
