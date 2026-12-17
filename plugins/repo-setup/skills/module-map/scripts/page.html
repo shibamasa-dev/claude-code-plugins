@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="__LANG__"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>__TITLE__</title>
+<meta name="claude:search" content="A 3D map of a code repository: discs are modules, balls are source files colored by how many deliberate breakages the tests notice, lines are dependencies. Drag to slide, click for details, replay the merged PRs. Also: module map, architecture map, test strength map.">
+<style>
+:root{color-scheme:dark;--bg:#080b14;--fg:#eef1f8;--sub:#a3adc2;--line:#2b3550;--panel:#0f1524ee;--new:#5aa2ff}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.6 system-ui,sans-serif;overflow:hidden}
+canvas{position:fixed;inset:0;display:block;touch-action:none;cursor:grab}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--new);outline-offset:2px}
+a{color:#8fbfff}
+[hidden]{display:none!important}
+.box{position:fixed;background:var(--panel);border:1px solid var(--line);border-radius:10px}
+#names{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+#names button{position:absolute;left:0;top:0;pointer-events:none;white-space:nowrap;padding:1px 4px;text-shadow:0 0 4px var(--bg),0 0 4px var(--bg),0 0 8px var(--bg)}
+#names .module{font-weight:600}
+#names .file{font-size:12px;color:#d3d9e8}
+#names .other{font-size:13px;color:#c9d3ea}
+#names .bad{color:#ff9a94}
+#names .weak{color:#ffd778}
+.past #names .bad,.past #names .weak{color:#d3d9e8}
+#top{top:12px;left:12px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:10px 14px;max-width:min(640px,calc(100% - 24px))}
+h1{font-size:15px;margin:0;overflow-wrap:anywhere}
+#covers{font-size:13px;color:var(--sub)}
+#problem{flex-basis:100%;margin:0;color:#ffd778;font-size:13px}
+#all{border:1px solid var(--line);border-radius:7px;min-height:36px;padding:0 10px}
+#key{left:12px;bottom:84px;max-height:calc(100% - 190px);overflow:auto;padding:8px 10px;max-width:280px;font-size:13px}
+#key summary{cursor:pointer;font-weight:600;padding:2px 4px}
+#key button,#key p{display:grid;grid-template-columns:30px 1fr auto;gap:8px;align-items:center;width:100%;text-align:left;padding:3px 4px;margin:0;border-radius:6px;min-height:30px;line-height:1.35}
+#key button:hover{background:#ffffff14}
+#key button[aria-pressed=true]{background:#ffffff2b}
+#key h2{font-size:12px;color:var(--sub);margin:8px 4px 2px;font-weight:400}
+#key b{font-variant-numeric:tabular-nums}
+#time{left:12px;right:12px;bottom:12px;display:flex;gap:12px;align-items:center;padding:8px 14px}
+#time input{flex:1;min-width:80px;accent-color:var(--new)}
+#play{border:1px solid var(--line);border-radius:7px;min-height:38px;min-width:64px}
+#step{flex:0 1 52%;font-size:13px;line-height:1.4}
+#step span{color:#8fbfff}
+#panel{top:12px;right:12px;width:min(360px,calc(100% - 24px));max-height:calc(100% - 110px);overflow:auto;padding:14px 16px}
+#panel h2{font-size:15px;margin:0 36px 6px 0;overflow-wrap:anywhere}
+#panel h3{font-size:12px;margin:12px 0 2px;color:var(--sub);font-weight:600}
+#panel p{margin:4px 0}
+#panel ul{margin:2px 0;padding-left:18px;overflow-wrap:anywhere}
+#panel .no{color:#ff9a94;font-weight:600}
+#close{position:absolute;top:6px;right:6px;width:40px;height:40px;font-size:18px}
+@media(max-width:640px){#key{bottom:118px;max-height:calc(100% - 260px)}#time{flex-wrap:wrap}#step{flex:1 1 100%}#panel{top:auto;bottom:118px;max-height:50%}}
+</style></head><body>
+<div id="names"></div>
+<div id="top" class="box"><h1></h1><span id="covers"></span><button id="all"></button><p id="problem" hidden></p></div>
+<details id="key" class="box"><summary></summary><div id="rows"></div></details>
+<aside id="panel" class="box" hidden aria-live="polite"></aside>
+<div id="time" class="box"><button id="play"></button><input type="range" id="slider" min="0"><div id="step"></div></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js" integrity="sha384-CI3ELBVUz9XQO+97x6nwMDPosPR5XvsxW2ua7N1Xeygeh1IxtgqtCkGfQY9WWdHu" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js" integrity="sha384-wagZhIFgY4hD+7awjQjR4e2E294y6J2HSnd8eTNc15ZubTeQeVRZwhQJ+W6hnBsf" crossorigin="anonymous"></script>
+<script type="application/json" id="data">__DATA__</script>
+<script>{
+// ---- data and small helpers
+const D = JSON.parse(document.getElementById('data').textContent), L = D.labels, $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const code = s => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>');
+const fill = (label, values) => label.replace(/\{(\w+)\}/g, (_, k) => values[k]);
+const list = items => items.length ? '<ul>' + items.map(i => `<li>${i}</li>`).join('') + '</ul>' : `<p>${esc(L.none)}</p>`;
+const clamp = (v, m) => Math.max(-m, Math.min(m, v));
+const still = matchMedia('(prefers-reduced-motion:reduce)').matches, last = D.history.length - 1;
+const prName = h => h.pr ? '#' + h.pr : h.hash;
+const prLink = h => (D.url ? `<a href="${esc(D.url)}/${h.pr ? 'pull/' + h.pr : 'commit/' + h.hash}">${prName(h)}</a>` : prName(h)) + ' ' + esc(h.title);
+const missed = f => f.cases.some(c => !c.noticed);
+const COLOR = {green: 0x3ddc84, yellow: 0xffc02e, red: 0xff5a52, none: 0xff5a52, gray: 0x8c98b4, past: 0x8c98b4, changed: 0x5aa2ff};
+
+$('top').querySelector('h1').textContent = D.title;
+$('covers').textContent = last < 0 ? D.commit : fill(L.covers, {pr: prName(D.history[last]), date: D.history[last].date, commit: D.commit});
+$('all').textContent = L.showAll;
+$('key').querySelector('summary').textContent = L.legend;
+$('slider').setAttribute('aria-label', L.order);
+$('problem').hidden = !D.problem;
+$('problem').textContent = D.problem ? L[D.problem] : '';
+if (last < 0) $('time').hidden = true;
+
+try { draw() } catch (e) { $('problem').hidden = false; $('problem').textContent = L.failed; console.error(e) }
+
+function draw() {
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+let step = last, pick = null, hover = null, filter = null, timer = 0;
+
+// ---- scene
+const places = [...D.modules, ...D.external, ...D.planned];
+const halfW = Math.max(...places.map(p => Math.abs(p.x) + p.r)) + 4, halfD = Math.max(...places.map(p => Math.abs(p.z) + p.r)) + 4;
+const renderer = new THREE.WebGLRenderer({antialias: true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setClearColor(0x080b14);
+document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene(), far = 26 * Math.max(halfW, halfD, 40);
+scene.fog = new THREE.FogExp2(0x080b14, .0026);
+const cam = new THREE.PerspectiveCamera(42, 1, .5, far), orbit = new THREE.OrbitControls(cam, renderer.domElement), view = cam.clone();
+Object.assign(orbit, {enableDamping: true, dampingFactor: .08, enableRotate: false, enablePan: true, screenSpacePanning: false, minDistance: 18,
+	mouseButtons: {LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN}, touches: {ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_PAN}});
+scene.add(new THREE.HemisphereLight(0xcfdcff, 0x10131f, .75));
+const sun = new THREE.DirectionalLight(0xffffff, .85);
+sun.position.set(-40, 90, 60);
+scene.add(sun);
+{	// stars
+	const n = 700, p = new Float32Array(n * 3);
+	for (let i = 0; i < n; i++) {
+		const a = i * 2.399, u = 1 - 2 * (i + .5) / n, r = far * (.35 + .1 * (i * 37 % 90) / 90), s = Math.sqrt(1 - u * u);
+		p.set([r * s * Math.cos(a), r * u, r * s * Math.sin(a)], i * 3);
+	}
+	const g = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(p, 3));
+	scene.add(new THREE.Points(g, new THREE.PointsMaterial({color: 0x7183ad, size: far / 800, fog: false, transparent: true, opacity: .6})));
+}
+const texture = (w, h, paintOn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; paintOn(c.getContext('2d')); return new THREE.CanvasTexture(c) };
+const glow = texture(128, 128, x => {
+	const g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+	g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(.35, 'rgba(255,255,255,.28)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+	x.fillStyle = g; x.fillRect(0, 0, 128, 128);
+});
+const badge = texture(128, 128, x => {
+	x.fillStyle = '#ff3b30'; x.beginPath(); x.arc(64, 64, 60, 0, 7); x.fill();
+	x.lineWidth = 6; x.strokeStyle = '#fff'; x.stroke();
+	x.fillStyle = '#fff'; x.font = 'bold 92px system-ui,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('!', 64, 68);
+});
+const fade = texture(4, 128, x => {
+	const g = x.createLinearGradient(0, 0, 0, 128);
+	g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(255,255,255,1)');
+	x.fillStyle = g; x.fillRect(0, 0, 4, 128);
+});
+
+// ---- discs, rings and boxes
+const ring = (r, color, dashed) => {
+	const points = Array.from({length: 97}, (_, i) => V(r * Math.cos(i / 48 * Math.PI), 0, r * Math.sin(i / 48 * Math.PI)));
+	const g = new THREE.BufferGeometry().setFromPoints(points);
+	const line = new THREE.Line(g, dashed ? new THREE.LineDashedMaterial({color, dashSize: 1.3, gapSize: 1, transparent: true}) : new THREE.LineBasicMaterial({color, transparent: true}));
+	if (dashed) line.computeLineDistances();
+	return line;
+};
+const RIM = m => !m.classified ? 0xffc02e : m.tried ? 0x9db8ff : 0x5d72ad;
+const discs = D.modules.map((m, i) => {
+	const disc = new THREE.Mesh(new THREE.CylinderGeometry(m.r, m.r, .5, 80), new THREE.MeshStandardMaterial({color: 0x4667c9, transparent: true, opacity: .17, roughness: .4, depthWrite: false}));
+	const rim = m.tried ? new THREE.Mesh(new THREE.TorusGeometry(m.r, .17, 10, 120).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({color: RIM(m), transparent: true})) : ring(m.r, RIM(m));
+	disc.position.set(m.x, m.y, m.z);
+	rim.position.set(m.x, m.y + .28, m.z);
+	disc.userData.module = i;
+	scene.add(disc, rim);
+	return {disc, rim};
+});
+D.planned.forEach(o => { const l = ring(o.r, 0xb9c4de, true); l.position.set(o.x, o.y, o.z); scene.add(l) });
+D.external.forEach(o => {
+	const shape = new THREE.BoxGeometry(o.r * 2, 2, 3.8), g = new THREE.Group();
+	g.add(new THREE.Mesh(shape, new THREE.MeshStandardMaterial({color: 0x2a3450, transparent: true, opacity: .75})),
+		new THREE.LineSegments(new THREE.EdgesGeometry(shape), new THREE.LineBasicMaterial({color: 0xb9c4de})));
+	g.position.set(o.x, o.y, o.z);
+	scene.add(g);
+});
+D.links.forEach(([a, b]) => {
+	const [p, q] = [a, b].map(id => places.find(o => o.id == id)), flat = V(q.x - p.x, 0, q.z - p.z).normalize();
+	const inset = o => D.external.includes(o) ? 2.4 : o.r;
+	const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints([V(p.x, p.y, p.z).addScaledVector(flat, inset(p)), V(q.x, q.y, q.z).addScaledVector(flat, -inset(q))]),
+		new THREE.LineDashedMaterial({color: 0xd5ddf2, dashSize: .9, gapSize: .9, transparent: true, opacity: .75}));
+	l.computeLineDistances();
+	scene.add(l);
+});
+
+// ---- balls
+const ballShape = new THREE.SphereGeometry(1, 40, 28), wireShape = new THREE.WireframeGeometry(new THREE.IcosahedronGeometry(1, 1));
+const moduleOf = D.files.map(f => D.modules.findIndex(m => m.id == f.module)), most = Math.max(1, ...D.files.map(f => f.changes.length));
+const balls = D.files.map((f, i) => {
+	const group = new THREE.Group();
+	const ball = new THREE.Mesh(ballShape, new THREE.MeshStandardMaterial({roughness: .35, metalness: .1, transparent: true}));
+	const wire = new THREE.LineSegments(wireShape, new THREE.LineBasicMaterial({color: COLOR.none, transparent: true}));
+	const halo = new THREE.Sprite(new THREE.SpriteMaterial({map: glow, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false}));
+	ball.scale.setScalar(f.r); wire.scale.setScalar(f.r * 1.05); halo.scale.setScalar(f.r * 5);
+	ball.userData.file = i;
+	group.add(ball, wire, halo);
+	const b = {group, ball, wire, halo, size: 1};
+	if (missed(f)) {
+		b.badge = new THREE.Sprite(new THREE.SpriteMaterial({map: badge, transparent: true, depthTest: false}));
+		b.badge.scale.setScalar(2.3);
+		b.badge.position.set(f.r * .85, f.r * .95, 0);
+		b.badge.renderOrder = 9;
+		group.add(b.badge);
+	}
+	if (f.often) {
+		const h = 1 + 8 * f.changes.length / most;
+		b.beam = new THREE.Group();
+		for (const [width, opacity] of [[.16, .95], [.55, .38]]) {
+			const m = new THREE.Mesh(new THREE.CylinderGeometry(width, width, h, 20, 1, true), new THREE.MeshBasicMaterial({color: 0xff5fd2, map: fade, transparent: true, opacity, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending}));
+			m.position.y = f.r + h / 2;
+			b.beam.add(m);
+		}
+		group.add(b.beam);
+	}
+	group.position.set(f.x, D.modules[moduleOf[i]].y + f.r + 1.6, f.z);
+	scene.add(group);
+	return b;
+});
+const dots = D.files.flatMap((f, i) => f.dots.map(([r, a]) => ({i, r, a}))), dotMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(.25, 10, 8), new THREE.MeshBasicMaterial({color: 0xffffff}), dots.length);
+dotMesh.frustumCulled = false;
+scene.add(dotMesh);
+
+// ---- dependency lines and the lights that run along them
+const PIECES = 18, linePoints = new Float32Array(D.edges.length * PIECES * 6), lineColors = new Float32Array(linePoints.length), lights = new Float32Array(D.edges.length * 3);
+const along = (i, t, out) => {
+	const p = balls[D.edges[i][0]].group.position, q = balls[D.edges[i][1]].group.position, lift = 1.5 + p.distanceTo(q) * .1, u = 1 - t;
+	return out.set(p.x * u + q.x * t, p.y * u + q.y * t + 4 * lift * u * t, p.z * u + q.z * t);
+};
+const spot = V(0, 0, 0);
+D.edges.forEach((_, i) => { for (let k = 0; k < PIECES * 2; k++) along(i, (k + 1 >> 1) / PIECES, spot).toArray(linePoints, (i * PIECES * 2 + k) * 3) });
+const lineShape = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(linePoints, 3)).setAttribute('color', new THREE.BufferAttribute(lineColors, 3));
+const lines = new THREE.LineSegments(lineShape, new THREE.LineBasicMaterial({vertexColors: true, transparent: true, opacity: .9, blending: THREE.AdditiveBlending, depthWrite: false}));
+const lightShape = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(lights, 3));
+const lightMesh = new THREE.Points(lightShape, new THREE.PointsMaterial({color: 0xbfd4ff, size: 1.5, map: glow, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false}));
+lines.frustumCulled = lightMesh.frustumCulled = false;
+scene.add(lines, lightMesh);
+
+// ---- what is lit: the step of the slider, the picked disc or ball, the legend filter
+const FILTERS = {hole: missed, beam: f => f.often};
+const matches = (i, k) => FILTERS[k] ? FILTERS[k](D.files[i]) : D.files[i].state == k;
+const absent = i => D.files[i].first > step;
+const picked = i => pick.file != null ? i == pick.file : moduleOf[i] == pick.module;
+const near = i => !pick || picked(i) || D.edges.some(([a, b]) => a == i && picked(b) || b == i && picked(a));
+const lit = i => !absent(i) && near(i) && (!filter || matches(i, filter));
+const shown = [];
+function paint() {
+	const now = step == last;
+	document.body.classList.toggle('past', !now);
+	balls.forEach((b, i) => {
+		const f = D.files[i], changed = !now && f.changes.includes(step), color = now ? COLOR[f.state] : changed ? COLOR.changed : COLOR.past, hollow = now && f.state == 'none';
+		b.on = lit(i);
+		b.ball.material.color.setHex(color);
+		b.ball.material.emissive.setHex(color);
+		b.ball.material.emissiveIntensity = b.on ? .38 : 0;
+		b.ball.material.opacity = absent(i) ? .05 : !b.on ? .13 : hollow ? .1 : 1;
+		b.wire.visible = hollow;
+		b.wire.material.opacity = b.on ? 1 : .15;
+		b.halo.material.color.setHex(color);
+		b.halo.material.opacity = !b.on ? 0 : now && b.badge ? .95 : changed ? .8 : .32;
+		for (const part of [b.badge, b.beam]) if (part) part.visible = now && b.on;
+	});
+	discs.forEach(({disc, rim}, i) => {
+		const m = D.modules[i], exists = D.files.some((_, j) => moduleOf[j] == i && !absent(j)), chosen = pick && pick.module == i;
+		rim.material.color.setHex(chosen ? 0xffffff : RIM(m));
+		rim.material.opacity = !exists ? .2 : m.tried || !m.classified ? 1 : .6;
+		disc.material.opacity = !exists ? .05 : chosen ? .32 : .17;
+	});
+	D.edges.forEach(([a, b, reverse], i) => {
+		shown[i] = !absent(a) && !absent(b) && (pick ? picked(a) || picked(b) : !filter || matches(a, filter) || matches(b, filter));
+		const v = shown[i] ? pick ? 1 : .34 : .035, rgb = reverse ? [Math.min(1, v * 2.5), .2 * v, .15 * v] : [.42 * v, .6 * v, v];
+		for (let k = 0; k < PIECES * 2; k++) lineColors.set(rgb, (i * PIECES * 2 + k) * 3);
+	});
+	lineShape.attributes.color.needsUpdate = true;
+}
+
+// ---- names. The important ones are placed first; one that would cover another stays hidden until hovered
+const names = [];
+const name = (kind, text, at, rank, go, extra) => {
+	const el = document.createElement('button');
+	el.className = kind; el.textContent = text;
+	if (go) el.onclick = go; else el.tabIndex = -1;
+	$('names').append(el);
+	names.push({el, at, rank, go, ...extra});
+};
+const away = V(-D.view[0], 0, -D.view[2]).normalize(), topOf = m => V(m.x, m.y + .3, m.z).addScaledVector(away, m.r + .6);
+D.modules.forEach((m, i) => name('module', m.name, topOf(m), 0, () => open({module: i})));
+for (const o of [...D.external, ...D.planned]) name('other', o.id, V(o.x, o.y + (D.external.includes(o) ? 1.2 : 0), o.z), 1, null, {middle: true});
+const shortName = path => path.replace(/(?<=[^/])\/index\.\w+$/, '').split('/').pop().replace(/\.\w+$/, ''); // an index file goes by its folder
+D.files.forEach((f, i) => {
+	const bad = missed(f) || f.state == 'none' || f.state == 'red', rank = missed(f) ? 2 : {none: 3, red: 3.5, yellow: 4}[f.state] || 5;
+	name('file' + (bad ? ' bad' : f.state == 'yellow' ? ' weak' : ''), shortName(f.path), balls[i].group.position.clone().add(V(0, -f.r, 0)), rank, () => open({file: i}), {file: i});
+});
+names.sort((a, b) => a.rank - b.rank);
+function placeNames() {
+	const W = innerWidth, H = innerHeight, used = [], first = n => n.file != null && (n.file === hover || pick && n.file === pick.file);
+	for (const n of hover != null || pick ? [...names].sort((a, b) => first(b) - first(a)) : names) {
+		const p = spot.copy(n.at).project(view), w = n.w || (n.w = n.el.offsetWidth), h = n.h || (n.h = n.el.offsetHeight);
+		const x = (p.x + 1) / 2 * W - w / 2, y = (1 - p.y) / 2 * H + (n.middle ? -h / 2 : n.file != null ? 2 : -h);
+		const free = p.z < 1 && x > -w && x < W && y > -h && y < H && (n.file == null || balls[n.file].on) && !used.some(u => x < u[2] && x + w > u[0] && y + 2 < u[3] && y + h - 2 > u[1]);
+		n.el.style.visibility = free ? 'visible' : 'hidden';
+		if (free) { used.push([x, y, x + w, y + h]); n.el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)` }
+	}
+}
+
+// ---- details
+let flight = null, before = null;
+const lookAt = (p, distance) => { flight = {target: p.clone(), from: p.clone().add(cam.position.clone().sub(orbit.target).normalize().multiplyScalar(distance))} };
+const h3 = (label, body) => `<h3>${esc(label)}</h3>${body}`;
+const caseText = c => `${code(c.what)} … ${c.noticed ? esc(L.caseNoticed) : `<span class="no">${esc(L.caseMissed)}</span>`}${c.stale ? ` (${esc(L.caseStale)})` : ''}`;
+const prs = steps => h3(fill(L.changedBy, {n: steps.length, m: D.history.length}), list([...steps].reverse().map(i => prLink(D.history[i]))));
+function strength(f) {
+	if (f.typesOnly) return `<p>${esc(L.typesOnly)}</p>`;
+	if (f.state == 'none') return `<p class="no">${esc(L.noTest)}</p>`;
+	const left = f.excluded ? `<p>${esc(fill(L.excluded, {n: f.excluded}))}</p>` : '';
+	if (f.tried) return `<p>${esc(fill(L.noticed, {k: f.noticed, m: f.tried}))}</p>${left}`;
+	if (left) return left;
+	return `<p>${esc(f.places ? L.gray : L.nothingToBreak)}</p>`;
+}
+function fileDetails(i) {
+	const f = D.files[i], other = (from, to) => list(D.edges.filter(e => e[from] == i).map(e => (e[2] ? '<span class="no">' : '<span>') + esc(D.files[e[to]].path) + (e[2] ? ` (${esc(e[2])})` : '') + '</span>'));
+	return `<h2>${esc(f.path)}</h2>${strength(f)}${f.cases.length ? h3(L.cases, list(f.cases.map(caseText))) : ''}${h3(fill(L.ownTests, {n: f.tests.length}), list(f.tests.map(esc)))}${h3(L.uses, other(0, 1))}${h3(L.usedBy, other(1, 0))}${prs(f.changes)}`;
+}
+function moduleDetails(i) {
+	const m = D.modules[i], files = D.files.filter((_, j) => moduleOf[j] == i), cases = files.flatMap(f => f.cases);
+	const steps = [...new Set(files.flatMap(f => f.changes))].sort((a, b) => a - b);
+	return `<h2>${esc(m.classified ? m.id : L.unclassified)}</h2><p>${code(m.classified ? m.role : L.unclassifiedRole)}</p>${m.classified ? '' : list(files.map(f => esc(f.path)))}${m.design.length ? h3(fill(L.design, {map: D.design}), list(m.design.map(esc))) : ''}${h3(L.cases, cases.length ? list(cases.map(caseText)) : `<p class="no">${esc(L.casesNone)}</p>`)}${prs(steps)}`;
+}
+function open(p) {
+	if (!pick) before = {target: orbit.target.clone(), from: cam.position.clone()};
+	pick = p;
+	$('panel').innerHTML = `<button id="close" aria-label="${esc(L.close)}">×</button>` + (p.file != null ? fileDetails(p.file) : moduleDetails(p.module));
+	$('panel').hidden = false;
+	$('panel').scrollTop = 0;
+	$('close').onclick = shut;
+	if (p.file != null) lookAt(balls[p.file].group.position, 62); else lookAt(discs[p.module].disc.position, Math.max(80, D.modules[p.module].r * 4));
+	resize(); paint();
+}
+function shut() { pick = null; $('panel').hidden = true; flight = before; resize(); paint() }
+
+// ---- camera
+const wide = () => innerWidth >= 900, margins = () => [wide() && $('key').open ? 290 : 0, wide() && !$('panel').hidden ? 375 : 0];
+// The camera closest to the map that still shows every disc, box, name and beam between the panels
+const edge = p => Array.from({length: 16}, (_, i) => V(p.x + p.r * Math.cos(i * Math.PI / 8), p.y, p.z + (D.external.includes(p) ? 1.9 : p.r) * Math.sin(i * Math.PI / 8)));
+const extent = [...places.flatMap(edge), ...D.modules.map(topOf), ...balls.filter(b => b.beam).map(b => b.group.position.clone().add(V(0, b.beam.children[0].position.y * 2, 0)))];
+const MARGIN = [45, 20]; // pixels, for a name that sticks out
+const bars = () => [$('top').offsetTop + $('top').offsetHeight + 4, last < 0 ? 0 : innerHeight - $('time').offsetTop + 4]; // what the header and the slider cover
+function home() {
+	const [l, r] = margins(), [top, bottom] = bars(), from = V(...D.view).normalize(), right = V(from.z, 0, -from.x).normalize(), up = from.clone().cross(right);
+	const tan = Math.tan(cam.fov * Math.PI / 360) / innerHeight, w = tan * Math.max(160, innerWidth - l - r - 2 * MARGIN[0]), h = tan * Math.max(160, innerHeight - top - bottom - 2 * MARGIN[1]);
+	const fit = (axis, t) => {
+		const hi = Math.max(...extent.map(p => p.dot(axis) + t * p.dot(from))), lo = Math.min(...extent.map(p => p.dot(axis) - t * p.dot(from)));
+		return [(hi + lo) / 2, (hi - lo) / 2 / t];
+	};
+	const [x, dx] = fit(right, w), [y, dy] = fit(up, h), eye = right.multiplyScalar(x).addScaledVector(up, y).addScaledVector(from, Math.max(dx, dy));
+	const target = eye.clone().addScaledVector(from, -eye.y / from.y), d = eye.distanceTo(target);
+	scene.fog.density = .36 / d;
+	orbit.maxDistance = Math.min(d * 1.8, far * .3);
+	flight = {target, from: eye};
+}
+function resize() {
+	renderer.setSize(innerWidth, innerHeight);
+	cam.aspect = innerWidth / innerHeight;
+	const [l, r] = margins(), [top, bottom] = bars();
+	cam.setViewOffset(innerWidth, innerHeight, (r - l) / 2, (bottom - top) / 2, innerWidth, innerHeight);
+	names.forEach(n => n.w = n.h = 0);
+}
+addEventListener('resize', () => { resize(); if (!pick) home() });
+
+// ---- pointer: the drag slides the map and gives the small tilt its push
+const ray = new THREE.Raycaster(), canvas = renderer.domElement, tilt = {x: 0, y: 0, vx: 0, vy: 0};
+const under = e => {
+	ray.setFromCamera({x: e.clientX / innerWidth * 2 - 1, y: 1 - e.clientY / innerHeight * 2}, view);
+	const hits = ray.intersectObjects([...balls.filter((_, i) => !absent(i)).map(b => b.ball), ...discs.map(d => d.disc)]);
+	return (hits.find(h => h.object.userData.file != null) || hits[0])?.object.userData;
+};
+let start = null, previous = null;
+canvas.addEventListener('pointerdown', e => { if (!e.isPrimary) { start = previous = null; return } start = previous = [e.clientX, e.clientY]; flight = null; canvas.style.cursor = 'grabbing' });
+addEventListener('pointermove', e => {
+	if (!previous || !e.isPrimary) return;
+	tilt.vx -= (e.clientX - previous[0]) * .012;
+	tilt.vy -= (e.clientY - previous[1]) * .005;
+	previous = [e.clientX, e.clientY];
+});
+for (const t of ['pointerup', 'pointercancel', 'blur']) addEventListener(t, () => { previous = null; canvas.style.cursor = 'grab' });
+canvas.addEventListener('pointerup', e => {
+	if (!start || Math.hypot(e.clientX - start[0], e.clientY - start[1]) > 5) return;
+	const named = names.find(n => {
+		if (!n.go || n.el.style.visibility != 'visible') return false;
+		const b = n.el.getBoundingClientRect();
+		return e.clientX >= b.left && e.clientX <= b.right && e.clientY >= b.top && e.clientY <= b.bottom;
+	});
+	const hit = named ? null : under(e);
+	if (named) named.go(); else if (hit) open(hit); else if (pick) shut();
+});
+canvas.addEventListener('pointermove', e => { if (e.buttons) return; const hit = under(e); hover = hit?.file ?? null; canvas.style.cursor = hit ? 'pointer' : 'grab' });
+canvas.addEventListener('wheel', () => { flight = null }, {passive: true});
+addEventListener('keydown', e => { if (e.key == 'Escape' && pick) shut() });
+$('all').onclick = () => { if (pick) shut(); home() };
+
+// ---- legend
+const icon = s => `<svg width="30" height="22" viewBox="-15 -11 30 22" aria-hidden="true">${s}</svg>`;
+const circle = (c, more = '') => `<circle r="7" fill="${c}" ${more}/>`, disc = more => `<ellipse rx="13" ry="6" ${more}/>`, stroke = more => `<path d="M-14 0H14" ${more}/>`;
+const filters = [['green', circle('#3ddc84'), L.green], ['yellow', circle('#ffc02e'), L.yellow], ['red', circle('#ff5a52'), L.red],
+	['none', circle('none', 'stroke="#ff5a52" stroke-width="2" stroke-dasharray="3 2"'), L.noTest], ['gray', circle('#8c98b4'), L.gray],
+	['hole', circle('#ff3b30') + '<text y="4.5" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">!</text>', L.hole],
+	['beam', '<rect x="-2" y="-10" width="4" height="20" rx="2" fill="#ff5fd2"/>', fill(L.beam, {n: D.often})]];
+const shapes = [[disc('fill="#4667c955" stroke="#9db8ff" stroke-width="2.6"'), L.disc], [disc('fill="#4667c933" stroke="#5d72ad" stroke-width=".7"'), L.thin],
+	['<circle cx="-7" r="3" fill="#cfd8ee"/><circle cx="5" r="7" fill="#cfd8ee"/>', L.ball],
+	['<circle r="3.5" fill="#8c98b4"/><circle cx="-9" r="2" fill="#fff"/><circle cx="9" r="2" fill="#fff"/><circle cy="-8" r="2" fill="#fff"/><circle cy="8" r="2" fill="#fff"/>', fill(L.dots, {n: D.tests})],
+	[stroke('stroke="#6b99ff" stroke-width="1.5"') + '<circle cx="4" r="3" fill="#dbe7ff"/>', L.line],
+	[stroke('stroke="#ff5a52" stroke-width="2"'), D.rules ? fill(L.redLine, {n: D.edges.filter(e => e[2]).length, rules: D.rules}) : L.noRules],
+	[stroke('stroke="#d5ddf2" stroke-width="1.5" stroke-dasharray="4 3"'), L.dashed], ['<rect x="-12" y="-6" width="24" height="12" fill="#2a3450" stroke="#b9c4de"/>', L.box],
+	[disc('fill="none" stroke="#b9c4de" stroke-dasharray="4 3"'), L.ring]];
+$('rows').innerHTML = `<h2>${esc(L.colorHeading)}</h2>` + filters.map(([k, s, t]) => `<button data-filter="${k}" aria-pressed="false">${icon(s)}<span>${esc(t)}</span><b>${D.files.filter((_, i) => matches(i, k)).length}</b></button>`).join('')
+	+ `<h2>${esc(L.shapeHeading)}</h2>` + shapes.map(([s, t]) => `<p>${icon(s)}<span>${esc(t)}</span></p>`).join('');
+const buttons = [...document.querySelectorAll('[data-filter]')];
+buttons.forEach(b => b.onclick = () => {
+	filter = filter == b.dataset.filter ? null : b.dataset.filter;
+	buttons.forEach(c => c.setAttribute('aria-pressed', c.dataset.filter == filter));
+	if (step != last) { stop(); go(last) } else paint();
+});
+$('key').open = wide();
+$('key').addEventListener('toggle', () => { resize(); if (!pick) home() });
+
+// ---- PR slider
+function go(to) {
+	step = to;
+	if (pick && pick.file != null && absent(pick.file)) shut(); else paint();
+	if (last < 0) return;
+	$('slider').value = step;
+	$('step').innerHTML = `${esc(D.history[step].date)} ${prLink(D.history[step])}${step == last ? '' : `<br><span>${esc(L.blue)}</span> (${esc(L.past)})`}`;
+}
+const stop = () => { clearInterval(timer); timer = 0; $('play').textContent = L.play };
+$('slider').max = Math.max(0, last);
+$('slider').oninput = () => { stop(); go(+$('slider').value) };
+$('play').onclick = () => {
+	if (timer) return stop();
+	const next = () => step >= last ? stop() : go(step + 1);
+	go(step == last ? 0 : step + 1);
+	timer = setInterval(next, 1500);
+	$('play').textContent = L.stop;
+};
+stop();
+
+// ---- every frame
+const dot = new THREE.Object3D(), polar = new THREE.Spherical();
+let clock = 0;
+function frame(ms) {
+	const t = still ? 0 : ms / 1000, dt = Math.min(.033, (ms - (clock || ms)) / 1000);
+	clock = ms;
+	balls.forEach((b, i) => {
+		const size = absent(i) ? .5 : 1;
+		b.size = still ? size : b.size + (size - b.size) * .12;
+		b.group.scale.setScalar(b.size * (b.badge && step == last && !still ? 1 + .06 * Math.sin(t * 3.2) : 1));
+		b.wire.rotation.y = t * .4;
+	});
+	dots.forEach((d, j) => {
+		const b = balls[d.i], a = d.a + t * .22;
+		dot.position.copy(b.group.position).add(spot.set(Math.cos(a) * d.r, 0, Math.sin(a) * d.r));
+		dot.scale.setScalar(b.on && step == last ? 1 : .0001);
+		dot.updateMatrix();
+		dotMesh.setMatrixAt(j, dot.matrix);
+	});
+	dotMesh.instanceMatrix.needsUpdate = true;
+	D.edges.forEach((_, i) => (shown[i] ? along(i, (t * .22 + i * .37) % 1, spot) : spot.set(0, -9999, 0)).toArray(lights, i * 3));
+	lightShape.attributes.position.needsUpdate = true;
+	if (flight) {
+		orbit.target.lerp(flight.target, still ? 1 : .09);
+		cam.position.lerp(flight.from, still ? 1 : .09);
+		if (cam.position.distanceTo(flight.from) < .3) flight = null;
+	}
+	orbit.update();
+	orbit.target.x = clamp(orbit.target.x, halfW);
+	orbit.target.z = clamp(orbit.target.z, halfD);
+	if (!still) for (const [a, limit] of [['x', .3], ['y', .13]]) {
+		tilt['v' + a] += (-tilt[a] * 46 - tilt['v' + a] * 7.5) * dt;
+		tilt[a] = clamp(tilt[a] + tilt['v' + a] * dt, limit);
+	}
+	view.copy(cam);
+	polar.setFromVector3(spot.copy(cam.position).sub(orbit.target));
+	polar.theta += tilt.x + (still ? 0 : .035 * Math.sin(t * .35));
+	polar.phi = Math.max(.02, Math.min(1.5, polar.phi + tilt.y));
+	view.position.setFromSpherical(polar).add(orbit.target);
+	view.lookAt(orbit.target);
+	view.updateMatrixWorld();
+	renderer.render(scene, view);
+	placeNames();
+	requestAnimationFrame(frame);
+}
+resize();
+home();
+cam.position.copy(flight.from);
+orbit.target.copy(flight.target);
+go(last);
+requestAnimationFrame(frame);
+}
+}</script></body></html>
