@@ -27,7 +27,7 @@ A member with an overdue loan can borrow one book at a time.
 
 A member can cancel only their own reservations. Cancelling someone else's reservation is refused with `FORBIDDEN`.
 
-A reservation is held for 3 days once the book is back on the shelf.
+When a reserved book is back on the shelf, the reservation shows a hold end date 3 days later.
 
 ## 4. Export
 

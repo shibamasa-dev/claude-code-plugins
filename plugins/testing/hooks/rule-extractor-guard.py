@@ -8,8 +8,9 @@ agent definition allows only Read and Write; this hook narrows those to two file
   Read   <repo>/.context/testing/rule-test-check/<run>/design.txt   (the numbered copy rtc.py start writes)
   Write  <repo>/.context/testing/rule-test-check/<run>/rules.json
 
-Any other tool call by that agent is denied too. Calls from every other agent and from the main session
-pass straight through (the hook checks `agent_type` first and exits).
+Other file, shell and web tools are denied for that agent too (its tool list allows only Read and Write in
+the first place), and so is anything the hook can't read clearly. Calls from every other agent and from
+the main session pass straight through (the hook checks `agent_type` first and exits).
 """
 import json
 import os
@@ -31,10 +32,17 @@ def main():
     try:
         data = json.load(sys.stdin)
     except ValueError:
-        return
+        return  # can't tell which agent called; the agent's own tool list still holds
     agent = data.get("agent_type") or ""
     if agent != AGENT and not agent.endswith(":" + AGENT):
         return
+    try:
+        check(data)
+    except Exception as e:  # anything unexpected about the extractor's call is refused, not let through
+        deny(f"The rule extractor's call could not be checked ({type(e).__name__}).")
+
+
+def check(data):
     tool = data.get("tool_name", "")
     pattern = ALLOWED.get(tool)
     if not pattern:
@@ -42,8 +50,8 @@ def main():
     raw = (data.get("tool_input") or {}).get("file_path") or ""
     if not os.path.isabs(raw):
         raw = os.path.join(data.get("cwd") or os.getcwd(), raw)
-    if tool == "Read" and os.path.islink(raw):
-        deny("The rule extractor may not read through a symbolic link.")
+    if os.path.islink(raw):
+        deny("The rule extractor may not read or write through a symbolic link.")
     path = os.path.join(os.path.realpath(os.path.dirname(raw)), os.path.basename(raw))
     if not pattern.search(path):
         deny("The rule extractor sees only the design document: Read the run's design.txt and Write its "

@@ -12,8 +12,12 @@ parts that must never go wrong mechanical:
 
 Breakages only ever touch the copy. A lock makes them run one at a time, even when several matchers share
 a run: parallel test runs make slow tests time out, and a timeout must never count as caught. Before a
-breakage is applied, its originals are journaled, so a breakage killed midway is undone by the next
-`break` or by `finish`.
+breakage is applied, its originals are journaled, and the test process group is recorded, so a breakage
+killed midway is undone, and its test run stopped, by the next `break` or by `finish`.
+
+Dependency directories (node_modules, .venv, venv) are copied too, with absolute links and editable-install
+paths that point into the repository rewritten to the copy, so tests in the copy neither import nor write
+the repository's own files.
 
 Usage (RUN is the run directory that start prints):
   rtc.py start --repo DIR --design FILE --test-cmd CMD [--check-cmd CMD] [--run-id ID]
@@ -30,6 +34,7 @@ import fcntl
 import hashlib
 import json
 import os
+import re
 import shutil
 import signal
 import subprocess
@@ -37,10 +42,13 @@ import sys
 import tempfile
 import time
 
-# Directories that are never copied or hashed. Dependency directories are linked into the copy instead,
-# because copying them is slow and breakages never touch them.
+# Directories that are never copied or hashed. Dependency directories are copied but not hashed: hashing
+# them is slow, and breakages never touch them.
 SKIP = {".git", ".context", "__pycache__", ".pytest_cache", ".mypy_cache"}
 LINK = {"node_modules", ".venv", "venv"}
+RUN_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
+# Python must not reuse bytecode compiled before a breakage (its cache is keyed on whole-second mtimes).
+ENV = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
 
 VERDICTS = ["caught", "partly", "missed", "no test", "static", "by review", "outside", "code differs",
             "rule wrong"]
@@ -48,7 +56,7 @@ SEVERITY_ORDER = {"must": 0, "should": 1, "minor": 2}
 
 # Cost of the trial this skill was built from, used for the estimate start prints.
 TRIAL = {"design_lines": 947, "extract_tokens": 210000, "extract_minutes": 7,
-         "matcher_tokens_per_rule": 1700, "agent_seconds_per_breakage": 6}
+         "matcher_tokens_per_rule": 2800, "agent_seconds_per_breakage": 15}
 
 
 def now():
@@ -95,20 +103,38 @@ def save(path, data):
     os.replace(tmp, path)
 
 
-def run_cmd(cmd, cwd, timeout, env=None):
-    """Run a shell command in its own process group. Returns (status, seconds, tail of output)."""
+def kill_group(pgid):
+    try:
+        os.killpg(pgid, signal.SIGKILL)
+    except (ProcessLookupError, PermissionError):
+        pass
+
+
+def run_cmd(cmd, cwd, timeout, env=None, pidfile=None):
+    """Run a shell command in its own process group. Returns (status, seconds, output).
+
+    The process group is written to pidfile while it runs, so a later call can stop it if this one is
+    killed, and it is killed here whenever this function leaves early (timeout, signal, error)."""
     start = time.time()
     p = subprocess.Popen(cmd, shell=True, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                         env=env, start_new_session=True)
+                         env=env or ENV, start_new_session=True)
+    if pidfile:
+        with open(pidfile, "w") as f:
+            f.write(str(p.pid))
     try:
         out, _ = p.communicate(timeout=timeout)
         status = "pass" if p.returncode == 0 else "fail"
     except subprocess.TimeoutExpired:
-        os.killpg(p.pid, signal.SIGKILL)
+        kill_group(p.pid)
         out, _ = p.communicate()
         status = "timeout"
-    text = out.decode("utf-8", "replace")
-    return status, round(time.time() - start, 2), text
+    except BaseException:
+        kill_group(p.pid)
+        raise
+    finally:
+        if pidfile and os.path.exists(pidfile):
+            os.remove(pidfile)
+    return status, round(time.time() - start, 2), out.decode("utf-8", "replace")
 
 
 def tail(text, n=25):
@@ -133,6 +159,43 @@ def exclude_context(repo):
         f.write("\n.context/\n")
 
 
+def repoint(root, repos, copy):
+    """In a copied dependency directory, point what pointed into the repository at the copy instead.
+
+    Absolute symlinks into the repository (workspace packages) are relinked, and small text files that
+    name the repository's path (editable-install .pth and finder files, venv scripts) are rewritten, so
+    tests in the copy import the copy's code. Returns the paths changed, relative to the copy."""
+    changed = []
+    for d, dirs, files in os.walk(root):
+        for name in dirs + files:
+            path = os.path.join(d, name)
+            if os.path.islink(path):
+                target = os.readlink(path)
+                for repo in repos:
+                    if os.path.isabs(target) and (target == repo or target.startswith(repo + os.sep)):
+                        os.remove(path)
+                        os.symlink(copy + target[len(repo):], path)
+                        changed.append(os.path.relpath(path, copy))
+                        break
+            elif name in files and (name.endswith(".pth") or name.startswith("__editable__")
+                                    or os.path.basename(d) in ("bin", "Scripts", ".bin")):
+                try:
+                    if os.path.getsize(path) > 1 << 20:
+                        continue
+                    with open(path, "rb") as f:
+                        data = f.read()
+                except OSError:
+                    continue
+                new = data
+                for repo in repos:  # longest first, so a path that contains another is replaced whole
+                    new = new.replace(repo.encode(), copy.encode())
+                if new != data:
+                    with open(path, "wb") as f:
+                        f.write(new)
+                    changed.append(os.path.relpath(path, copy))
+    return changed
+
+
 # ---------------------------------------------------------------------------- start
 
 def cmd_start(a):
@@ -141,6 +204,8 @@ def cmd_start(a):
     if not os.path.isfile(design):
         sys.exit(f"design document not found: {a.design}")
     run_id = a.run_id or datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
+    if not RUN_ID.match(run_id):
+        sys.exit("--run-id takes letters, digits, '.', '_' and '-', starting with a letter or digit")
     run = os.path.join(repo, ".context", "testing", "rule-test-check", run_id)
     if os.path.exists(os.path.join(run, "state.json")):
         sys.exit(f"run {run_id} already exists: {run}")
@@ -161,17 +226,22 @@ def cmd_start(a):
         dst = os.path.join(copy, rel)
         os.makedirs(os.path.dirname(dst), exist_ok=True)
         shutil.copy2(os.path.join(repo, rel), dst)
+    t0 = time.time()
+    rewritten = []
+    # the repository as resolved and as given (a link such as /tmp -> /private/tmp gives two spellings)
+    repo_paths = sorted({repo, os.path.abspath(a.repo).rstrip(os.sep)}, key=len, reverse=True)
     for d, dirs, _ in os.walk(repo):
         for x in list(dirs):
             if x in LINK:
                 rel = os.path.relpath(os.path.join(d, x), repo)
-                os.makedirs(os.path.dirname(os.path.join(copy, rel)), exist_ok=True)
-                os.symlink(os.path.join(d, x), os.path.join(copy, rel))
+                shutil.copytree(os.path.join(d, x), os.path.join(copy, rel), symlinks=True)
+                rewritten += repoint(os.path.join(copy, rel), repo_paths, copy)
         dirs[:] = [x for x in dirs if x not in SKIP and x not in LINK]
 
     state = {"repo": repo, "design": os.path.relpath(design, repo), "copy": copy, "run": run,
              "test_cmd": a.test_cmd, "check_cmd": a.check_cmd, "started": now(), "started_ts": time.time(),
-             "baseline": []}
+             "baseline": [], "dependency_copy_seconds": round(time.time() - t0, 1),
+             "dependency_paths_repointed": rewritten}
     save(os.path.join(run, "state.json"), state)
 
     for _ in range(2):
@@ -199,6 +269,8 @@ def cmd_start(a):
         "copy": copy,
         "design_lines": len(lines),
         "baseline_test_seconds": secs,
+        "dependency_copy_seconds": state["dependency_copy_seconds"],
+        "dependency_paths_repointed": len(rewritten),
         "estimate": {
             "extract_tokens": int(TRIAL["extract_tokens"] * k),
             "extract_minutes": round(TRIAL["extract_minutes"] * k, 1),
@@ -221,8 +293,16 @@ def _raise(signum, frame):
 
 
 def recover(run, copy):
-    """Undo a breakage that was killed before it restored the copy."""
+    """Stop a test run left behind by a killed breakage, and undo the breakage."""
     journal = os.path.join(run, "journal")
+    pidfile = os.path.join(journal, "child.pid")
+    if os.path.exists(pidfile):
+        try:
+            with open(pidfile) as f:
+                kill_group(int(f.read().strip()))
+        except ValueError:
+            pass
+        os.remove(pidfile)
     pending = load(os.path.join(journal, "pending.json"))
     if not pending:
         return []
@@ -254,24 +334,25 @@ def cmd_break(a):
 
     lock = open(os.path.join(run, "lock"), "w")
     fcntl.flock(lock, fcntl.LOCK_EX)  # one breakage at a time, across matchers
-    old_term = signal.signal(signal.SIGTERM, _raise)
+    old = {s: signal.signal(s, _raise) for s in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP)}
     journal = os.path.join(run, "journal")
     os.makedirs(journal, exist_ok=True)
-    result = {"rule": spec["rule"], "label": spec.get("label", ""), "files": [e["file"] for e in edits],
-              "at": now()}
+    pidfile = os.path.join(journal, "child.pid")
+    result = {"rule": spec["rule"], "label": spec.get("label", ""), "at": now()}
     applied = False
+    files = []
     try:
         recovered = recover(run, copy)
         if recovered:
             result["recovered_from_interrupted_breakage"] = recovered
 
         # Validate every edit before touching anything.
-        files = []
         new_text = {}
         for e in edits:
             rel = os.path.normpath(e["file"])
             path = os.path.join(copy, rel)
-            if rel.startswith("..") or os.path.isabs(rel) or not os.path.isfile(path):
+            if (rel.startswith("..") or os.path.isabs(rel) or os.path.islink(path) or not os.path.isfile(path)
+                    or not os.path.realpath(path).startswith(os.path.realpath(copy) + os.sep)):
                 sys.exit(f"not a file in the copy: {e['file']}")
             text = new_text.get(rel)
             if text is None:
@@ -285,41 +366,54 @@ def cmd_break(a):
         dirty = check_clean(run, copy, files)
         if dirty:
             sys.exit(f"the copy differs from the repository before the breakage: {dirty}")
+        result["files"] = files
 
-        for i, rel in enumerate(files):
-            shutil.copy2(os.path.join(copy, rel), os.path.join(journal, f"{i}.orig"))
-        save(os.path.join(journal, "pending.json"), {"files": files, "rule": spec["rule"]})
+        def apply():
+            for i, rel in enumerate(files):
+                shutil.copy2(os.path.join(copy, rel), os.path.join(journal, f"{i}.orig"))
+            save(os.path.join(journal, "pending.json"), {"files": files, "rule": spec["rule"]})
+            for rel in files:
+                with open(os.path.join(copy, rel), "w", encoding="utf-8") as f:
+                    f.write(new_text[rel])
+
+        apply()
         applied = True
-        for rel in files:
-            with open(os.path.join(copy, rel), "w", encoding="utf-8") as f:
-                f.write(new_text[rel])
-
         timeout = max(a.timeout, 10 * max(b["seconds"] for b in state["baseline"]))
-        status, secs, out = run_cmd(state["test_cmd"], copy, timeout)
+        status, secs, out = run_cmd(state["test_cmd"], copy, timeout, pidfile=pidfile)
         result.update({"tests": status, "seconds": secs})
         if status == "fail":
             result["failed_output"] = tail(out)
         result["check"] = "not run"
         if status == "pass" and state.get("check_cmd"):
-            cstatus, _, cout = run_cmd(state["check_cmd"], copy, timeout)
+            cstatus, _, cout = run_cmd(state["check_cmd"], copy, timeout, pidfile=pidfile)
             result["check"] = cstatus
             if cstatus == "fail":
                 result["check_output"] = tail(cout, 10)
         result["probe"] = "not run"
         if status == "pass" and result["check"] != "fail" and spec.get("probe"):
-            env = dict(os.environ, RTC_COPY=copy)
-            p_status, _, broken = run_cmd(spec["probe"], copy, timeout, env)
+            # clean, broken, clean: a probe whose two clean runs differ (state it leaves behind, times,
+            # random ids) can't show a change, so it is "unstable", never "changed".
+            env = dict(ENV, RTC_COPY=copy)
             recover(run, copy)
-            c_status, _, clean = run_cmd(spec["probe"], copy, timeout, env)
-            result["probe"] = "unchanged" if (p_status, broken) == (c_status, clean) else "changed"
-            result["probe_broken"] = tail(broken, 10)
-            result["probe_clean"] = tail(clean, 10)
+            clean1 = run_cmd(spec["probe"], copy, timeout, env, pidfile)
+            apply()
+            broken = run_cmd(spec["probe"], copy, timeout, env, pidfile)
+            recover(run, copy)
+            clean2 = run_cmd(spec["probe"], copy, timeout, env, pidfile)
+            outcome = lambda r: (r[0], r[2])
+            if outcome(clean1) != outcome(clean2):
+                result["probe"] = "unstable"
+            else:
+                result["probe"] = "unchanged" if outcome(broken) == outcome(clean1) else "changed"
+            result["probe_broken"] = tail(broken[2], 10)
+            result["probe_clean"] = tail(clean1[2], 10)
     except Interrupted:
         result["tests"] = "interrupted"
     finally:
         recover(run, copy)
-        dirty = check_clean(run, copy, result["files"])
-        signal.signal(signal.SIGTERM, old_term)
+        dirty = check_clean(run, copy, files) if applied else []
+        for s_, h in old.items():
+            signal.signal(s_, h)
         if dirty:
             result["restore_failed"] = dirty
         if applied:  # a spec refused before any edit leaves no record
@@ -352,6 +446,8 @@ def evidence_problem(v, results):
         return "partly needs one failing breakage and one green breakage whose probe showed a change"
     if v["verdict"] == "static" and not any(r.get("check") == "fail" for r in mine):
         return "static needs a breakage that the check command failed on"
+    if v["verdict"] == "no test" and fail:
+        return "no test, but a breakage made a test fail (" + fail[0]["label"] + "), so a test reaches it"
     return None
 
 
@@ -393,7 +489,11 @@ def cmd_finish(a):
         verdicts.extend(data.get("verdicts", []) if isinstance(data, dict) else data)
 
     problems = []
+    seen = set()
     for v in verdicts:
+        if v.get("rule") in seen:
+            problems.append(f"{v.get('rule')}: more than one verdict")
+        seen.add(v.get("rule"))
         if v.get("verdict") not in VERDICTS:
             problems.append(f"{v.get('rule')}: unknown verdict {v.get('verdict')!r}")
             continue

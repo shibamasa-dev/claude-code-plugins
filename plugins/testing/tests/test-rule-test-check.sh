@@ -20,19 +20,26 @@ RUN="$T/repo/.context/testing/rule-test-check/r1"
 mkdir -p "$RUN" "$T/repo/src" && echo "    1| rule" > "$RUN/design.txt" && echo "code" > "$T/repo/src/a.py"
 ln -s "$T/repo/src/a.py" "$T/repo/.context/testing/rule-test-check/r1/link.txt"
 mkdir -p "$T/repo/.context/testing/rule-test-check/r2" && ln -s "$T/repo/src/a.py" "$T/repo/.context/testing/rule-test-check/r2/design.txt"
-guard() { # <agent_type or ""> <tool> <file_path> -> allow / deny
+echo "code" > "$T/repo/src/design.txt" && ln -s "$T/repo/src" "$T/repo/.context/testing/rule-test-check/r4"
+ln -s "$T/repo/src/a.py" "$RUN/rules.json"
+guard() { # <agent_type or ""> <tool> <file_path JSON value> -> allow / deny
   local agent=""; [ -n "$1" ] && agent="\"agent_type\":\"$1\","
-  out=$(printf '{%s"hook_event_name":"PreToolUse","cwd":"%s","tool_name":"%s","tool_input":{"file_path":"%s","command":"cat src/a.py"}}' \
-        "$agent" "$T/repo" "$2" "$3" | python3 "$GUARD")
+  local fp="\"$3\""; case "$3" in [0-9]*|\[*) fp="$3" ;; esac
+  out=$(printf '{%s"hook_event_name":"PreToolUse","cwd":"%s","tool_name":"%s","tool_input":{"file_path":%s,"command":"cat src/a.py"}}' \
+        "$agent" "$T/repo" "$2" "$fp" | python3 "$GUARD")
   if printf '%s' "$out" | grep -q '"permissionDecision": "deny"'; then echo deny; elif [ -z "$out" ]; then echo allow; else echo "other:$out"; fi
 }
 X=testing:rule-extractor
 row "extractor reads the run's design.txt" "$(guard $X Read "$RUN/design.txt")" allow
 row "extractor reads source code" "$(guard $X Read "$T/repo/src/a.py")" deny
-row "extractor reads code through .. from the run dir" "$(guard $X Read "$RUN/../../../../src/a.py")" deny
+row "extractor reads design.txt in a run dir that links to the source tree" "$(guard $X Read "$T/repo/.context/testing/rule-test-check/r4/design.txt")" deny
 row "extractor reads a design.txt that is a symlink to code" "$(guard $X Read "$T/repo/.context/testing/rule-test-check/r2/design.txt")" deny
 row "extractor reads another file in the run dir" "$(guard $X Read "$RUN/link.txt")" deny
+row "extractor writes a rules.json that links to code" "$(guard $X Write "$RUN/rules.json")" deny
+rm "$RUN/rules.json"
 row "extractor writes rules.json next to design.txt" "$(guard $X Write "$RUN/rules.json")" allow
+row "extractor sends a file_path that is not a string" "$(guard $X Read 42)" deny
+row "extractor edits a notebook" "$(guard $X NotebookEdit "$RUN/design.txt")" deny
 row "extractor writes rules.json in a dir without design.txt" "$(guard $X Write "$T/repo/.context/testing/rule-test-check/r3/rules.json")" deny
 row "extractor writes into the repository" "$(guard $X Write "$T/repo/src/a.py")" deny
 row "extractor runs Bash" "$(guard $X Bash "")" deny
@@ -46,6 +53,8 @@ tools=$(sed -n '/^---$/,/^---$/p' "$SRC/agents/rule-extractor.md" | sed -n 's/^t
 row "rule-extractor agent tools" "$(printf '%s' "$tools" | tr -d ' ')" "Read,Write"
 hook=$(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print(any("rule-extractor-guard.py" in h["command"] and set(e["matcher"].split("|")) >= {"Read","Write","Bash","Grep","Glob"} for e in d["hooks"]["PreToolUse"] for h in e["hooks"]))' "$SRC/hooks/hooks.json")
 row "guard wired to PreToolUse for Read, Write, Bash, Grep, Glob" "$hook" True
+nb=$(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print(any("rule-extractor-guard.py" in h["command"] and set(e["matcher"].split("|")) >= {"NotebookEdit","MultiEdit","WebFetch","WebSearch","Edit"} for e in d["hooks"]["PreToolUse"] for h in e["hooks"]))' "$SRC/hooks/hooks.json")
+row "guard wired for Edit, MultiEdit, NotebookEdit, WebFetch, WebSearch" "$nb" True
 
 # ---------------------------------------------------------------- rtc.py on the Python fixture
 R="$T/notes"; cp -R "$SRC/tests/fixtures/rule-test-check/notes-py" "$R"
@@ -121,6 +130,21 @@ for _ in $(seq 50); do [ -f "$RUN/journal/pending.json" ] && break; sleep 0.1; d
 kill -TERM $pid; wait $pid 2>/dev/null
 row "killed with SIGTERM: recorded as interrupted" "$(field tests < "$T/term.json")" interrupted
 row "killed with SIGTERM: copy restored at once" "$(grep -c SLOWDOWN "$COPY/notes/model.py")" 0
+: > "$LOG"; python3 "$RTC" break --run "$RUN" "$DEL" >/dev/null 2>&1
+row "after SIGTERM no test run is left running (log entries of the next break)" "$(grep -c . "$LOG")" 2
+# SIGKILL: the orphaned test run is stopped by the next command
+python3 "$RTC" break --run "$RUN" "$SLOW" >/dev/null 2>&1 & pid=$!
+for _ in $(seq 50); do [ -f "$RUN/journal/child.pid" ] && break; sleep 0.1; done
+pg=$(cat "$RUN/journal/child.pid"); kill -9 $pid; wait $pid 2>/dev/null
+python3 "$RTC" break --run "$RUN" "$DEL" >/dev/null 2>&1
+row "after SIGKILL the next break stops the orphaned test run" "$(kill -0 -"$pg" 2>/dev/null && echo running || echo stopped)" stopped
+# a probe whose clean runs differ (state it leaves behind) is unstable, never changed
+python3 - "$T" <<'PY'
+import json, sys
+json.dump({"rule": "R5", "label": "comment only", "edits": [{"file": "notes/model.py", "old": "TITLE_MAX = 120", "new": "TITLE_MAX = 120  # same"}],
+           "probe": "test -e marker && echo second || { touch marker; echo first; }"}, open(sys.argv[1] + "/state.json", "w"))
+PY
+row "probe that leaves state behind" "$(python3 "$RTC" break --run "$RUN" "$T/state.json" 2>/dev/null | field probe)" unstable
 
 # ---------------------------------------------------------------- finish: evidence, report, checksums
 cat > "$RUN/rules.json" <<'EOF'
@@ -139,6 +163,12 @@ row "finish says why" "$(grep -c 'probe showed that behavior changed' "$T/finish
 printf '[{"rule":"R1","verdict":"missed"}]' > "$T/v-caught.json"
 python3 "$RTC" finish --run "$RUN" --verdicts "$T/v-caught.json" >/dev/null 2>&1
 row "finish refuses missed for a rule whose breakage failed a test" "$?" 1
+printf '[{"rule":"R1","verdict":"no test"}]' > "$T/v-notest.json"
+python3 "$RTC" finish --run "$RUN" --verdicts "$T/v-notest.json" >/dev/null 2>&1
+row "finish refuses no test for a rule whose breakage failed a test" "$?" 1
+printf '[{"rule":"R1","verdict":"caught"},{"rule":"R1","verdict":"caught"}]' > "$T/v-dup.json"
+python3 "$RTC" finish --run "$RUN" --verdicts "$T/v-dup.json" >/dev/null 2>&1
+row "finish refuses two verdicts for one rule" "$?" 1
 printf '[{"rule":"R1","verdict":"caught"},{"rule":"R2","verdict":"missed","missing_test":"two teams; search from one returns none of the other","cause":"one of each thing in the test data"},{"rule":"R4","verdict":"no test","missing_test":"archive of a private and a public note holds only the public one"}]' > "$T/v.json"
 python3 "$RTC" finish --run "$RUN" --tokens 4321 --verdicts "$T/v.json" > "$T/finish.json" 2>&1
 row "finish with backed verdicts" "$?" 0
@@ -149,6 +179,24 @@ row "report: missed rule with its green breakage and missing test" "$(grep -c '|
 row "report: ambiguity listed" "$(grep -c '^- Line 17: ' "$REP")" 1
 row "report: time and tokens" "$(grep -cE 'min\)$|^- Tokens: 4321 ' "$REP")" 2
 row "report: should rules not given a verdict listed as not checked" "$(grep -cE '^- R(5|6) ' "$REP")" 2
-row "verdicts.tsv: line, severity, verdict" "$(sed -n 2p "$RUN/verdicts.tsv")" "$(printf '9\tmust\tmissed\tR2')"
+row "verdicts.tsv: line, severity, verdict, rule" "$(sed -n 2p "$RUN/verdicts.tsv" | tr '\t' /)" 9/must/missed/R2
 after=$(cd "$R" && find . \( -path ./.git -o -path ./.context \) -prune -o -type f -print | sort | xargs shasum | shasum)
 row "fixture files unchanged after the run (independent shasum)" "$([ "$after" = "$before" ] && echo same || echo differ)" same
+
+# ---------------------------------------------------------------- dependency directories and run ids
+L="$T/deps"; mkdir -p "$L/packages/ws" "$L/node_modules" "$L/.venv/lib/site-packages" "$L/src"
+echo 'module.exports = 1' > "$L/packages/ws/index.js"; echo orig > "$L/node_modules/cache.txt"
+ln -s "$L/packages/ws" "$L/node_modules/ws"
+printf '%s\n' "$L/src" > "$L/.venv/lib/site-packages/__editable__.app.pth"
+echo 'x = 1' > "$L/src/app.py"; echo design > "$L/design.md"
+python3 "$RTC" start --repo "$L" --design "$L/design.md" --test-cmd 'echo touched >> node_modules/cache.txt' --run-id d1 > "$T/d1.json" 2>/dev/null
+LC=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["copy"])' "$T/d1.json")
+row "test runs in the copy don't write the repository's node_modules" "$(cat "$L/node_modules/cache.txt")" orig
+where() { case "$1" in "$LC"/*) echo copy ;; *) echo repository ;; esac; }
+row "workspace link in the copy points into the copy" "$(where "$(readlink "$LC/node_modules/ws")")" copy
+row "editable-install path in the copy points into the copy" "$(grep -c "^$LC/src$" "$LC/.venv/lib/site-packages/__editable__.app.pth")" 1
+python3 "$RTC" finish --run "$L/.context/testing/rule-test-check/d1" >/dev/null 2>&1
+row "finish after a run with dependency directories" "$?" 0
+python3 "$RTC" start --repo "$L" --design "$L/design.md" --test-cmd true --run-id ../../x >/dev/null 2>&1
+row "a run id with .. is refused" "$?" 1
+row "the refused run id wrote nothing" "$([ -e "$L/.context/x" ] || [ -e "$L/x" ] && echo written || echo none)" none

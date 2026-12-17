@@ -34,7 +34,7 @@ The script is `${CLAUDE_PLUGIN_ROOT}/skills/rule-test-check/scripts/rtc.py` (cal
    python3 RTC start --repo <repo> --design <design.md> --test-cmd "<test command>" [--check-cmd "<check>"] [--run-id <id>]
    ```
 
-   It prints the run directory (`<repo>/.context/testing/rule-test-check/<run-id>/`, the run id defaults to the time) and the estimate. A red baseline stops here.
+   It prints the run directory (`<repo>/.context/testing/rule-test-check/<run-id>/`, the run id defaults to the time) and the estimate. Dependency directories (`node_modules`, `.venv`, `venv`) are copied as well, with links and editable-install paths that pointed into the repository pointed at the copy, so the tests in the copy load the copy's code; on a large `node_modules` the copy takes a while. A red baseline stops here.
 
 2. **Extract.** Dispatch the `testing:rule-extractor` agent with just the path `<run>/design.txt`. It writes `<run>/rules.json`. Don't give it the code, the tests or a summary of them, even to help: rules read through the code inherit the code's mistakes, and that blindness is what lets the report find where code and design part. The agent's tools are only Read and Write, and the plugin's `rule-extractor-guard` hook refuses any file but `design.txt` and `rules.json` of a run.
 
@@ -60,7 +60,7 @@ Writing tests or changing code is not this skill's job.
 
 ## Safety
 
-- Breakages run only in the temp copy. The user's files are never edited; `finish` proves it with checksums. If a run is killed, nothing in the repository changed; the next `break` or `finish` restores the copy from its journal, and `finish` still compares checksums.
+- Breakages run only in the temp copy. The user's files are never edited; `finish` proves it with checksums of every file outside `.git`, `.context` and the dependency directories. If a run is killed, nothing in the repository changed; the next `break` or `finish` stops the test run it left behind, restores the copy from its journal, and `finish` still compares checksums.
 - Nothing from the run leaves the machine through this skill: no uploads, no artifacts, no web requests. The report stays in `.context/`, which `start` adds to `.git/info/exclude`.
 
 ## Where files go

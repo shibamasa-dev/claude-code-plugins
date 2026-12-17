@@ -17,7 +17,9 @@ One verdict per rule. The reader acts on it: a `missed` or `partly` rule gets a 
 ## Telling them apart
 
 - **A green breakage is not yet a miss.** If the probe prints the same thing with and without the breakage, the rule is still kept somewhere else (a second check, a database constraint, a default). Find that place and break it as well. Only a green breakage that changed behavior counts against the tests.
-- **Timeouts and crashes are not catches.** `rtc.py` records a test run that hit its time limit as `timeout`, never as `fail`. Rerun it alone or leave the rule undecided and say so.
+- **A breakage has to break the rule, not the feature.** It should make the `breaks_if` outcome possible: another team's note shows up, a viewer's edit goes through. A change that makes the code fail to load, crash, or return nothing at all also fails tests, but it shows that the feature is tested, not that the rule is. Read `failed_output`: a failing assertion about the rule counts; an import error or a crash before any test ran does not, so rewrite the breakage.
+- **Timeouts are not catches.** `rtc.py` records a test run that hit its time limit as `timeout`, never as `fail`. Rerun it alone or leave the rule undecided and say so.
+- **An unstable probe shows nothing.** `rtc.py` runs the probe clean, broken, then clean again. When the two clean runs differ (the probe leaves files behind, prints times or random ids), the result is `unstable`; make the probe deterministic and break again.
 - **`missed` against `no test`**: `missed` when some test runs the code but asserts too little or uses data that can't show the break; `no test` when no test runs it at all.
 - **`code differs` against `rule wrong`**: both mean the code and the rule disagree. `rule wrong` needs evidence in the repository that the document is the side left behind (a dated decision in a comment, a changelog entry, a second statement in the document); otherwise it is `code differs`, and a person decides.
 - **A rule under several entry points** is `caught` only when each entry point was tried. One untested entry point makes it `partly`.
