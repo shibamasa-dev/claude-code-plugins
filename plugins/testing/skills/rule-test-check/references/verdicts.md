@@ -10,7 +10,7 @@ One verdict per rule. The reader acts on it: a `missed` or `partly` rule gets a 
 | `no test` | No test reaches the code that keeps the rule | none; say in `note` how you looked |
 | `static` | A type or dependency check fails on the breakage while the tests stay green | a breakage the check command failed on |
 | `by review` | A process rule no code keeps (approvals, who signs off) | none |
-| `outside` | Kept by a platform, a proxy or a library, not by this code | none; name what keeps it |
+| `outside` | Kept by a platform, a proxy or a library, not by this code (a rule outside the requested scope gets no verdict at all) | none; name what keeps it |
 | `code differs` | The code does something other than the rule says, and nothing shows which side is stale | none; cite the code line |
 | `rule wrong` | The document is the stale or contradictory side: it contradicts itself, or the repository records a later decision | none; cite what shows it |
 

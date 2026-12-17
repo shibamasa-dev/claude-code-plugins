@@ -16,7 +16,7 @@ Read `verdicts.md` first: it defines the verdicts and what evidence each one nee
 
 ## For each rule
 
-1. Find the code that keeps the rule and the tests that exercise it (Grep, Read). If the rule is outside the scope you were given, skip it: it will be listed as not checked.
+1. Find the code that keeps the rule and the tests that exercise it (Grep, Read). If the rule is outside the scope you were given, skip it and write no verdict for it; `finish` lists it under "Not checked in this run". (`outside` is a verdict about who keeps the rule, not about the scope.)
 2. Some rules need no breakage: a process rule is `by review`, a rule kept by a platform or library is `outside`, code that does something else than the rule is `code differs` (or `rule wrong` when the repository shows the document is the stale side), and code no test reaches is `no test`. Say what you found in `note`.
 3. Otherwise break it. Write a spec and run it:
 
