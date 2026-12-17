@@ -54,10 +54,13 @@ A refresh measures only files that changed and files loaded by tests that change
 
 Measured on an internal TypeScript server (38 source files, 190 tests, 289 breakages; Apple silicon, 12 cores, other work running), with Claude Opus 5.5:
 
-| | Time of the scripts | Output tokens of Claude |
-|---|---|---|
-| First build | 501 s | 10,006 (drafting the config 5,531, building and publishing 4,475) |
-| Refresh after one changed file | 21 s (one file, 11 breakages) | 2,098, the merge itself included |
+| | Time of the scripts | Output tokens of Claude | Cost of the session |
+|---|---|---|---|
+| Drafting the config, up to the user's approval | - | 5,531 | $0.59 |
+| First build, publishing onto an existing Artifact | 501 s | 4,475 | $1.44 |
+| Refresh after a merge that changed one file (the merge included) | 21 s (one file, 11 breakages) | 2,098 | $0.60 |
+
+Each session also read 0.5 to 0.8 million input tokens, almost all from the prompt cache. Creating the Artifact and declaring its database were not part of these runs.
 
 The time is mostly (number of breakages) × (time of one run of all tests), up to 14 breakages per file.
 
@@ -93,7 +96,7 @@ The fields of the config file, with an example and test commands for node, vites
 
 ## Requirements
 
-- macOS or Linux, `python3` 3.9 or later, `git`, Node.js 20 or later with `npm` (the parser is installed once from a lockfile)
+- macOS or Linux, `python3` 3.9 or later, `git`, Node.js with `npm`, tested with Node 24 (the parser is installed once from a lockfile)
 - A remote named `origin`, and a test runner that can write a JUnit report
 - A Claude plan with Artifacts
 
