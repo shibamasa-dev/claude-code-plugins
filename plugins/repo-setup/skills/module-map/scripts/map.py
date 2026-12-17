@@ -95,7 +95,13 @@ class Code:
         self.facts = read_code(language, base, self.source + self.tests + self.helpers)
         known = set(self.source)
         self.edges = [(a, b) for a in self.source for b in self.facts[a]["imports"] if b in known]
-        self.rules, against = design.rules(language, base, self.source)
+        self.rules, against, patterns = design.rules(language, base, self.source)
+        coarse = design.units(self.module, patterns)
+        if coarse:
+            raise MapError("The design map's components are coarser than the units the dependency rules tell apart:\n"
+                           + "\n".join(f"- {m} holds {', '.join(u)}" for m, u in coarse.items())
+                           + f"\nRefine {self.map} with repo-setup:design-flow (step structure), so that each component is one "
+                             "unit of the rules; the map is not built from coarser components")
         self.reverse = {e: against[e] for e in self.edges if e in against}
         self.loaded_by = {f: [] for f in self.source}
         self.closure = {t: self.reach(t) for t in self.tests}
@@ -329,6 +335,9 @@ def summary(config, code, data, counts, todo, results):
 def warnings(code):
     if not code.rules:
         print("no dependency rules in the root folder, so no direction is checked")
+    if not 5 <= len(code.modules) <= 15:
+        print(f"{len(code.modules)} components of the design map have code; a map reads best with about 5 to 15. If they do not "
+              "match how the code is divided, refine the map with repo-setup:design-flow (step structure)")
     for (a, b), rule in code.reverse.items():
         print(f"against the dependency rule {rule}: {a} -> {b}")
     for f, m in code.module.items():

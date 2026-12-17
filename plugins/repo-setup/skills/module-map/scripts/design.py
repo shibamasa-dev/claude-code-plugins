@@ -13,6 +13,7 @@ import re
 import subprocess
 import sys
 
+from config import UNCLASSIFIED
 from repo import MapError, git
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "codebase-doctor", "scripts"))
@@ -100,12 +101,13 @@ def read(top, commit, root):
 
 
 def rules(language, base, files, limit=300):
-    """(path of the linter config in root or None, {(from, to): rule name}) from the linter's own run.
-    The config is the source of the directions; when it is missing, no direction is declared."""
+    """(path of the linter config in root or None, {(from, to): rule name}, [the paths its rules start from]) from
+    the linter's own run. The side a rule starts from names a unit and what it may not use; the other side may name
+    a single file of a unit (its entry point), so it does not name units. The config is the source of the directions; when it is missing, no direction is declared."""
     names, binary = LINTERS[language]
     found = next((n for n in names if os.path.isfile(os.path.join(base, n))), None)
     if not found:
-        return None, {}
+        return None, {}, []
     if not os.path.isfile(os.path.join(base, binary)):
         raise MapError(f"{found} is in the root folder, but dependency-cruiser is not installed there in the copy: "
                        "make test.setup install the repository's dependencies")
@@ -118,4 +120,31 @@ def rules(language, base, files, limit=300):
         out = json.loads(r.stdout)
     except ValueError:
         raise MapError(f"dependency-cruiser gave no verdicts: {r.stderr.strip()[-600:]}")
-    return found, {(v["from"], v["to"]): v["rule"]["name"] for v in out.get("summary", {}).get("violations", []) if v.get("to")}
+    summary = out.get("summary", {})
+    used = summary.get("ruleSetUsed", {})
+    patterns = [p for rule in used.get("forbidden", []) + used.get("allowed", [])
+                for key in ("path", "pathNot") for p in as_list((rule.get("from") or {}).get(key))]
+    return found, {(v["from"], v["to"]): v["rule"]["name"] for v in summary.get("violations", []) if v.get("to")}, patterns
+
+
+def as_list(value):
+    return value if isinstance(value, list) else [value] if isinstance(value, str) else []
+
+
+def units(module_of, patterns):
+    """{component: [the units it holds]} for each component whose files the rules tell apart: a path pattern of a
+    rule matches some of its files and not others. A unit is the folder its files share. Patterns that refer to
+    another part of the rule ($1) or that Python cannot read are left out."""
+    found = []
+    for p in patterns:
+        if re.search(r"\$\d", p):
+            continue
+        try:
+            found.append(re.compile(p))
+        except re.error:
+            continue
+    groups = {}
+    for f, m in module_of.items():
+        if m != UNCLASSIFIED:
+            groups.setdefault(m, {}).setdefault(tuple(bool(r.search(f)) for r in found), []).append(f)
+    return {m: sorted({os.path.commonpath(fs) for fs in g.values()}) for m, g in sorted(groups.items()) if len(g) > 1}

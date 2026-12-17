@@ -96,6 +96,7 @@ These are the module map's:
 
 - TypeScript only for now. JavaScript files are ignored
 - A component's id must be its path under the settings' root; a component named otherwise is drawn as planned, and its files as unclassified
+- A component that holds files the dependency rules tell apart (a rule starts from some of its files and not others) stops the build, which names those units, so that the design map is refined with `design-flow`
 - Directions are read from dependency-cruiser's config in the settings' root, run from the repository's own install (`test.setup` installs it). Without that config no direction is checked, and the page says so
 - The test command and the setup command come from the settings file and run as they are. Use it on repositories you trust
 - "A test loads the file" is read from the imports. A file reached only through a child process or a computed `import()` shows as not loaded

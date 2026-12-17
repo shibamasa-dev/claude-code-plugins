@@ -131,6 +131,16 @@ class Build(unittest.TestCase):
         self.assertEqual(status, 1)
         self.assertIn("repo-setup:design-flow", output)
 
+    def test_design_map_coarser_than_the_rules_is_sent_to_design_flow(self):
+        # A rule that starts from one file of http: the rules tell that file apart, the design map does not
+        rules = json.loads(FILES["app/.dependency-cruiser.json"])
+        rules["forbidden"].append({"name": "label-uses-nothing", "severity": "error", "from": {"path": "^http/label\\.ts$"}, "to": {"path": "^domain/"}})
+        r = self.start(files={**FILES, "app/.dependency-cruiser.json": json.dumps(rules)})
+        status, output = r.map("check")
+        self.assertEqual(status, 1, output)
+        self.assertIn("- http holds http/label.ts, http/route.ts", output)
+        self.assertIn("repo-setup:design-flow", output)
+
     def test_failing_tests(self):
         r = self.start()
         r.build()
