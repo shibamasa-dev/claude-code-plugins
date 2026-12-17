@@ -1,4 +1,5 @@
 {
+  "mapTitle": "Module map",
   "covers": "Up to {pr} ({date}, {commit})",
   "showAll": "Show all",
   "legend": "Legend",

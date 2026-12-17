@@ -18,6 +18,8 @@ Run the scripts from anywhere in the repository. Below, `map.py` stands for
 CLAUDE_PLUGIN_DATA='${CLAUDE_PLUGIN_DATA}' python3 "${CLAUDE_PLUGIN_ROOT}/skills/module-map/scripts/map.py" <command> --settings '${user_config.module_map_settings}'
 ```
 
+In a repository that holds several projects (the unit codebase-doctor audits), each project has its own map, settings file (`.claude/module-map.json` in the project's folder) and Artifact: add `--project <the project's folder>` to every command for it, and the hooks follow each map on its own.
+
 They write to the plugin's data directory, fetch from origin, and on first use install a parser from npm, so a sandbox may have to let them through. A build can take minutes: run it in the background. The commands in the settings file come from the repository and are run as they are; in a repository the user does not trust, show them to the user first.
 
 ## Refresh
@@ -35,9 +37,9 @@ Then tell the user the link, the commit and PR it covers, and what changed that 
 ## Setup
 
 1. **Check the design.** The build finds the design map the way codebase-doctor does (`.claude/architecture.json`, or the markdown file with a components and a boundaries heading). Without one, it stops and names `repo-setup:design-flow`: run its step `structure` with the user rather than dividing the code yourself; it also picks up a design document the repository already has. If the map's component ids are names rather than paths, every disc would be planned and every file unclassified, so propose to the user to name each component by its folder in the map
-2. **Write the settings file** at `${user_config.module_map_settings}`. It holds only what the design and the rules do not: the root folder, the test command, labels in the user's language. [references/settings.md](references/settings.md) has every field and an example
+2. **Write the settings file** at `${user_config.module_map_settings}`, in the project's folder. It holds only what the design and the rules do not: the root folder, the test command, labels in the user's language. [references/settings.md](references/settings.md) has every field and an example
 3. `map.py check` shows how the files fall into the components and which dependencies the rules forbid, in seconds. A file in no component is shown as unclassified; tell the user, since the fix belongs in the design map
-4. Build as in Refresh, and create a new private Artifact from `index.html`. Declare a database on it that only the owner can write (the page does not read it; the history records go there)
+4. Build as in Refresh, and create a new private Artifact from `index.html`, named by the `title:` line the build prints (the same pattern for every map, so they sort together). Declare a database on it that only the owner can write (the page does not read it; the history records go there)
 5. Put the Artifact's URL in the settings file as `artifact`, then do steps 4 and 5 of Refresh
 6. Offer to commit the settings file, or keep it outside the repository (the setting `module_map_settings` with `{repo}`). Until a committed one is on the default branch, the one in the working tree is used
 

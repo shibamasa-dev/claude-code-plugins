@@ -1,6 +1,6 @@
 # The settings file
 
-JSON, holding only what neither the design map nor the dependency rules hold. Paths are relative to `root` and use `/`.
+JSON, holding only what neither the design map nor the dependency rules hold. It is at `.claude/module-map.json` in the project's folder (the setting `module_map_settings`), so each project of a repository has its own. Paths are relative to `root` and use `/`.
 
 ```json
 {
@@ -24,9 +24,9 @@ JSON, holding only what neither the design map nor the dependency rules hold. Pa
 
 | Field | Meaning | When left out |
 |---|---|---|
-| `root` | Folder the map covers: the component ids of the design map are paths under it, the dependency rules' config is in it, and the tests run there | the whole repository |
+| `root` | Folder the map covers, from the project's folder: the component ids of the design map are paths under it, the dependency rules' config is in it, and the tests run there | the project's folder |
 | `language` | `typescript` | `typescript` |
-| `title`, `lang`, `labels` | Page title, its language code, and any text of the page under the keys of [labels.json](../scripts/labels.json) | English |
+| `title`, `lang`, `labels` | Page title, its language code, and any text of the page under the keys of [labels.json](../scripts/labels.json) | English; the title is `mapTitle` (`Module map`), the repository's name, and the project's folder when it is not the top: `Module map: my-monorepo / apps/billing` |
 | `artifact` | URL of the published map | needed for a refresh |
 | `tests` | Globs of the test files | `**/*.test.*`, `**/*.spec.*`, `**/__tests__/**` |
 | `exclude` | Globs of files that are not source: test helpers, fixtures, generated code, tool settings | nothing |

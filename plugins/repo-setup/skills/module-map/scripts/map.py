@@ -10,6 +10,9 @@
 Everything is read from the default branch on origin at one commit, never from the working tree (read_config in
 repo.py names the one exception). build exits 0 when complete, 3 when a page was built but something could not be
 measured, 1 when there is no page.
+
+Each command takes --project DIR for one project of a repository that holds several: that project's settings file,
+map and Artifact are its own.
 """
 from __future__ import annotations
 
@@ -17,6 +20,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -160,13 +164,18 @@ def newest(top):
     return branch, commit
 
 
-def open_config(top, option, commit):
-    text, where = repo.read_config(top, option, commit)
+def open_config(top, args, commit):
+    """The settings of the map of args.project. Their root is a folder of the project; config["root"] is made a path
+    from the repository's top."""
+    text, where = repo.read_config(top, args.settings, args.project, commit)
     if text is None:
         raise MapError(f"No settings file at {where}")
     if where == "working tree":
         print("note: the settings file is not on the default branch yet; using the one in the working tree", file=sys.stderr)
-    return cfg.parse(text)
+    config = cfg.parse(text)
+    config["root"] = re.sub(r"^\.$", "", os.path.normpath(os.path.join(args.project, config["root"] or ".")))
+    config["project"] = args.project
+    return config
 
 
 def state_of(noticed, tried, loaded, fact):
@@ -232,7 +241,8 @@ def page_data(top, commit, config, code, steps, tests, results, problem):
             del f["room"]
     index = {f["path"]: n for n, f in enumerate(files)}
     return {
-        "title": config.get("title") or f"{repo.repo_name(top)} module map", "lang": config.get("lang", "en"),
+        "title": config.get("title") or f"{labels['mapTitle']}: {repo.repo_name(top)}"
+                 + ("" if config["project"] == "." else f" / {config['project']}"), "lang": config.get("lang", "en"),
         "labels": labels, "url": web_url(top), "commit": commit[:8], "problem": problem, "view": layout.VIEW,
         "often": often, "tests": len(tests), "modules": modules, "files": files,
         "external": [{"id": o["id"], "role": o.get("role", ""), **spot(o["id"])} for o in config.get("external", [])],
@@ -256,9 +266,10 @@ def write_page(out, data):
 def build(top, args):
     started = time.monotonic()
     _, commit = newest(top)
-    config = open_config(top, args.settings, commit)
+    config = open_config(top, args, commit)
     plan = design.read(top, commit, config["root"])
-    test, last = config["test"], {} if args.full else repo.load(top, "results.json")
+    here = repo.map_dir(top, args.project)
+    test, last = config["test"], {} if args.full else repo.load(here, "results.json")
     limit = test.get("timeLimitSeconds", TIME_LIMIT)
     with breakages.Copy() as copy:
         copy.export(top, commit, config["root"])
@@ -281,7 +292,7 @@ def build(top, args):
             if len(fresh) < len(todo):
                 problem = "timeLimit"
         data = page_data(top, commit, config, code, steps, tests, results, problem)
-    repo.save(top, "results.json", results)
+    repo.save(here, "results.json", results)
     counts = {s: sum(f["state"] == s for f in data["files"]) for s in ("green", "yellow", "red", "none", "gray")}
     record = {"commit": commit, "pr": steps[-1]["pr"] if steps else None, "date": steps[-1]["date"] if steps else None, "counts": counts}
     os.makedirs(args.out, exist_ok=True)
@@ -290,11 +301,13 @@ def build(top, args):
         json.dump(record, f)
     # What `published` records, kept with the page so that another build in between cannot stand in for it.
     # watch: the paths a merge must touch to make this page out of date
-    inside, _ = repo.locate_config(top, args.settings)
+    inside, _ = repo.locate_config(top, args.settings, args.project)
     rules = code.rules and "/".join(p for p in (config["root"], code.rules) if p)
     with open(os.path.join(args.out, "build.json"), "w", encoding="utf-8") as f:
-        json.dump({"commit": commit, "complete": not problem, "watch": [p for p in (config["root"] or ".", plan["map"], rules, inside) if p]}, f)
+        json.dump({"commit": commit, "complete": not problem, "project": args.project,
+                   "watch": [p for p in (config["root"] or ".", plan["map"], rules, inside) if p]}, f)
     summary(config, code, data, counts, todo, results)
+    print(f"title: {data['title']}")
     print(f"built: {os.path.join(args.out, 'index.html')} from {commit[:8]} in {time.monotonic() - started:.0f} s")
     print(f"record for the Artifact's database: history/{commit[:8]} = {json.dumps(record)}")
     missing = [f for f in todo if f not in results]
@@ -328,7 +341,7 @@ def warnings(code):
 
 def check(top, args):
     _, commit = newest(top)
-    config = open_config(top, args.settings, commit)
+    config = open_config(top, args, commit)
     plan = design.read(top, commit, config["root"])
     with breakages.Copy() as copy:
         copy.export(top, commit, config["root"])
@@ -347,7 +360,7 @@ def check(top, args):
 
 def source_hash(top, args):
     _, commit = newest(top)
-    config = open_config(top, args.settings, commit)
+    config = open_config(top, args, commit)
     path = "/".join(p for p in (config["root"], args.file) if p)
     print(digest(git(top, "show", f"{commit}:{path}", text=False)))
     return 0
@@ -359,12 +372,13 @@ def published(top, args):
             last = json.load(f)
     except (OSError, ValueError):
         raise MapError(f"No build in {args.out}")
-    state = repo.load(top, "state.json")
-    state["published"], state["watch"] = last["commit"], last["watch"]
+    here = repo.map_dir(top, last["project"])
+    state = repo.load(here, "state.json")
+    state["published"], state["watch"], state["project"] = last["commit"], last["watch"], last["project"]
     pending = state.get("pending")
     if last["complete"] and pending and repo.contains(top, last["commit"], pending["commit"]):
         del state["pending"]
-    repo.save(top, "state.json", state)
+    repo.save(here, "state.json", state)
     print(f"recorded: the Artifact shows {last['commit'][:8]}" + ("" if last["complete"] else "; parts are unmeasured, so the refresh stays pending"))
     return 0
 
@@ -374,6 +388,7 @@ def main():
     p.add_argument("command", choices=["check", "build", "hash", "published"])
     p.add_argument("file", nargs="?")
     p.add_argument("--settings", default=os.environ.get("CLAUDE_PLUGIN_OPTION_MODULE_MAP_SETTINGS", ""))
+    p.add_argument("--project", default=".", help="the project's folder, from the repository's top, when the repository holds several")
     p.add_argument("--out")
     p.add_argument("--full", action="store_true", help="measure every file again")
     args = p.parse_args()
@@ -383,6 +398,7 @@ def main():
     try:
         if not top:
             raise MapError("Not inside a git repository")
+        args.project = repo.project_path(args.project)
         return {"check": check, "build": build, "hash": source_hash, "published": published}[args.command](top, args)
     except MapError as e:
         print(f"error: {e}", file=sys.stderr)

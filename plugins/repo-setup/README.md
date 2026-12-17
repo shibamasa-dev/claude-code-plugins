@@ -41,7 +41,7 @@ Drag slides the map, wheel or pinch zooms, a click on a disc or ball opens its r
 
 **Green is not a pass mark.** The breakages are mechanical. A file whose tests notice all of them can still let a dangerous behavior through, which is what the `!` badges are for.
 
-Modules, their responsibilities and the allowed directions are written once: in the design map (`design-flow`'s step `structure`, found as codebase-doctor finds it) and in the dependency linter's config in the settings' root. Changing either changes the next page. Without a design map the skill sends you to `design-flow`. A small settings file holds the rest (test command, labels in your language, the Artifact's URL).
+Modules, their responsibilities and the allowed directions are written once: in the design map (`design-flow`'s step `structure`, found as codebase-doctor finds it) and in the dependency linter's config in the settings' root. Changing either changes the next page. Without a design map the skill sends you to `design-flow`. A small settings file holds the rest (test command, labels in your language, the Artifact's URL). In a repository that holds several projects, each project has its own settings file, map and Artifact, all named `Module map: <repository> / <project>` (in your language).
 
 Scripts do the reading and measuring, without AI. They read the default branch on origin at one commit and break a copy in a temporary folder, so your files and uncommitted work are not touched. The copy is removed at the end and when the run is interrupted; what a killed run leaves is removed by the next one. A refresh measures again a file when it changed, or when a test that loads it, or anything that test loads, changed; it keeps the other results, and what the time limit did not reach is gray.
 
@@ -56,7 +56,7 @@ Each session also read 0.5 to 0.8 million input tokens, almost all from the prom
 
 ## Hooks
 
-The first hooks of this plugin, all for `module-map`. They act only in a repository that has the module map's settings file and whose map was published from this machine; elsewhere they return before reading anything from the network.
+The first hooks of this plugin, all for `module-map`. They act only in a repository that has the module map's settings file and whose map was published from this machine; elsewhere they return before reading anything from the network. Each map is followed on its own, so a merge that touches one project asks about that project's map only.
 
 | Hook | When | What it does |
 |---|---|---|
@@ -71,7 +71,7 @@ The first hooks of this plugin, all for `module-map`. They act only in a reposit
 | Key | Default | Meaning |
 |---|---|---|
 | `shared_venv_dir` | `~/.venvs` | Folder for venvs that more than one repo or worktree uses, one per purpose. python-venv puts shared venvs here and its inventory scans it. Empty means `~/.venvs` |
-| `module_map_settings` | `.claude/module-map.json` | Where module-map's settings file is. To keep it outside the repository, use a path with `{repo}`, such as `~/module-maps/{repo}.json`. Its fields are in [references/settings.md](skills/module-map/references/settings.md) |
+| `module_map_settings` | `.claude/module-map.json` | Where module-map's settings file is, from the project's folder. To keep it outside the repository (then one map per repository), use a path with `{repo}`, such as `~/module-maps/{repo}.json`. Its fields are in [references/settings.md](skills/module-map/references/settings.md) |
 
 ### Where files go
 

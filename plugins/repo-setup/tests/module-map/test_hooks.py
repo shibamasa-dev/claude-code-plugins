@@ -25,7 +25,7 @@ class Base(unittest.TestCase):
         self.addCleanup(os.environ.pop, "CLAUDE_PLUGIN_DATA", None)
         os.makedirs(self.repo.out, exist_ok=True)
         with open(os.path.join(self.repo.out, "build.json"), "w", encoding="utf-8") as f:
-            json.dump({"commit": commit, "complete": complete, "watch": WATCH}, f)
+            json.dump({"commit": commit, "complete": complete, "project": ".", "watch": WATCH}, f)
         status, output = self.repo.map("published", "--out", self.repo.out)
         self.assertEqual(status, 0, output)
 
@@ -89,6 +89,33 @@ class Hooks(Base):
         self.assertIn("1 merge behind", self.repo.hook("SessionStart", source="startup"))
         self.repo.merge_elsewhere({"app/main.ts": "export const a = 1;\n"})
         self.assertIn("2 merges behind", self.repo.hook("SessionStart", source="startup"))
+
+
+class TwoProjects(unittest.TestCase):
+    """A repository that holds two projects, each with its own settings and published map."""
+
+    def setUp(self):
+        files = {"README.md": "x\n"}
+        for project in ("apps/a", "apps/b"):
+            files.update({f"{project}/app/main.ts": "export {};\n", f"{project}/.claude/module-map.json": json.dumps(CONFIG)})
+        self.repo = Repo(files=files, config=None)
+        self.addCleanup(self.repo.close)
+        commit = self.repo.git("rev-parse", "HEAD").strip()
+        for project in ("apps/a", "apps/b"):
+            os.makedirs(self.repo.out, exist_ok=True)
+            with open(os.path.join(self.repo.out, "build.json"), "w", encoding="utf-8") as f:
+                json.dump({"commit": commit, "complete": True, "project": project,
+                           "watch": [f"{project}/app", f"{project}/.claude/module-map.json"]}, f)
+            status, output = self.repo.map("published", "--out", self.repo.out)
+            self.assertEqual(status, 0, output)
+
+    def test_a_merge_asks_about_the_map_of_its_project_only(self):
+        self.repo.merge_elsewhere({"apps/b/app/main.ts": "export const b = 1;\n"})
+        self.repo.hook("PostToolUse", **MERGE)
+        reason = json.loads(self.repo.hook("Stop"))["reason"]
+        self.assertIn("the module map of apps/b", reason)
+        self.assertNotIn("apps/a", reason)
+        self.assertEqual(self.repo.hook("SessionStart", source="startup").count("behind"), 1)
 
 
 class WithoutConfig(Base):

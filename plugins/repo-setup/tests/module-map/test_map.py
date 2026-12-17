@@ -63,6 +63,21 @@ class Build(unittest.TestCase):
             got = {p: (f["state"], f["noticed"], f["tried"]) for p, f in page["by"].items()}
             self.assertEqual(got, {PRICE: ("green", 2, 2), ROUTE: ("red", 1, 3), LABEL: ("red", 0, 1), MAIN: ("none", 0, 0), TYPES: ("gray", 0, 0)})
 
+    def test_each_project_has_its_own_map(self):
+        # A second project in the same repository, with its own design map, rules and settings file
+        billing = {f"apps/billing/{p}": t for p, t in FILES.items() if p.startswith(("app/", "docs/"))}
+        billing["apps/billing/docs/design/architecture.md"] = FILES["docs/design/architecture.md"].replace("Sends invoices", "Sends bills")
+        r = self.start(files={**FILES, **billing, "apps/billing/.claude/module-map.json": json.dumps(CONFIG)})
+        status, output, page = r.build("--project", "apps/billing")
+        self.assertEqual(status, 0, output)
+        self.assertEqual(page["title"], "Module map: work / apps/billing")
+        self.assertEqual([(m["id"], m["role"]) for m in page["planned"]], [("invoices", "Sends bills")])
+        self.assertEqual(sorted(page["by"]), sorted(f[len("app/"):] for f in FILES if f.startswith("app/") and f.endswith(".ts") and ".test." not in f))
+        status, output, page = r.build()
+        self.assertEqual((status, page["title"]), (0, "Module map: work"), output)
+        # Its own results, not the other project's: every file a test loads is measured (price, route, label)
+        self.assertEqual(self.measured(output), 3)
+
     def test_refresh_measures_only_what_changed(self):
         r = self.start()
         r.build()
