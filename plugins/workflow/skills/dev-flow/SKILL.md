@@ -15,7 +15,7 @@ review_after: 2027-04-06
 |---|---|---|
 | 1. Take the request | Tell an issue from a verbal request | issue-ops |
 | 2. Structural-change check | If it is a structural change, get a GO from architecture review. Do not open an implementation PR before the GO | this SKILL |
-| 3. Implement and verify | Run the repo's checks and reread your own diff. For a bug fix, follow "Bug fixes"; state why the change is safe ("Why the change is safe") | this SKILL |
+| 3. Implement and verify | Run the repo's checks and reread your own diff. For a bug fix, follow "Bug fixes"; state why the change is safe ("Why the change is safe"); for a new outside call or error path, say which log tells why it failed ("If it fails, which log tells why?") | this SKILL |
 | 4. Open the PR | Put `Closes` / `Refs` and `Arch-Review:` in the body | this SKILL |
 | 5. Wait for review and CI | Route by how heavy the diff is (light: Claude reviews; heavy: ask the review tools), then wait for those results and CI | pr-review-triage |
 | 6. Evaluate and fix findings | Check and judge each finding, keep a response table in the PR body. If you fixed at least the threshold number of heavy findings, re-review → back to 5 | pr-review-triage |
@@ -92,6 +92,13 @@ Things the user decides (whether to make an issue, the GO from architecture revi
 - In the PR body, state the single fact the change's safety rests on and how far you checked it: pointed at the line (`file:line`), walked the bad case and showed it can't be reached, or ran code that fails if the fact is false. If you only asserted it, write "unverified".
 - Before removing or loosening a guard, retry, or timeout, find the commit that added it (`git blame`) and read its PR or issue. It may handle a failure you haven't seen.
 
+**If it fails, which log tells why?** Asked only when the diff adds an outside call (HTTP, a database, a queue, a cloud API, a credential or certificate) or a new error path.
+
+- Whoever gets the failure in production may have only the log to go on. In the PR body, name the log line that leads them to the cause and say whether it carries enough to find it (where in the code, which call) without logging user content.
+- Example: "If it fails: `src/billing/sync.ts:88` logs `invoice fetch failed` with the status code and the stack, so an expired API key shows as a 401 from that call. The response body is not logged."
+- "None" is an answer: write it, and the reviewer decides. Add logging only as far as this PR's own new path needs it, not for failures no one has seen.
+- A diff with no outside call and no new error path is not asked, and its PR body says nothing about logs.
+
 ## 4. Open the PR
 
 **Before opening a new PR, check its granularity.** Many review tools count their limits by PRs opened or pushes, so more PRs use up more quota.
@@ -112,7 +119,7 @@ Create it with the connector's `create_pull_request`. If the repo has a PR templ
   - Not a structural change: `Arch-Review: not-needed — <reason>`
   - Structural change with a GO: `Arch-Review: approved — <where the GO is (link to the issue, design doc, or message)>`
 
-Also put in the body the safety fact from step 3, "Why the change is safe", and one line `Nearest existing feature: <name or path> — reuse / extend / new (<why>)` (the hook checks neither).
+Also put in the body the safety fact from step 3, "Why the change is safe", the answer to "If it fails, which log tells why?" when step 3 asks it, and one line `Nearest existing feature: <name or path> — reuse / extend / new (<why>)` (the hook checks neither).
 
 **In repos where the tools' automatic review is ON (`review-auto: on`), route before opening the PR.** Following pr-review-triage 2.1, if it is light (and `review-light:` includes `claude`), open it with the `review:light` label. Adding the label after opening may be too late for the tool's first automatic review. The connector's `create_pull_request` cannot pass labels, so only in this case open it with `gh pr create --label review:light`.
 
