@@ -52,12 +52,12 @@ Scripts do the reading and measuring, without AI. They read the default branch o
 
 A refresh measures only files that changed and files loaded by tests that changed, and keeps the other results. What the time limit did not reach is gray.
 
-Measured on an internal TypeScript server (@@SIZE@@; Apple silicon, 12 cores):
+Measured on an internal TypeScript server (38 source files, 190 tests, 289 breakages; Apple silicon, 12 cores, other work running), with Claude Opus 5.5:
 
 | | Time of the scripts | Output tokens of Claude |
 |---|---|---|
-| First build | @@T1@@ | @@K1@@ |
-| Refresh after one changed file | @@T2@@ | @@K2@@ |
+| First build | 501 s | 10,006 (drafting the config 5,531, building and publishing 4,475) |
+| Refresh after one changed file | 21 s (one file, 11 breakages) | 2,098, the merge itself included |
 
 The time is mostly (number of breakages) × (time of one run of all tests), up to 14 breakages per file.
 
