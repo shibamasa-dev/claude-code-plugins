@@ -307,6 +307,7 @@ def cmd_start(a):
         baseline(a, state, copy, pidfile)
     except Interrupted:
         sys.exit("start was interrupted; its test run was stopped. Start a new run.")
+    state["ready"] = True
     save(os.path.join(run, "state.json"), state)
     print_start(state, lines, rewritten)
 
@@ -395,6 +396,8 @@ def cmd_break(a):
         sys.exit(f"no run at {a.run}")
     if state.get("finished"):
         sys.exit("this run is finished; start a new one")
+    if not state.get("ready"):
+        sys.exit("this run's start did not finish (no green baseline); start a new run")
     with open(a.spec) as f:
         spec = json.load(f)
     copy = state["copy"]
