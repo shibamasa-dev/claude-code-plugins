@@ -50,7 +50,7 @@ They act only in a repository that has the config file and whose map was publish
 
 Scripts do the reading and measuring, without AI. They read the default branch on origin at one commit and break a copy in a temporary folder, so your files and uncommitted work are not touched. The copy is removed at the end and when the run is interrupted; what a killed run leaves is removed by the next one.
 
-A refresh measures only files that changed and files loaded by tests that changed, and keeps the other results. What the time limit did not reach is gray.
+A refresh measures again a file when it changed, or when a test that loads it, or anything that test loads, changed. It keeps the other results. What the time limit did not reach is gray.
 
 Measured on an internal TypeScript server (38 source files, 190 tests, 289 breakages; Apple silicon, 12 cores, other work running), with Claude Opus 5.5:
 
@@ -58,9 +58,9 @@ Measured on an internal TypeScript server (38 source files, 190 tests, 289 break
 |---|---|---|---|
 | Drafting the config, up to the user's approval | - | 5,531 | $0.59 |
 | First build, publishing onto an existing Artifact | 501 s | 4,475 | $1.44 |
-| Refresh after a merge that changed one file (the merge included) | 21 s (one file, 11 breakages) | 2,098 | $0.60 |
+| Refresh after a merge that changed one file (the merge included) | 203 s (10 files, 79 breakages: the changed file and the files loaded by the same tests) | 2,098 | $0.60 |
 
-Each session also read 0.5 to 0.8 million input tokens, almost all from the prompt cache. Creating the Artifact and declaring its database were not part of these runs.
+Each session also read 0.5 to 0.8 million input tokens, almost all from the prompt cache. Creating the Artifact and declaring its database were not part of these runs. The tokens of the refresh were measured when it still measured only the changed file (21 s); the steps Claude takes are the same.
 
 The time is mostly (number of breakages) × (time of one run of all tests), up to 14 breakages per file.
 
@@ -88,6 +88,7 @@ The fields of the config file, with an example and test commands for node, vites
 - "A test loads the file" is read from the imports. A file reached only through a child process or a computed `import()` shows as not loaded
 - The page contains file names, test names and PR titles. It is private until you share it
 - The page loads three.js from jsDelivr (with integrity hashes), so it needs a connection and WebGL
+- A source file that is a symbolic link out of the mapped folder is not broken, so it stays gray
 - One run of all tests is needed per breakage. With a suite that takes minutes, raise `timeLimitSeconds` and build again to continue, or point the test command at the fast tests
 - Tests that fail now and then distort the colors
 - With node's runner, a test that only holds subtests is not counted itself

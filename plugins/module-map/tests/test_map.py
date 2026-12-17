@@ -60,7 +60,8 @@ class Build(unittest.TestCase):
     def test_refresh_measures_only_what_changed(self):
         r = self.start()
         r.build()
-        cases = [("a source file", {"app/" + LABEL: FILES["app/" + LABEL].replace("open", "due")}, 1),
+        # route.test.ts loads route, price and label, so a change to one of them can change what the others' breakages do
+        cases = [("a source file, so the files loaded by the same tests", {"app/" + LABEL: FILES["app/" + LABEL].replace("open", "due")}, 3),
                  ("a test, so the files it loads", {"app/http/route.test.ts": FILES["app/http/route.test.ts"] + "// more\n"}, 3),
                  ("nothing the tests load", {"app/" + MAIN: "export {};\n"}, 0)]
         for what, change, files in cases:
@@ -69,6 +70,18 @@ class Build(unittest.TestCase):
                 _, output, page = r.build()
                 self.assertEqual(self.measured(output), files, output)
                 self.assertEqual(page["files"], r.build("--full")[2]["files"])
+
+    def test_link_out_of_the_copy_is_not_broken(self):
+        r = self.start()
+        outside = os.path.join(r.dir, "flag.ts")
+        with open(outside, "w", encoding="utf-8") as f:
+            f.write("export const on = (n: number) => n > 1;\n")
+        os.symlink(outside, os.path.join(r.top, "app", "http", "flag.ts"))
+        r.commit({"app/http/flag.test.ts": 'import test from "node:test";\nimport assert from "node:assert";\nimport { on } from "./flag.ts";\ntest("two is on", () => assert.ok(on(2)));\n'})
+        page = r.build()[2]
+        self.assertEqual((page["by"]["http/flag.ts"]["state"], page["by"]["http/flag.ts"]["tried"]), ("gray", 0))
+        with open(outside, encoding="utf-8") as f:
+            self.assertEqual(f.read(), "export const on = (n: number) => n > 1;\n")
 
     def test_red_line_and_unclassified(self):
         r = self.start()
@@ -85,8 +98,8 @@ class Build(unittest.TestCase):
         r.commit({"app/" + PRICE: FILES["app/" + PRICE].replace("100", "101")})
         status, output, page = r.build()
         self.assertEqual((status, page["problem"]), (3, "testsFail"), output)
-        # price changed and cannot be measured; label did not change, so it keeps its result
-        self.assertEqual((page["by"][PRICE]["state"], page["by"][LABEL]["state"]), ("gray", "red"))
+        # Nothing can be measured. label did not change, but route.test.ts loads it together with price, so it is due again
+        self.assertEqual((page["by"][PRICE]["state"], page["by"][LABEL]["state"]), ("gray", "gray"))
 
     def test_time_limit(self):
         test = {"command": "sleep 5; " + CONFIG["test"]["command"], "timeLimitSeconds": 1}

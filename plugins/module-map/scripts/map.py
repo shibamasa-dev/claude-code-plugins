@@ -106,9 +106,11 @@ class Code:
             return digest(f.read())
 
     def key(self, path):
-        """Changes when the file, or a test that loads it (helpers included), or the way of measuring changes."""
-        helpers = set(self.helpers)
-        behind = sorted({p for t in self.loaded_by[path] for p in self.closure[t] & helpers | {t}})
+        """Changes when the file, a test that loads it or anything that test loads, or the way of measuring changes.
+
+        Another source file the same test loads counts too: it can change whether a breakage here is noticed.
+        """
+        behind = sorted({p for t in self.loaded_by[path] for p in self.closure[t]} - {path})
         parts = [self.config["test"]["command"], str(breakages.PER_FILE), reader_version(self.config), self.hash(path)]
         return digest("\n".join(parts + [f"{p} {self.hash(p)}" for p in behind]).encode())
 
@@ -251,7 +253,10 @@ def build(top, args):
         limit = test.get("timeLimitSeconds", TIME_LIMIT)
         tests, passed, seconds = breakages.run_tests(copy, test["command"], limit)
         keys = {f: code.key(f) for f in code.source}
-        can = [f for f in code.source if code.facts[f]["places"] and code.loaded_by[f]]
+        # A file that is a link out of the copy is not broken: the write would reach the file it points to
+        inside = os.path.realpath(copy.base) + os.sep
+        can = [f for f in code.source if code.facts[f]["places"] and code.loaded_by[f]
+               and os.path.realpath(os.path.join(copy.base, f)).startswith(inside)]
         results = {f: last[f] for f in can if last.get(f, {}).get("key") == keys[f]}
         todo = sorted((f for f in can if f not in results), key=lambda f: -len(of_file(steps, f)[1]))
         problem = "timeLimit" if seconds is None else "" if passed else "testsFail"
