@@ -32,6 +32,11 @@ row "17b is weighted in test" "$(yn phase_has test)" yes
 row "17b is weighted in release" "$(yn phase_has release)" yes
 
 # The test policy: its path is in testcase-generator's layout only
-row "testcase-generator's layout names test-policy.md" "$(yn grep -q 'knowledge/test-policy.md' "$LAYOUT")" yes
+# The layout is in the testing plugin; an installed copy of this plugin has no sibling to read
+if [ -f "$LAYOUT" ]; then
+  row "testcase-generator's layout names test-policy.md" "$(yn grep -q 'knowledge/test-policy.md' "$LAYOUT")" yes
+else
+  echo "  testcase-generator's layout: not checked (the testing plugin is not next to this one)"
+fi
 row "codebase-doctor does not name the policy's path" "$(grep -c 'test-policy.md' "$DOCTOR")" 0
 row "codebase-doctor's Check 6 points at the layout" "$(yn grep -q 'perspectives-common.md' "$DOCTOR")" yes

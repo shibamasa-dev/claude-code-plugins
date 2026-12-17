@@ -100,7 +100,7 @@ Look for manifests anywhere under the project root (a monorepo's `apps/web/packa
 
 Layers are the verification layers the phase needs at least, defined in `references/verification-layers.md`.
 
-State the detected phase in the report. Checks outside the weighted set still run, but fixes for them are proposed at lower priority. In `setup`, rate checks 2–6 `[SKIP]` with the reason "no application code or design yet; 6 is checked from `design` on, 2–5 from `build` on". In `design`, instead: rate checks 2–5 `[SKIP]` with the reason "prototype code; checked from `build` on", and report each other check outside the weighted set as one line with its rating and no fix proposal.
+State the detected phase in the report. Checks outside the weighted set still run, but fixes for them are proposed at lower priority. In `setup`, rate checks 2–6 `[SKIP]` with the reason "phase `setup`; 6 is checked from `design` on, 2–5 from `build` on". In `design`, instead: rate checks 2–5 `[SKIP]` with the reason "prototype code; checked from `build` on", and report each other check outside the weighted set as one line with its rating and no fix proposal.
 
 ### Step 2: Select Applicable Checks
 
@@ -255,6 +255,8 @@ What this check asks grows with the phase: in `setup` it is `[SKIP]` (Step 1c), 
 
 **Where the policy lives is not defined here**: it is in the same layout 6b reads (section 7 of the `testcase-generator` skill's `references/perspectives-common.md`, testing plugin). **Presence only for the file itself — never rate the quality of its content.** Without the testing plugin, report the policy parts as "not checked: the testing plugin, which defines where the test policy lives, is not installed", and rate the rest.
 
+The policy is drafted from the design document, so it is asked for only where the project has one (a design map or design document, the one Check 18 reads) or already has a policy. Without either, report "test policy: not checked (no design document to draft it from)" and rate the rest of Check 6 as before.
+
 From `build` on, when the policy exists, two more questions, both reported by path:
 
 - **Test files that fit no layer.** Each test file added after the policy's first commit (`git log --diff-filter=A`) should fit one of the layers the policy describes; list each one that fits none. Test files older than the policy are not judged.
@@ -262,7 +264,7 @@ From `build` on, when the policy exists, two more questions, both reported by pa
 
 Rating:
 
-- **In `design`**: `[PASS]` the policy exists, `[WARN]` it does not, `[SKIP]` without the testing plugin. No `[FAIL]` here: no policy yet is the normal state of the phase, not a broken suite, so it does not star the other checks
+- **In `design`**: `[PASS]` the policy exists, `[WARN]` it does not, `[SKIP]` without the testing plugin or without a design document. No `[FAIL]` here: no policy yet is the normal state of the phase, not a broken suite, so it does not star the other checks
 - **From `build` on**: `[FAIL]` no tests, no runner, or the tests don't run; `[WARN]` the tests run but the policy is missing, a test file fits no layer, or an entry point has no test; `[PASS]` everything that was checked holds (name what was not checked)
 - **Fix**: for a missing policy, propose drafting it from the design document, with the three parts filled from this project: its layers in its own words, the things that must never happen written out one by one from the design's must rules (the reader judges the list by reading it, so not just their count), and the from-the-rules sentence, and hand the writing to `testcase-generator` (testing plugin); without the testing plugin, say the policy's location comes from it and how to install it. For an unfit test file, the user decides whether it moves into a layer or the policy gains one. For an entry point without a test, propose an integration test through it. The doctor writes neither the policy nor tests
 
