@@ -122,13 +122,15 @@ class Code:
         with open(os.path.join(self.base, path), "rb") as f:
             return digest(f.read())
 
-    def key(self, path):
-        """Changes when the file, a test that loads it or anything that test loads, or the way of measuring changes.
+    def key(self, path, inputs):
+        """Changes when the file, a test that loads it or anything that test loads, the files that are not code, or the
+        way of measuring changes.
 
-        Another source file the same test loads counts too: it can change whether a breakage here is noticed.
+        Another source file the same test loads counts too: it can change whether a breakage here is noticed. So does
+        any file that is not code (inputs): a test may read it, and which one cannot be told from the imports.
         """
         behind = sorted({p for t in self.loaded_by[path] for p in self.closure[t]} - {path})
-        parts = [self.config["test"]["command"], str(breakages.PER_FILE), reader_version(self.config), self.hash(path)]
+        parts = [self.config["test"]["command"], str(breakages.PER_FILE), reader_version(self.config), inputs, self.hash(path)]
         return digest("\n".join(parts + [f"{p} {self.hash(p)}" for p in behind]).encode())
 
     def own_tests(self, tests):
@@ -283,7 +285,10 @@ def build(top, args):
         code = Code(config, copy.base, plan)
         steps = history(top, commit, config["root"])
         tests, passed, seconds = breakages.run_tests(copy, test["command"], limit)
-        keys = {f: code.key(f) for f in code.source}
+        code_files = set(code.source + code.tests + code.helpers)
+        listing = git(top, "ls-tree", "-r", f"{commit}:{config['root']}").splitlines()
+        inputs = digest("\n".join(line for line in listing if line.split("\t", 1)[1] not in code_files).encode())
+        keys = {f: code.key(f, inputs) for f in code.source}
         # A file that is a link out of the copy is not broken: the write would reach the file it points to
         inside = os.path.realpath(copy.base) + os.sep
         can = [f for f in code.source if code.facts[f]["places"] and code.loaded_by[f]

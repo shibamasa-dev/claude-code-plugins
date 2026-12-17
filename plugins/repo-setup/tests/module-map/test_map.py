@@ -84,7 +84,8 @@ class Build(unittest.TestCase):
         # route.test.ts loads route, price and label, so a change to one of them can change what the others' breakages do
         cases = [("a source file, so the files loaded by the same tests", {"app/" + LABEL: FILES["app/" + LABEL].replace("open", "due")}, 3),
                  ("a test, so the files it loads", {"app/http/route.test.ts": FILES["app/http/route.test.ts"] + "// more\n"}, 3),
-                 ("nothing the tests load", {"app/" + MAIN: "export {};\n"}, 0)]
+                 ("nothing the tests load", {"app/" + MAIN: "export {};\n"}, 0),
+                 ("a file that is not code, which a test may read", {"app/domain/rates.json": "{}\n"}, 3)]
         for what, change, files in cases:
             with self.subTest(what):
                 r.commit(change)
