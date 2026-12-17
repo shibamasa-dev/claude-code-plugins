@@ -48,7 +48,6 @@ SKIP = {".git", ".context", "__pycache__", ".pytest_cache", ".mypy_cache"}
 LINK = {"node_modules", ".venv", "venv"}
 RUN_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 # Python must not reuse bytecode compiled before a breakage (its cache is keyed on whole-second mtimes).
-ENV = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
 
 VERDICTS = ["caught", "partly", "missed", "no test", "static", "by review", "outside", "code differs",
             "rule wrong"]
@@ -64,15 +63,16 @@ def now():
 
 
 def files_of(root):
-    """Relative paths of every file under root, skipping SKIP and LINK directories."""
+    """Relative paths of every file and symlink under root, skipping SKIP and LINK directories.
+
+    A symlink is listed itself (to a file or a directory) and never followed."""
     out = []
     for d, dirs, files in os.walk(root):
         dirs[:] = sorted(x for x in dirs if x not in SKIP and x not in LINK)
-        for f in files:
+        for f in files + [x for x in dirs if os.path.islink(os.path.join(d, x))]:
             p = os.path.join(d, f)
-            if os.path.islink(p) or not os.path.isfile(p):
-                continue
-            out.append(os.path.relpath(p, root))
+            if os.path.islink(p) or os.path.isfile(p):
+                out.append(os.path.relpath(p, root))
     return sorted(out)
 
 
@@ -85,7 +85,37 @@ def sha(path):
 
 
 def manifest(root):
-    return {p: sha(os.path.join(root, p)) for p in files_of(root)}
+    """Checksum of each file; for a symlink, where it points."""
+    out = {}
+    for p in files_of(root):
+        path = os.path.join(root, p)
+        out[p] = "link:" + os.readlink(path) if os.path.islink(path) else sha(path)
+    return out
+
+
+def rebase(value, repos, copy):
+    """value with a leading repository path (in any of its spellings) replaced by the copy's path."""
+    for repo in repos:
+        if value == repo or value.startswith(repo + os.sep):
+            return copy + value[len(repo):]
+    return value
+
+
+def copy_env(state):
+    """The environment for commands run in the copy: every path into the repository found in an
+    environment variable (an activated venv's PATH and VIRTUAL_ENV, PYTHONPATH, NODE_PATH, ...) points
+    at the copy instead, so the tests run the copy's code and tools."""
+    repos, copy = state["repo_paths"], state["copy"]
+
+    def one(part):
+        new = rebase(part, repos, copy)
+        if new == part and os.path.isabs(part):  # spelled through a link, such as /tmp for /private/tmp
+            real = os.path.realpath(part)
+            new = rebase(real, repos, copy) if rebase(real, repos, copy) != real else part
+        return new
+    env = {k: os.pathsep.join(one(part) for part in v.split(os.pathsep)) for k, v in os.environ.items()}
+    env["PYTHONDONTWRITEBYTECODE"] = "1"
+    return env
 
 
 def load(path, default=None):
@@ -110,14 +140,14 @@ def kill_group(pgid):
         pass
 
 
-def run_cmd(cmd, cwd, timeout, env=None, pidfile=None):
+def run_cmd(cmd, cwd, timeout, env, pidfile=None):
     """Run a shell command in its own process group. Returns (status, seconds, output).
 
     The process group is written to pidfile while it runs, so a later call can stop it if this one is
     killed, and it is killed here whenever this function leaves early (timeout, signal, error)."""
     start = time.time()
     p = subprocess.Popen(cmd, shell=True, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                         env=env or ENV, start_new_session=True)
+                         env=env, start_new_session=True)
     if pidfile:
         with open(pidfile, "w") as f:
             f.write(str(p.pid))
@@ -171,12 +201,11 @@ def repoint(root, repos, copy):
             path = os.path.join(d, name)
             if os.path.islink(path):
                 target = os.readlink(path)
-                for repo in repos:
-                    if os.path.isabs(target) and (target == repo or target.startswith(repo + os.sep)):
-                        os.remove(path)
-                        os.symlink(copy + target[len(repo):], path)
-                        changed.append(os.path.relpath(path, copy))
-                        break
+                new = rebase(target, repos, copy) if os.path.isabs(target) else target
+                if new != target:
+                    os.remove(path)
+                    os.symlink(new, path)
+                    changed.append(os.path.relpath(path, copy))
             elif name in files and (name.endswith(".pth") or name.startswith("__editable__")
                                     or os.path.basename(d) in ("bin", "Scripts", ".bin")):
                 try:
@@ -222,14 +251,22 @@ def cmd_start(a):
     save(os.path.join(run, "manifest.json"), before)
 
     copy = tempfile.mkdtemp(prefix=f"rtc-{run_id}-")
-    for rel in before:
-        dst = os.path.join(copy, rel)
-        os.makedirs(os.path.dirname(dst), exist_ok=True)
-        shutil.copy2(os.path.join(repo, rel), dst)
-    t0 = time.time()
-    rewritten = []
     # the repository as resolved and as given (a link such as /tmp -> /private/tmp gives two spellings)
     repo_paths = sorted({repo, os.path.abspath(a.repo).rstrip(os.sep)}, key=len, reverse=True)
+    for rel in before:
+        src, dst = os.path.join(repo, rel), os.path.join(copy, rel)
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        if os.path.islink(src):
+            # a link into the repository points at the same place in the copy; one leaving it keeps its target
+            target = os.readlink(src)
+            whole = os.path.normpath(os.path.join(os.path.dirname(src), target))
+            inside = rebase(whole, [repo], copy) != whole
+            os.symlink(target if not os.path.isabs(target) and inside
+                       else rebase(whole, repo_paths, copy), dst)
+        else:
+            shutil.copy2(src, dst)
+    t0 = time.time()
+    rewritten = []
     for d, dirs, _ in os.walk(repo):
         for x in list(dirs):
             if x in LINK:
@@ -238,14 +275,14 @@ def cmd_start(a):
                 rewritten += repoint(os.path.join(copy, rel), repo_paths, copy)
         dirs[:] = [x for x in dirs if x not in SKIP and x not in LINK]
 
-    state = {"repo": repo, "design": os.path.relpath(design, repo), "copy": copy, "run": run,
+    state = {"repo": repo, "repo_paths": repo_paths, "design": os.path.relpath(design, repo), "copy": copy, "run": run,
              "test_cmd": a.test_cmd, "check_cmd": a.check_cmd, "started": now(), "started_ts": time.time(),
              "baseline": [], "dependency_copy_seconds": round(time.time() - t0, 1),
              "dependency_paths_repointed": rewritten}
     save(os.path.join(run, "state.json"), state)
 
     for _ in range(2):
-        status, secs, out = run_cmd(a.test_cmd, copy, a.timeout)
+        status, secs, out = run_cmd(a.test_cmd, copy, a.timeout, copy_env(state))
         state["baseline"].append({"tests": status, "seconds": secs})
         if status != "pass":
             save(os.path.join(run, "state.json"), state)
@@ -254,7 +291,7 @@ def cmd_start(a):
                      "from this failure. Fix the command, or exclude the failing or flaky tests from it, and "
                      "start a new run.")
     if a.check_cmd:
-        status, secs, out = run_cmd(a.check_cmd, copy, a.timeout)
+        status, secs, out = run_cmd(a.check_cmd, copy, a.timeout, copy_env(state))
         state["baseline_check"] = {"check": status, "seconds": secs}
         if status != "pass":
             save(os.path.join(run, "state.json"), state)
@@ -379,13 +416,13 @@ def cmd_break(a):
         apply()
         applied = True
         timeout = max(a.timeout, 10 * max(b["seconds"] for b in state["baseline"]))
-        status, secs, out = run_cmd(state["test_cmd"], copy, timeout, pidfile=pidfile)
+        status, secs, out = run_cmd(state["test_cmd"], copy, timeout, copy_env(state), pidfile)
         result.update({"tests": status, "seconds": secs})
         if status == "fail":
             result["failed_output"] = tail(out)
         result["check"] = "not run"
         if status == "pass" and state.get("check_cmd"):
-            cstatus, _, cout = run_cmd(state["check_cmd"], copy, timeout, pidfile=pidfile)
+            cstatus, _, cout = run_cmd(state["check_cmd"], copy, timeout, copy_env(state), pidfile)
             result["check"] = cstatus
             if cstatus == "fail":
                 result["check_output"] = tail(cout, 10)
@@ -393,7 +430,7 @@ def cmd_break(a):
         if status == "pass" and result["check"] != "fail" and spec.get("probe"):
             # clean, broken, clean: a probe whose two clean runs differ (state it leaves behind, times,
             # random ids) can't show a change, so it is "unstable", never "changed".
-            env = dict(ENV, RTC_COPY=copy)
+            env = dict(copy_env(state), RTC_COPY=copy)
             recover(run, copy)
             clean1 = run_cmd(spec["probe"], copy, timeout, env, pidfile)
             apply()

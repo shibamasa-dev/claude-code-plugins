@@ -189,14 +189,23 @@ echo 'module.exports = 1' > "$L/packages/ws/index.js"; echo orig > "$L/node_modu
 ln -s "$L/packages/ws" "$L/node_modules/ws"
 printf '%s\n' "$L/src" > "$L/.venv/lib/site-packages/__editable__.app.pth"
 echo 'x = 1' > "$L/src/app.py"; echo design > "$L/design.md"
-python3 "$RTC" start --repo "$L" --design "$L/design.md" --test-cmd 'echo touched >> node_modules/cache.txt' --run-id d1 > "$T/d1.json" 2>/dev/null
+echo real > "$L/real.txt"; ln -s real.txt "$L/config.txt"; ln -s src "$L/lib"
+mkdir -p "$L/.venv/bin"; printf '#!/bin/sh\necho tool\n' > "$L/.venv/bin/whereami"; chmod +x "$L/.venv/bin/whereami"
+# tests run with the repository's venv activated, as they would from a developer's shell
+VENVCMD='test "$(cd "$(dirname "$(command -v whereami)")/../.." && pwd -P)" = "$(pwd -P)"'
+PATH="$L/.venv/bin:$PATH" VIRTUAL_ENV="$L/.venv" python3 "$RTC" start --repo "$L" --design "$L/design.md" --test-cmd "$VENVCMD" --run-id d0 >/dev/null 2>&1
+row "with the repository's venv activated, commands in the copy run the copy's venv" "$?" 0
+python3 "$RTC" finish --run "$L/.context/testing/rule-test-check/d0" >/dev/null 2>&1
+python3 "$RTC" start --repo "$L" --design "$L/design.md" --test-cmd 'echo touched >> node_modules/cache.txt && cat config.txt lib/app.py >/dev/null' --run-id d1 > "$T/d1.json" 2>/dev/null
+row "links to a file and a directory inside the repository exist in the copy" "$?" 0
 LC=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["copy"])' "$T/d1.json")
 row "test runs in the copy don't write the repository's node_modules" "$(cat "$L/node_modules/cache.txt")" orig
 where() { case "$1" in "$LC"/*) echo copy ;; *) echo repository ;; esac; }
 row "workspace link in the copy points into the copy" "$(where "$(readlink "$LC/node_modules/ws")")" copy
 row "editable-install path in the copy points into the copy" "$(grep -c "^$LC/src$" "$LC/.venv/lib/site-packages/__editable__.app.pth")" 1
+row "a relative link inside the repository stays relative in the copy" "$(readlink "$LC/config.txt")" real.txt
 python3 "$RTC" finish --run "$L/.context/testing/rule-test-check/d1" >/dev/null 2>&1
-row "finish after a run with dependency directories" "$?" 0
+row "finish after a run with dependency directories and links" "$?" 0
 python3 "$RTC" start --repo "$L" --design "$L/design.md" --test-cmd true --run-id ../../x >/dev/null 2>&1
 row "a run id with .. is refused" "$?" 1
 row "the refused run id wrote nothing" "$([ -e "$L/.context/x" ] || [ -e "$L/x" ] && echo written || echo none)" none
