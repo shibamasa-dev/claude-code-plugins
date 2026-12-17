@@ -2,6 +2,17 @@
 
 Change history of the repo-setup plugin (named devtools up to 0.2.2). Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the `version` in plugin.json.
 
+## [0.15.0] - 2026-12-17
+
+### Added
+- codebase-doctor (Check 17b, trouble table): in `test` and `release`, reports whether the project has its trouble table, presence only and never its contents; the finding names where the table goes, read from verification-skill-builder. `[SKIP]` in other phases and in a repository with nothing that runs (#231).
+- verification-skill-builder: owns the trouble table (`references/trouble-table.md`: `docs/operations/troubles.md` in the project root, with the columns expected trouble / how it is noticed / which log narrows the cause / last caused and confirmed). It creates the table with no rows and says why (a guessed row reads as checked), even when no verify skill is built. The verify skill it builds gets a step per row that causes the trouble in the isolated run, checks that the named log points to the cause, keeps it as evidence and writes the date; a row whose log does not point to the cause is reported as not traced, and one that needs production or credentials as unverified (#231).
+- codebase-doctor (Check 6, at the test milestone): recommends the rule-to-test check (`rule-test-check`, testing plugin) and the module map, each with its cost read from that skill or README, and says plainly when the testing plugin is not installed or when the module map does not apply (not TypeScript, no design map) (#229).
+- `tests/test-trouble-table.sh`: the trouble table's template has no rows, its location and the test policy's location each live in one file, and 17b is weighted in `test` and `release`.
+
+### Changed
+- codebase-doctor (Check 6, Testing) grows with the phase: in `setup` checks 2–6 are `[SKIP]` with a reason, so Testing no longer fails in an empty repository and stars every other check; in `design` it asks for a test policy drafted from the design document (what each layer of tests covers, what must never happen, tests written from the rules) and proposes one, rated `[WARN]` when absent; from `build` on, when the policy exists, it also lists test files added after the policy that fit none of its layers and entry points the architecture names that no test drives. The policy is asked for only where a design document exists. The policy's location comes from testcase-generator's layout; without the testing plugin that part is reported as not checked (#229).
+
 ## [0.14.0] - 2026-12-17
 
 ### Added

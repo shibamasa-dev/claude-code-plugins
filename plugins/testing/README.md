@@ -50,6 +50,7 @@ Both are dispatched by `rule-test-check`.
 | full-test-gate's marker for a failed `origin` lookup | `<git common dir>/full-test-gate-origin-miss` | No |
 | full-test-gate's record of origin's last answer (the default branch and its commit then) | `<git common dir>/full-test-gate-origin-head` | No |
 | `rule-test-check` runs (rules, breakage log, verdicts, report) | `<repo>/.context/testing/rule-test-check/<run-id>/`, excluded from git through `.git/info/exclude`; the temp copy goes to the system temp directory and is removed by `finish` | No |
+| The project's own test knowledge that `testcase-generator` reads (perspectives, UI terms, playbook, test policy) | `.claude/knowledge/` in the project | No |
 | Test cases from `testcase-generator` | next to the repo's existing test-case files, else `docs/testcases/<topic>.md`; the session scratchpad when you only want to read them | No |
 
 ```bash

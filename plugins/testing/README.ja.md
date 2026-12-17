@@ -50,6 +50,7 @@
 | `origin` を引けなかった印 | `<git common dir>/full-test-gate-origin-miss` | 消えない |
 | origin が最後に答えた既定ブランチと、そのときのコミット | `<git common dir>/full-test-gate-origin-head` | 消えない |
 | `rule-test-check` の各回（ルール・壊した記録・判定・レポート） | `<リポ>/.context/testing/rule-test-check/<run-id>/`。`.git/info/exclude` で git から外す。一時コピーはシステムの一時ディレクトリに作り、`finish` が消す | 消えない |
+| `testcase-generator` が読むプロジェクト固有の知識（観点・画面の用語・プレイブック・テスト方針） | プロジェクトの `.claude/knowledge/` | 消えない |
 | `testcase-generator` のテストケース | リポに既にあるテストケースのファイルの隣、無ければ `docs/testcases/<テーマ>.md`。読むだけで残さないならセッションの scratchpad | 消えない |
 
 ```bash
