@@ -18,7 +18,7 @@ Skills and hooks for designing and running tests.
 | `testcase-generator` | Writing Gherkin test cases from specs, code or PRs |
 | `rule-test-check` | Checking, rule by rule, whether the tests notice when the design is broken: it breaks each rule in a temp copy and reports caught / partly / missed / no test and the other verdicts, with the missing test per gap |
 
-- **rule-test-check** never edits the repository. Breakages run in a copy under the system temp directory, one at a time (a lock serializes matchers that run in parallel), and `rtc.py finish` compares the repository's checksums with those taken at the start. The test command must pass twice before anything is broken; exclude a flaky test in the command. A full run on a large design costs hundreds of thousands of tokens; `start` prints an estimate, and a scope (one module, only must rules) cuts it
+- **rule-test-check** never edits the repository. Breakages run in a copy under the system temp directory, one at a time (a lock serializes matchers that run in parallel), and `rtc.py finish` compares the repository's checksums with those taken at the start. The test command must pass twice before anything is broken; exclude a flaky test in the command. Commands run from the copy's root, so they take paths relative to the repository (one that names the repository's own path is refused). A full run on a large design costs hundreds of thousands of tokens; `start` prints an estimate, and a scope (one module, only must rules) cuts it
 
 ## Hooks
 

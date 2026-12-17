@@ -34,6 +34,8 @@ The script is `${CLAUDE_PLUGIN_ROOT}/skills/rule-test-check/scripts/rtc.py` (cal
    python3 RTC start --repo <repo> --design <design.md> --test-cmd "<test command>" [--check-cmd "<check>"] [--run-id <id>]
    ```
 
+   Both commands run from the copy's root, so write paths relative to the repository; a command that names the repository's own path would run the original, and `start` refuses it. Variables that point into the repository (an activated venv's `PATH`, `VIRTUAL_ENV`, `PYTHONPATH`) are pointed at the copy for every command.
+
    It prints the run directory (`<repo>/.context/testing/rule-test-check/<run-id>/`, the run id defaults to the time) and the estimate. Dependency directories (`node_modules`, `.venv`, `venv`) are copied as well, with links and editable-install paths that pointed into the repository pointed at the copy, so the tests in the copy load the copy's code; on a large `node_modules` the copy takes a while. A red baseline stops here.
 
 2. **Extract.** Dispatch the `testing:rule-extractor` agent with just the path `<run>/design.txt`. It writes `<run>/rules.json`. Don't give it the code, the tests or a summary of them, even to help: rules read through the code inherit the code's mistakes, and that blindness is what lets the report find where code and design part. The agent's tools are only Read and Write, and the plugin's `rule-extractor-guard` hook refuses any file but `design.txt` and `rules.json` of a run.

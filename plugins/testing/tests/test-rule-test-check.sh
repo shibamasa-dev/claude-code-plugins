@@ -239,6 +239,14 @@ json.dump({"rule": "R2", "label": "probe runs long", "edits": edit,
 PY
 python3 "$RTC" break --run "$RUN2" "$T/absprobe.json" >/dev/null 2>&1
 row "a probe that names the repository by its absolute path is refused" "$?" 1
+mkdir -p "$RUN2/probes" && echo 'echo probe' > "$RUN2/probes/p.sh"
+python3 - "$T" "$RUN2" <<'PY'
+import json, sys
+json.dump({"rule": "R1", "label": "probe kept in the run directory",
+           "edits": [{"file": "notes/model.py", "old": "TITLE_MAX = 120", "new": "TITLE_MAX = 120  # same"}],
+           "probe": "sh " + sys.argv[2] + "/probes/p.sh"}, open(sys.argv[1] + "/runprobe.json", "w"))
+PY
+row "a probe kept in the run directory is run" "$(python3 "$RTC" break --run "$RUN2" "$T/runprobe.json" 2>/dev/null | field probe)" unchanged
 out=$(python3 "$RTC" break --run "$RUN2" --timeout 2 "$T/checkslow.json" 2>/dev/null)
 row "check command that timed out" "$(printf '%s' "$out" | field check)" timeout
 row "no probe after a check that timed out" "$(printf '%s' "$out" | field probe)" "not run"

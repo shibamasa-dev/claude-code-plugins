@@ -103,7 +103,12 @@ def rebase(value, repos, copy):
 
 
 def names_repository(cmd, state):
-    """A command that names the repository by its absolute path would run the original, not the copy."""
+    """A command that names the repository by its absolute path would run the original, not the copy.
+    The run directory is allowed: probes are kept there and read the copy through $RTC_COPY."""
+    if state.get("run"):
+        rel = os.path.relpath(state["run"], state["repo"])
+        for repo in state["repo_paths"]:
+            cmd = cmd.replace(os.path.join(repo, rel), "")
     return any(repo in cmd for repo in state["repo_paths"])
 
 
