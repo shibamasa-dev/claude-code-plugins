@@ -2,6 +2,11 @@
 
 Change history of the testing plugin. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the `version` in plugin.json.
 
+## [0.8.0] - 2026-12-17
+
+### Added
+- testcase-generator: `test-policy.md` in the project-specific layer (`.claude/knowledge/`), the project's test policy drafted from its design document: what each layer of tests covers, the things that must never happen, and that tests are written from those rules. codebase-doctor (repo-setup) reads its location here (#229).
+
 ## [0.7.0] - 2026-12-17
 
 ### Added

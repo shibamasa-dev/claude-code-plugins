@@ -1,8 +1,8 @@
 ---
 name: verification-skill-builder
-description: Builds a project's own real-app verification skill (`.claude/skills/verify-<app>/`) that drives the app the way its users do — a launch that isolates the run, a doctor that says whether it is safe to drive, commands run in the order of a script, evidence that is observed rather than trusted, and a cleanup that stops only what it started — plus a feature map of action → command → observed result. Use when codebase-doctor reports no real-app verification path, or for "make a verification skill for this repo", "prove this CLI works end to end", "script how to run the real app", or in Japanese 「検証スキルを作って」「verify スキルを作って」「実アプリで動作確認する手順をスキルにしたい」「台本どおりに CLI を叩いて確かめたい」.
-last_reviewed: 2026-10-30
-review_after: 2027-04-30
+description: Builds a project's own real-app verification skill (`.claude/skills/verify-<app>/`) that drives the app the way its users do — a launch that isolates the run, a doctor that says whether it is safe to drive, commands run in the order of a script, evidence that is observed rather than trusted, and a cleanup that stops only what it started — plus a feature map of action → command → observed result, and a step per row of the project's trouble table that causes the trouble and checks that the log tells the cause. Use when codebase-doctor reports no real-app verification path, or for "make a verification skill for this repo", "prove this CLI works end to end", "script how to run the real app", or in Japanese 「検証スキルを作って」「verify スキルを作って」「実アプリで動作確認する手順をスキルにしたい」「台本どおりに CLI を叩いて確かめたい」.
+last_reviewed: 2026-12-17
+review_after: 2027-06-17
 ---
 
 # verification-skill-builder — build a project's own real-app verification skill
@@ -16,7 +16,7 @@ Its reader is another agent, busy with some other task, meeting this app for the
 The result is a few helper scripts and a feature map, often several hundred lines. Build it only where that weight pays off:
 
 - **Build**: an app with several user-facing commands or screens whose correct behavior depends on running them in order (a scheduled job made of steps, a CLI that keeps state between runs, a service with multi-step flows).
-- **Don't build**: a library, a single-command tool, or an app whose unit and integration tests already run the user's path end to end. Say so in one line, offer to record that decision in one line of the project's CLAUDE.md (codebase-doctor then stops proposing it), and stop.
+- **Don't build**: a library, a single-command tool, or an app whose unit and integration tests already run the user's path end to end. Say so in one line, offer to record that decision in one line of the project's CLAUDE.md (codebase-doctor then stops proposing it), set up the trouble table (step 3b) if the app runs somewhere it can fail, and stop.
 
 ## 1. Read the repo before asking the user
 
@@ -65,6 +65,14 @@ Run it before driving and whenever something looks off. Never drive a run that D
 - Removes the run directory and keeps the evidence.
 - Compares a fingerprint of the production state taken at launch with one taken now, and exits non-zero when it changed or could not be taken.
 
+**Troubles** — one step per row of the trouble table (step 3b), each run inside the isolated run like any other step:
+
+- Cause the trouble the row names, in the run directory or against a stand-in (a settings file with a typo, a stand-in service that refuses the key or never answers, an input that makes the code raise). Never cause it against a production service.
+- Check that the log or output the row names points to the cause, and keep that log as evidence.
+- When it does, write the date into the row's last column. When it does not (the log shows that something failed but not where or why), leave the date empty and report the row as not traced: that is the finding the table exists for.
+- A row that can only be caused in production or with someone's credentials (a real certificate expiring, a permission revoked on a real account) is listed under `unverified: needs <what>`, with its date left empty.
+- With no rows yet, say "no trouble steps: the trouble table has no rows" in the run's result. That is not a pass.
+
 **Helpers** — mark each bundled script runnable (`chmod +x`) and give its exact call in the skill body.
 
 ## 3. Start the feature map
@@ -77,9 +85,17 @@ Create `features/README.md` and one file per user-facing feature, three to five 
 - **Journeys that need someone's credentials or touch production external services** (real logins, sending messages, payments, writes to shared storage) are not driven. List them under `Gotchas` as `unverified: needs <what>`.
 - Never weaken a journey to make it pass. A missing precondition is a failure, with the reason in `Gotchas`.
 
+## 3b. The trouble table
+
+The table lists the troubles the project expects: how each is noticed, which log narrows the cause, and when it was last caused and confirmed. Its location and template are in [references/trouble-table.md](references/trouble-table.md).
+
+- If the table exists, read its rows and write one Troubles step per row (step 2). Don't add, remove or reword rows.
+- If it does not, create it from the template, with the header row only, and tell the user so. Don't fill in rows yourself, not even likely ones: a guessed row reads as a trouble someone expected and checked, and codebase-doctor passes the table once it exists. Rows come from people who expect or have seen the trouble.
+- Don't add logging to the app for a row. Logging is added only after a trouble was caused and could not be traced, and that is the project's change to make, not this skill's.
+
 ## 4. Prove it once before handing over
 
-Follow the new skill's own steps end to end: Launch → Doctor → Drive one feature from the map → Evidence → Cleanup.
+Follow the new skill's own steps end to end: Launch → Doctor → Drive one feature from the map and every Troubles step that can run → Evidence → Cleanup.
 
 - After Cleanup, list the evidence directory. If cleanup removed the proof, this step fails.
 - Run Cleanup after failed attempts too, so they don't leave processes or directories behind.
@@ -94,16 +110,18 @@ Until it has run cleanly several times, the skill is unfinished.
 - Path of the new skill and its files
 - The proof runs: how many, the duration and the pass or fail result of each run, and for one run its ID, each step's exit code, where the evidence is, and that it survived cleanup
 - Stand-ins and journeys left unverified
+- Per trouble-table row: traced (with the date written), not traced (what the log showed and what it lacked), or unverified (what it needs); or that the table has no rows yet
 - Bugs in the app found along the way, reported only (this skill does not change the app under test)
 
 ## 6. Keep it current
 
-When a feature is removed or renamed, delete or rename its feature-map row and its verification step in the same change. A map that still lists a removed feature fails every run for the wrong reason.
+When a feature is removed or renamed, delete or rename its feature-map row and its verification step in the same change. A map that still lists a removed feature fails every run for the wrong reason. When a row is added to the trouble table, add its Troubles step.
 
 ## Boundaries with other skills
 
 | To do this | Use |
 |---|---|
 | Find out whether a repo has a verification skill at all | `codebase-doctor` (Check 17) |
+| Find out whether a repo has a trouble table | `codebase-doctor` (Check 17b) |
 | Design test cases and their perspectives | `testcase-generator` (testing plugin) |
 | Launch the app once to look at a change | the app's own run command; this skill is for a repeatable, scripted proof |

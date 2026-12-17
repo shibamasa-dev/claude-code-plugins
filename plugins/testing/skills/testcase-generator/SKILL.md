@@ -202,7 +202,7 @@ printf '{"tool_name":"Write","tool_input":{"file_path":"<path to the artifact>"}
 
 ## Set up the project-specific layer (first time only)
 
-If you use `codebase-doctor` from the repo-setup plugin, set this up when its Check 6b reports "the specific layer is missing", or when you notice there are no specific perspectives once design starts. **The single source for the location is the "Project-specific perspectives" section of `references/perspectives-common.md`** (this file does not redefine the paths).
+If you use `codebase-doctor` from the repo-setup plugin, set this up when its Check 6b reports "the specific layer is missing" or its Check 6 reports no test policy, or when you notice there are no specific perspectives once design starts. **The single source for the location is the "Project-specific perspectives" section of `references/perspectives-common.md`** (this file does not redefine the paths).
 
 ### What to put there
 
@@ -211,6 +211,7 @@ If you use `codebase-doctor` from the repo-setup plugin, set this up when its Ch
 | `perspectives.md` | **Where this product actually broke**. "This screen tends to break here", "this calculation goes wrong under this condition" | Always |
 | `ui-terms.md` | Mapping between internal names ⇔ names shown on screen | Only for projects with a screen |
 | `playbook.md` | Preconditions for running the tests (credentials, initial data, required permissions) and which order pays off | When tests exist or you move on to execution |
+| `test-policy.md` | The project's test policy, drafted from its design document before tests are written: what each layer of tests covers (unit, integration through the real entry point, end to end) in this stack's words, the things that must never happen (the design's must rules), and that tests are written from those rules, not from the code. Unlike the files above it has a source to draft from, so draft it from the design with the user; where the design says nothing, leave the section empty | From the design phase on |
 
 ### ⚠️ Do not fill the contents by guessing
 
