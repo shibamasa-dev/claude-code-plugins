@@ -11,7 +11,7 @@ The map is for someone who lets an agent write most of the code and wants to kee
 Run the scripts from anywhere in the repository. Below, `map.py` stands for
 
 ```bash
-CLAUDE_PLUGIN_DATA='${CLAUDE_PLUGIN_DATA}' python3 "${CLAUDE_PLUGIN_ROOT}/scripts/map.py" <command> --config '${user_config.config_path}'
+CLAUDE_PLUGIN_DATA='${CLAUDE_PLUGIN_DATA}' python3 "${CLAUDE_PLUGIN_ROOT}/skills/module-map/scripts/map.py" <command> --config '${user_config.module_map_settings}'
 ```
 
 They write to the plugin's data directory, fetch from origin, and on first use install a parser from npm, so a sandbox may have to let them through. A build can take minutes: run it in the background. The command in the config file comes from the repository and is run as it is; in a repository the user does not trust, show it to them first.
@@ -30,7 +30,7 @@ Then tell the user the link, the commit and PR it covers, and what changed that 
 
 ## Setup
 
-1. **Draft the config file** at `${user_config.config_path}`. [references/config.md](references/config.md) has every field and an example. Read the design documents and the repository's own dependency rules before dividing it: a reader should recognize the modules from them. Write roles and labels in the user's language
+1. **Draft the config file** at `${user_config.module_map_settings}`. [references/config.md](references/config.md) has every field and an example. Read the design documents and the repository's own dependency rules before dividing it: a reader should recognize the modules from them. Write roles and labels in the user's language
 2. `map.py check` shows how the files fall into the modules and what breaks the declared direction, in seconds. Fix the config until nothing is unclassified by accident
 3. **Get the user's approval.** The division is the user's view of the system, so show the modules with their one-sentence roles and directions, and ask about the ones you were unsure of. For example: "`jobs/` runs both the nightly cleanup and the mail queue. One module or two?"
 4. Build as in Refresh, and create a new private Artifact from `index.html`. Declare a database on it that only the owner can write (the page does not read it; the history records go there)

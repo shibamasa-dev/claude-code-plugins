@@ -25,13 +25,13 @@ def main():
     if event == "Stop" and inp.get("stop_hook_active"):
         return  # asked again at the next stop
 
-    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts"))
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "skills", "module-map", "scripts"))
     import repo
     top = repo.toplevel(inp.get("cwd") or os.getcwd())
     state = top and repo.load(top, "state.json")
     if not state or not state.get("published"):
         return
-    option = os.environ.get("CLAUDE_PLUGIN_OPTION_CONFIG_PATH", "")
+    option = os.environ.get("CLAUDE_PLUGIN_OPTION_MODULE_MAP_SETTINGS", "")
     branch = repo.default_branch(top)
     if not branch:
         return

@@ -7,8 +7,10 @@ import subprocess
 import sys
 import tempfile
 
-PLUGIN = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(PLUGIN, "scripts"))
+HERE = os.path.dirname(os.path.abspath(__file__))
+PLUGIN = os.path.dirname(os.path.dirname(HERE))
+SCRIPTS = os.path.join(PLUGIN, "skills", "module-map", "scripts")
+sys.path.insert(0, SCRIPTS)
 
 FILES = {
     "app/domain/price.ts": """import type { Order } from "./types.ts";
@@ -58,7 +60,7 @@ class Repo:
     def __init__(self, files=FILES, config=CONFIG):
         self.dir = os.path.realpath(tempfile.mkdtemp(prefix="mm-test-"))
         self.top, self.origin, self.tmp = (os.path.join(self.dir, d) for d in ("work", "origin.git", "tmp"))
-        self.data = os.path.join(self.dir, "data", "module-map-test")
+        self.data = os.path.join(self.dir, "data", "repo-setup-test")
         self.out = os.path.join(self.dir, "out")
         os.makedirs(self.tmp)
         run("git", "init", "-q", "--bare", "-b", "main", self.origin)
@@ -101,15 +103,16 @@ class Repo:
         return {**os.environ, "CLAUDE_PLUGIN_DATA": self.data, "TMPDIR": self.tmp, "GIT_CONFIG_GLOBAL": os.devnull}
 
     def command(self, *args):
-        return [sys.executable, "-B", os.path.join(PLUGIN, "scripts", "map.py"), *args]
+        return [sys.executable, "-B", os.path.join(SCRIPTS, "map.py"), *args]
 
     def map(self, *args):
         """(exit status, output) of map.py. The parser is installed once for all tests."""
         shared = os.path.join(tempfile.gettempdir(), "module-map-test-readers")
         os.makedirs(shared, exist_ok=True)
-        os.makedirs(self.data, exist_ok=True)
-        if not os.path.lexists(os.path.join(self.data, "readers")):
-            os.symlink(shared, os.path.join(self.data, "readers"))
+        own = os.path.join(self.data, "module-map")
+        os.makedirs(own, exist_ok=True)
+        if not os.path.lexists(os.path.join(own, "readers")):
+            os.symlink(shared, os.path.join(own, "readers"))
         r = subprocess.run(self.command(*args), cwd=self.top, env=self.env(), capture_output=True, text=True)
         return r.returncode, r.stdout + r.stderr
 

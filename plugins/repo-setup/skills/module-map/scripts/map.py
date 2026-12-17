@@ -345,7 +345,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("command", choices=["check", "build", "hash", "published"])
     p.add_argument("file", nargs="?")
-    p.add_argument("--config", default=os.environ.get("CLAUDE_PLUGIN_OPTION_CONFIG_PATH", ""))
+    p.add_argument("--config", default=os.environ.get("CLAUDE_PLUGIN_OPTION_MODULE_MAP_SETTINGS", ""))
     p.add_argument("--out")
     p.add_argument("--full", action="store_true", help="measure every file again")
     args = p.parse_args()

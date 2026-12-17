@@ -30,7 +30,6 @@ A Claude Code plugin marketplace: guard hooks and workflow skills from daily dev
 /plugin install print@shibamasa-plugins
 /plugin install personal-knowledge@shibamasa-plugins
 /plugin install writing@shibamasa-plugins
-/plugin install module-map@shibamasa-plugins
 ```
 
 Every plugin is independent. Install only the ones you need.
@@ -42,7 +41,7 @@ Every plugin is independent. Install only the ones you need.
 | [guards](plugins/guards/README.md) | Hooks that stop Claude before it does something irreversible: recursive deletes of home or system directories, deleting unmerged worktrees, pushing from a branch behind the default branch. Optional repo-layout rules. Fast-forwards the local base branch after a merge. Also blocks `gh issue view --comments` without `--json` (gh-comments-guard) and `pip freeze` (pip-freeze-guard), and, once you set `publish_patterns`, issue / PR text in `gh` commands and GitHub connector tools that matches your private-value patterns before it goes to a public repo (publish-guard; the guards README lists what it does not see) |
 | [workflow](plugins/workflow/README.md) | Skills and hooks for the path from request to merge (including routing and waiting for PR reviews), issue hygiene, session handoff and runbook recording, plus a mod that writes usage limits to a file |
 | [testing](plugins/testing/README.md) | Designing and running tests: Gherkin test cases, linting the test artifacts, and a gate that requires a full test run before releases |
-| [repo-setup](plugins/repo-setup/README.md) | Bootstrapping a repo: a health check of the basics, the architecture phase of an app repo from 0 to 1 (`design-flow`), a setup scaffold for cloud environments and a builder for a project's own real-app verification skill (`verification-skill-builder`) and where Python venvs go and how to clean them up (`python-venv`) |
+| [repo-setup](plugins/repo-setup/README.md) | Bootstrapping a repo: a health check of the basics, the architecture phase of an app repo from 0 to 1 (`design-flow`), a setup scaffold for cloud environments and a builder for a project's own real-app verification skill (`verification-skill-builder`) where Python venvs go and how to clean them up (`python-venv`), and a 3D module map of a TypeScript repository as a private Artifact, built from the design map and refreshed after a merge (`module-map`) |
 | [creative](plugins/creative/README.md) | Skills for image-generation prompts (with an image history in SQLite or Postgres) and code-driven motion videos |
 | [diagram](plugins/diagram/README.md) | Skills for drawing diagrams as code. `one-page-diagram` draws an overview or concept diagram as SVG, keeping the kinds of element from mixing; `typed-diagram` draws flowcharts, sequence, state, ER and C4 diagrams in Mermaid, or as polished SVG for proposals and client documents. Both can step through several points on one figure, and both render the result and look at it before delivering, and say so when they could not |
 | [lint](plugins/lint/README.md) | Tools for making skills: `skill-planner` plans a skill before it is built, and `skill-lint` checks whether it leaks details about its author, company or machine before you publish it. Also a hook that lints `DESIGN.md` after it is edited |
@@ -55,7 +54,6 @@ Every plugin is independent. Install only the ones you need.
 | [print](plugins/print/README.md) | Prints local files (PDF, image, text, HTML, Markdown) through CUPS `lp`: black and white, duplex long edge, A4 and plain paper by default, with page numbers. It picks the options each printer accepts from `lpoptions -l`, reports what the printer doesn't take, and shows pages, sheets and settings before sending |
 | [personal-knowledge](plugins/personal-knowledge/README.md) | Skills that keep a personal data store on your machine. `get-chrome-history` reads the Chrome browsing history added since the last run, groups it by service and summarizes your interests; the domains it learns go into its own `knowledge.json` in the plugin data directory. `relationship-ledger` keeps a private ledger of the people you know or met (business cards, where you met, SNS accounts, sourced notes, status labels) in SQLite by default, or Postgres/Supabase. `kb-context` searches your folder of Markdown notes by keyword and, with a Gemini API key, by meaning, and lists the notes due for a review |
 | [writing](plugins/writing/README.md) | Writing documents for outside readers. `doc-flow` runs the flow and the gates for a research report, a proposal, a blog article or a slide deck: an outline of the question, the reader and a provisional conclusion that you approve and the material may change, figures and source clippings planned per chapter claim, a structural check script, a fresh reader of the argument before the sentence checks, and each lesson from a send-back kept as a scoped line in your project's guide. `doc-review` reviews a finished document above the sentence against the same references. It calls the check skills you have installed instead of duplicating them |
-| [module-map](plugins/module-map/README.md) | A 3D map of one TypeScript repository as a private Artifact: modules, files, dependencies, how many deliberate breakages the tests notice, and growth PR by PR. Scripts build it from the default branch; hooks ask for a refresh after a merge |
 
 Each plugin's README lists its skills, hooks and settings.
 
@@ -82,6 +80,7 @@ English is the base language, and the plugins are being translated from Japanese
 ## Requirements
 
 - macOS or Linux, `python3`, `git`, `gh`
+- `repo-setup`'s `module-map` also needs Node.js and npm, and a repository whose tests can write a JUnit report
 - `motion-video` also needs Node.js, Chrome and ffmpeg
 - `inventory` and `creative` also need `uv` (to start their MCP servers)
 - `research`'s `research-x` also needs an xAI API key and a Slack bot token
@@ -89,7 +88,6 @@ English is the base language, and the plugins are being translated from Japanese
 - `codex-bridge` also needs the Codex CLI signed in with ChatGPT
 - `print` also needs CUPS (`lp`), poppler, and Chrome for HTML, Markdown and text; qpdf and pandoc are optional
 - `personal-knowledge`'s `get-chrome-history` also needs Google Chrome or Chromium, and its `relationship-ledger` needs `uv` (to start its MCP server)
-- `module-map` also needs Node.js and npm, and a repository whose tests can write a JUnit report
 
 ## Contributing
 

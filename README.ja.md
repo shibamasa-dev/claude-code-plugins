@@ -30,7 +30,6 @@ Claude Code 用のプラグインマーケットプレイス。日々の開発�
 /plugin install print@shibamasa-plugins
 /plugin install personal-knowledge@shibamasa-plugins
 /plugin install writing@shibamasa-plugins
-/plugin install module-map@shibamasa-plugins
 ```
 
 どれも独立していて、必要なものだけ入れられる。
@@ -42,7 +41,7 @@ Claude Code 用のプラグインマーケットプレイス。日々の開発�
 | [guards](plugins/guards/README.ja.md) | 作業を止めるフック。破壊的な削除・未マージ worktree の削除・古い既定ブランチからの push。リポ構成のルール（ルールファイルを置いたときだけ）。マージの後のローカルのマージ先ブランチの追従。`--json` なしの `gh issue view --comments`（gh-comments-guard）と `pip freeze`（pip-freeze-guard）も止める。`publish_patterns` を設定すると、`gh` コマンドと GitHub コネクタ経由で公開リポへ出す issue / PR の文面が、自分で登録した非公開値のパターンに当たらないかも調べる（publish-guard。見えない範囲は guards の README に書いてある） |
 | [workflow](plugins/workflow/README.ja.md) | 依頼からマージまでの開発フロー（PR のレビューの振り分けと待ち方を含む）・issue 運用・セッションの引き継ぎ・runbook 記録などのスキルとフック、使用枠をファイルへ書き出す mod |
 | [testing](plugins/testing/README.ja.md) | テストを設計して回す。Gherkin のテストケース作成・成果物の検証・全体テストのゲート |
-| [repo-setup](plugins/repo-setup/README.ja.md) | リポの立ち上げ。基本設定の点検・アプリのリポの設計フェーズを 0→1 で進める（`design-flow`）・クラウド環境のセットアップ・プロジェクト専用の実アプリ検証スキルの作成（`verification-skill-builder`）・Python の venv の置き場と掃除（`python-venv`） |
+| [repo-setup](plugins/repo-setup/README.ja.md) | リポの立ち上げ。基本設定の点検・アプリのリポの設計フェーズを 0→1 で進める（`design-flow`）・クラウド環境のセットアップ・プロジェクト専用の実アプリ検証スキルの作成（`verification-skill-builder`）・Python の venv の置き場と掃除（`python-venv`）・TypeScript のリポジトリを 3D の地図にして非公開の Artifact に出し、マージのあとに更新する（`module-map`。モジュールは設計のマップから取る） |
 | [creative](plugins/creative/README.ja.md) | 画像生成プロンプト（画像の履歴を SQLite か Postgres に残す）と、コードで描くモーション動画のスキル |
 | [diagram](plugins/diagram/README.ja.md) | 図をコードで描くスキル。`one-page-diagram` は全体像や概念の一枚図を SVG で描き、要素の種別が混ざらないようにする。`typed-diagram` はフロー図・シーケンス図・状態遷移図・ER 図・C4 を Mermaid で、提案書や客先向けの資料には SVG で描く。どちらも1枚の図の上で論点を順に示せる。どちらも、描いた図を表示して確かめてから渡す。確かめられなかったときはそう伝える |
 | [lint](plugins/lint/README.ja.md) | スキルを作るための道具群。skill-planner（作る前の計画）と skill-lint（スキルに作った人・会社・マシンの固有情報が混ざっていないかを調べ、配布してよいかを報告する）。DESIGN.md を編集したら lint するフックも |
@@ -55,7 +54,6 @@ Claude Code 用のプラグインマーケットプレイス。日々の開発�
 | [print](plugins/print/README.ja.md) | 手元のファイル（PDF・画像・テキスト・HTML・Markdown）を CUPS の `lp` で印刷する。既定は白黒・両面長辺とじ・A4・普通紙で、ページ番号つき。プリンタが受け付けるオプションを `lpoptions -l` から選び、受け付けない設定は報告し、送る前にページ数・紙の枚数・設定を示す |
 | [personal-knowledge](plugins/personal-knowledge/README.ja.md) | 個人のデータを手元のマシンに貯めるスキル群。`get-chrome-history` は前回以降に増えた Chrome の閲覧履歴を読み、サービスごとにまとめて興味の傾向を示す。覚えたドメインはプラグインのデータディレクトリにある自分用の `knowledge.json` に入る。`relationship-ledger` は知り合いや会った人の台帳（名刺、どこで会ったか、SNS アカウント、出典付きのメモ、状態のラベル）を非公開で持つ。既定は SQLite で、Postgres・Supabase にも置ける。`kb-context` は手元の Markdown のメモのフォルダをキーワードで、Gemini の API キーがあれば意味でも検索し、見直しの時期が来たメモを挙げる |
 | [writing](plugins/writing/README.ja.md) | 社外の読み手に出す文書を書く。`doc-flow` は調査レポート・提案書・ブログ記事・スライドの手順と関門を受け持つ。問い・読み手・暫定の結論の骨子を承認してから書き、材料で結論が変われば関門に戻る。図と出典の切り抜きは章の主張ごとに先に決め、構造をスクリプトで検査し、文の検査の前に新しい読み手に論旨を読ませ、差し戻しから得た教訓は適用範囲つきで guide の 1 行にする。`doc-review` は仕上がった文書を、同じ reference に照らして文より上の層でレビューする。検査は、入っている検査スキルを呼び、同じことを自分では持たない |
-| [module-map](plugins/module-map/README.ja.md) | TypeScript のリポジトリ 1 つを 3D の地図にし、非公開の Artifact に出す。モジュール・ファイル・依存と、わざと壊したときにテストが気づく割合、PR ごとの育ち方が見える。既定のブランチからスクリプトが作り、マージのあとにフックが更新を促す |
 
 スキル・フックの一覧と設定は、各プラグインの README にある。
 
@@ -82,6 +80,7 @@ review の設定（`review_heavy`・`review_light`・`review_auto`・`rereview_t
 ## 前提
 
 - macOS / Linux、`python3`、`git`、`gh`
+- `repo-setup` の `module-map` は Node.js と npm、JUnit 形式の報告を書けるテスト
 - `motion-video` は Node.js・Chrome・ffmpeg
 - `inventory` と `creative` は `uv`（MCP サーバーの起動に使う）
 - `research` の `research-x` は xAI の API キーと Slack の bot token
@@ -89,7 +88,6 @@ review の設定（`review_heavy`・`review_light`・`review_auto`・`rereview_t
 - `codex-bridge` は ChatGPT でログインした Codex CLI
 - `print` は CUPS（`lp`）、poppler、HTML・Markdown・テキストを変換するなら Chrome。qpdf と pandoc は任意
 - `personal-knowledge` の `get-chrome-history` は Google Chrome か Chromium、`relationship-ledger` は `uv`（MCP サーバーの起動に使う）
-- `module-map` は Node.js と npm、JUnit 形式の報告を書けるテスト
 
 ## コントリビュート
 

@@ -11,7 +11,7 @@ import re
 import subprocess
 import tempfile
 
-PLUGIN = "module-map"
+PLUGIN = "repo-setup"
 DEFAULT_CONFIG = ".claude/module-map.json"
 
 
@@ -60,7 +60,7 @@ def locate_config(top, option):
         return os.path.normpath(expanded), os.path.join(top, expanded)
     if "{repo}" not in option:
         # The option is the same in every repository, so a fixed path outside would switch the hooks on everywhere
-        raise MapError(f"config_path is outside the repository, so it must contain {{repo}}: {option}")
+        raise MapError(f"module_map_settings is outside the repository, so it must contain {{repo}}: {option}")
     return None, expanded
 
 
@@ -112,12 +112,12 @@ def contains(top, commit, ancestor):
 # ---- state
 
 def data_dir():
-    """This plugin's data directory. Bash may carry another plugin's value, so the name is checked."""
+    """The module map's folder in this plugin's data directory. Bash may carry another plugin's value, so the name is checked."""
     data = os.environ.get("CLAUDE_PLUGIN_DATA") or ""
     name = os.path.basename(os.path.normpath(data))
     if name == PLUGIN or name.startswith(PLUGIN + "-"):
-        return data
-    return os.path.expanduser(f"~/.claude/state/{PLUGIN}")
+        return os.path.join(data, "module-map")
+    return os.path.expanduser(f"~/.claude/state/{PLUGIN}/module-map")
 
 
 def repo_dir(top):

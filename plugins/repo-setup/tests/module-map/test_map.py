@@ -9,7 +9,7 @@ import tempfile
 import time
 import unittest
 
-from fixture import CONFIG, FILES, PLUGIN, Repo, files_under
+from fixture import CONFIG, FILES, HERE, Repo, files_under
 import breakages
 import config
 import layout
@@ -151,7 +151,7 @@ class Build(unittest.TestCase):
 
 class Parts(unittest.TestCase):
     def test_reports_of_other_runners(self):
-        here = os.path.join(PLUGIN, "tests", "fixtures")
+        here = os.path.join(HERE, "fixtures")
         with tempfile.TemporaryDirectory() as base:
             for path in ("src/price.test.ts", "jst/price.test.js"):
                 os.makedirs(os.path.dirname(os.path.join(base, path)))

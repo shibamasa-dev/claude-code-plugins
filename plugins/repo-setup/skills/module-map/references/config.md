@@ -33,7 +33,7 @@ JSON. Paths are relative to `root` and use `/`.
 |---|---|---|
 | `root` | Folder the map covers; the tests run there | the whole repository |
 | `language` | `typescript` | `typescript` |
-| `title`, `lang`, `labels` | Page title, its language code, and any text of the page under the keys of [labels.json](../../../scripts/labels.json) | English |
+| `title`, `lang`, `labels` | Page title, its language code, and any text of the page under the keys of [labels.json](../scripts/labels.json) | English |
 | `artifact` | URL of the published map | needed for a refresh |
 | `tests` | Globs of the test files | `**/*.test.*`, `**/*.spec.*`, `**/__tests__/**` |
 | `exclude` | Globs of files that are not source: test helpers, fixtures, generated code, tool settings | nothing |
