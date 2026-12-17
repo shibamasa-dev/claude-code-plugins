@@ -30,6 +30,7 @@ Claude Code 用のプラグインマーケットプレイス。日々の開発�
 /plugin install print@shibamasa-plugins
 /plugin install personal-knowledge@shibamasa-plugins
 /plugin install writing@shibamasa-plugins
+/plugin install module-map@shibamasa-plugins
 ```
 
 どれも独立していて、必要なものだけ入れられる。
@@ -54,6 +55,7 @@ Claude Code 用のプラグインマーケットプレイス。日々の開発�
 | [print](plugins/print/README.ja.md) | 手元のファイル（PDF・画像・テキスト・HTML・Markdown）を CUPS の `lp` で印刷する。既定は白黒・両面長辺とじ・A4・普通紙で、ページ番号つき。プリンタが受け付けるオプションを `lpoptions -l` から選び、受け付けない設定は報告し、送る前にページ数・紙の枚数・設定を示す |
 | [personal-knowledge](plugins/personal-knowledge/README.ja.md) | 個人のデータを手元のマシンに貯めるスキル群。`get-chrome-history` は前回以降に増えた Chrome の閲覧履歴を読み、サービスごとにまとめて興味の傾向を示す。覚えたドメインはプラグインのデータディレクトリにある自分用の `knowledge.json` に入る。`relationship-ledger` は知り合いや会った人の台帳（名刺、どこで会ったか、SNS アカウント、出典付きのメモ、状態のラベル）を非公開で持つ。既定は SQLite で、Postgres・Supabase にも置ける。`kb-context` は手元の Markdown のメモのフォルダをキーワードで、Gemini の API キーがあれば意味でも検索し、見直しの時期が来たメモを挙げる |
 | [writing](plugins/writing/README.ja.md) | 社外の読み手に出す文書を書く。`doc-flow` は調査レポート・提案書・ブログ記事・スライドの手順と関門を受け持つ。問い・読み手・暫定の結論の骨子を承認してから書き、材料で結論が変われば関門に戻る。図と出典の切り抜きは章の主張ごとに先に決め、構造をスクリプトで検査し、文の検査の前に新しい読み手に論旨を読ませ、差し戻しから得た教訓は適用範囲つきで guide の 1 行にする。`doc-review` は仕上がった文書を、同じ reference に照らして文より上の層でレビューする。検査は、入っている検査スキルを呼び、同じことを自分では持たない |
+| [module-map](plugins/module-map/README.ja.md) | TypeScript のリポジトリ 1 つを 3D の地図にし、非公開の Artifact に出す。モジュール・ファイル・依存と、わざと壊したときにテストが気づく割合、PR ごとの育ち方が見える。既定のブランチからスクリプトが作り、マージのあとにフックが更新を促す |
 
 スキル・フックの一覧と設定は、各プラグインの README にある。
 
@@ -87,6 +89,7 @@ review の設定（`review_heavy`・`review_light`・`review_auto`・`rereview_t
 - `codex-bridge` は ChatGPT でログインした Codex CLI
 - `print` は CUPS（`lp`）、poppler、HTML・Markdown・テキストを変換するなら Chrome。qpdf と pandoc は任意
 - `personal-knowledge` の `get-chrome-history` は Google Chrome か Chromium、`relationship-ledger` は `uv`（MCP サーバーの起動に使う）
+- `module-map` は Node.js と npm、JUnit 形式の報告を書けるテスト
 
 ## コントリビュート
 

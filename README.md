@@ -30,6 +30,7 @@ A Claude Code plugin marketplace: guard hooks and workflow skills from daily dev
 /plugin install print@shibamasa-plugins
 /plugin install personal-knowledge@shibamasa-plugins
 /plugin install writing@shibamasa-plugins
+/plugin install module-map@shibamasa-plugins
 ```
 
 Every plugin is independent. Install only the ones you need.
@@ -54,6 +55,7 @@ Every plugin is independent. Install only the ones you need.
 | [print](plugins/print/README.md) | Prints local files (PDF, image, text, HTML, Markdown) through CUPS `lp`: black and white, duplex long edge, A4 and plain paper by default, with page numbers. It picks the options each printer accepts from `lpoptions -l`, reports what the printer doesn't take, and shows pages, sheets and settings before sending |
 | [personal-knowledge](plugins/personal-knowledge/README.md) | Skills that keep a personal data store on your machine. `get-chrome-history` reads the Chrome browsing history added since the last run, groups it by service and summarizes your interests; the domains it learns go into its own `knowledge.json` in the plugin data directory. `relationship-ledger` keeps a private ledger of the people you know or met (business cards, where you met, SNS accounts, sourced notes, status labels) in SQLite by default, or Postgres/Supabase. `kb-context` searches your folder of Markdown notes by keyword and, with a Gemini API key, by meaning, and lists the notes due for a review |
 | [writing](plugins/writing/README.md) | Writing documents for outside readers. `doc-flow` runs the flow and the gates for a research report, a proposal, a blog article or a slide deck: an outline of the question, the reader and a provisional conclusion that you approve and the material may change, figures and source clippings planned per chapter claim, a structural check script, a fresh reader of the argument before the sentence checks, and each lesson from a send-back kept as a scoped line in your project's guide. `doc-review` reviews a finished document above the sentence against the same references. It calls the check skills you have installed instead of duplicating them |
+| [module-map](plugins/module-map/README.md) | A 3D map of one TypeScript repository as a private Artifact: modules, files, dependencies, how many deliberate breakages the tests notice, and growth PR by PR. Scripts build it from the default branch; hooks ask for a refresh after a merge |
 
 Each plugin's README lists its skills, hooks and settings.
 
@@ -87,6 +89,7 @@ English is the base language, and the plugins are being translated from Japanese
 - `codex-bridge` also needs the Codex CLI signed in with ChatGPT
 - `print` also needs CUPS (`lp`), poppler, and Chrome for HTML, Markdown and text; qpdf and pandoc are optional
 - `personal-knowledge`'s `get-chrome-history` also needs Google Chrome or Chromium, and its `relationship-ledger` needs `uv` (to start its MCP server)
+- `module-map` also needs Node.js and npm, and a repository whose tests can write a JUnit report
 
 ## Contributing
 

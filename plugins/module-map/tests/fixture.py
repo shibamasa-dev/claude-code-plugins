@@ -1,0 +1,150 @@
+"""A small TypeScript repository with an origin, for the tests. Every file is short enough to read off what the map must say."""
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+PLUGIN = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(PLUGIN, "scripts"))
+
+FILES = {
+    "app/domain/price.ts": """import type { Order } from "./types.ts";
+export function total(order: Order): number {
+	if (order.count > 10) return order.count * 90;
+	return order.count * 100;
+}
+""",
+    "app/domain/types.ts": "export interface Order { count: number }\n",
+    "app/domain/price.test.ts": """import test from "node:test";
+import assert from "node:assert";
+import { total } from "./price.ts";
+test("one costs 100", () => assert.equal(total({ count: 1 }), 100));
+test("eleven get 10% off", () => assert.equal(total({ count: 11 }), 990));
+test("ten do not", () => assert.equal(total({ count: 10 }), 1000));
+""",
+    "app/http/route.ts": """import { total } from "../domain/price.ts";
+export { label } from "./label.ts";
+export function route(count: string): string {
+	if (count === "") throw new Error("no count");
+	return String(total({ count: Number(count) }));
+}
+""",
+    "app/http/label.ts": "export const label = (paid: boolean) => (paid ? \"paid\" : \"open\");\n",
+    "app/http/route.test.ts": """import test from "node:test";
+import { route } from "./route.ts";
+test("a route answers", () => { route("2"); });
+""",
+    "app/main.ts": "import { route } from \"./http/route.ts\";\nif (process.argv[2]) console.log(route(process.argv[2]));\n",
+    "app/package.json": "{\"type\": \"module\"}\n",
+    "README.md": "x\n",
+}
+CONFIG = {
+    "root": "app",
+    "test": {"command": "node --test --test-reporter=junit --test-reporter-destination={report} \"**/*.test.ts\"", "timeLimitSeconds": 300},
+    "modules": [
+        {"id": "domain", "paths": ["domain"], "role": "prices", "mayUse": []},
+        {"id": "http", "paths": ["http"], "role": "requests", "mayUse": ["domain"]},
+        {"id": "main", "paths": ["main.ts"], "role": "starts"},
+    ],
+}
+
+
+class Repo:
+    """A checkout in a temporary folder, its bare origin, and a data directory for the plugin."""
+
+    def __init__(self, files=FILES, config=CONFIG):
+        self.dir = os.path.realpath(tempfile.mkdtemp(prefix="mm-test-"))
+        self.top, self.origin, self.tmp = (os.path.join(self.dir, d) for d in ("work", "origin.git", "tmp"))
+        self.data = os.path.join(self.dir, "data", "module-map-test")
+        self.out = os.path.join(self.dir, "out")
+        os.makedirs(self.tmp)
+        run("git", "init", "-q", "--bare", "-b", "main", self.origin)
+        run("git", "init", "-q", "-b", "main", self.top)
+        self.git("remote", "add", "origin", self.origin)
+        self.n = 0
+        self.commit({**files, **({".claude/module-map.json": json.dumps(config)} if config else {})})
+        self.git("remote", "set-head", "origin", "main")
+
+    def git(self, *args, cwd=None):
+        return run("git", "-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", *args, cwd=cwd or self.top)
+
+    def commit(self, files, push=True):
+        """Commit the files as a squash-merged PR; None removes a file. Returns the commit."""
+        for path, text in files.items():
+            full = os.path.join(self.top, path)
+            os.makedirs(os.path.dirname(full), exist_ok=True)
+            if text is None:
+                os.remove(full)
+            else:
+                with open(full, "w", encoding="utf-8") as f:
+                    f.write(text)
+        self.n += 1
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", f"change {self.n} (#{self.n})")
+        if push:
+            self.git("push", "-q", "origin", "main")
+        return self.git("rev-parse", "HEAD").strip()
+
+    def merge_elsewhere(self, files):
+        """A PR merged on the site: origin moves, this checkout does not know yet."""
+        before = self.git("rev-parse", "HEAD").strip()
+        self.git("pull", "-q", "--ff-only", "origin", "main")
+        commit = self.commit(files)
+        self.git("reset", "-q", "--hard", before)
+        self.git("update-ref", "refs/remotes/origin/main", before)
+        return commit
+
+    def env(self):
+        return {**os.environ, "CLAUDE_PLUGIN_DATA": self.data, "TMPDIR": self.tmp, "GIT_CONFIG_GLOBAL": os.devnull}
+
+    def command(self, *args):
+        return [sys.executable, "-B", os.path.join(PLUGIN, "scripts", "map.py"), *args]
+
+    def map(self, *args):
+        """(exit status, output) of map.py. The parser is installed once for all tests."""
+        shared = os.path.join(tempfile.gettempdir(), "module-map-test-readers")
+        os.makedirs(shared, exist_ok=True)
+        os.makedirs(self.data, exist_ok=True)
+        if not os.path.lexists(os.path.join(self.data, "readers")):
+            os.symlink(shared, os.path.join(self.data, "readers"))
+        r = subprocess.run(self.command(*args), cwd=self.top, env=self.env(), capture_output=True, text=True)
+        return r.returncode, r.stdout + r.stderr
+
+    def build(self, *args):
+        status, output = self.map("build", "--out", self.out, *args)
+        return status, output, self.page() if status in (0, 3) else None
+
+    def page(self):
+        with open(os.path.join(self.out, "index.html"), encoding="utf-8") as f:
+            data = json.loads(re.search(r'id="data">(.*?)</script>', f.read(), re.S).group(1))
+        data["by"] = {f["path"]: f for f in data["files"]}
+        return data
+
+    def hook(self, event, session="s1", **more):
+        """What the hook prints for an event."""
+        r = subprocess.run([sys.executable, "-B", os.path.join(PLUGIN, "hooks", "refresh.py")], text=True, capture_output=True, env=self.env(),
+                           input=json.dumps({"hook_event_name": event, "session_id": session, "cwd": self.top, **more}))
+        if r.returncode or r.stderr:
+            raise AssertionError(f"hook: {r.returncode} {r.stderr}")
+        return r.stdout
+
+    def close(self):
+        shutil.rmtree(self.dir, ignore_errors=True)
+
+
+def run(*args, cwd=None):
+    return subprocess.run(args, cwd=cwd, check=True, capture_output=True, text=True).stdout
+
+
+def files_under(top):
+    """{path: content} of a folder, git's own files left out."""
+    out = {}
+    for d, dirs, names in os.walk(top):
+        dirs[:] = [x for x in dirs if x != ".git"]
+        for n in names:
+            with open(os.path.join(d, n), "rb") as f:
+                out[os.path.relpath(os.path.join(d, n), top)] = f.read()
+    return out

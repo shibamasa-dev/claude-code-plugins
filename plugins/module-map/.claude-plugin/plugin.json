@@ -1,0 +1,27 @@
+{
+  "name": "module-map",
+  "version": "0.1.0",
+  "description": "A 3D map of one repository as a private Artifact: modules, files, dependencies, how many deliberate breakages the tests notice, and how the code grew PR by PR. Scripts build it from the default branch, and hooks ask for a refresh after a PR is merged. TypeScript first",
+  "author": {
+    "name": "shibamasa-dev"
+  },
+  "homepage": "https://github.com/shibamasa-dev/claude-code-plugins/tree/main/plugins/module-map",
+  "repository": "https://github.com/shibamasa-dev/claude-code-plugins",
+  "license": "MIT",
+  "keywords": [
+    "architecture",
+    "dependencies",
+    "mutation-testing",
+    "visualization",
+    "typescript"
+  ],
+  "userConfig": {
+    "config_path": {
+      "type": "string",
+      "title": "Path of the map's config file",
+      "description": "Relative to the repository. To keep it outside the repository, give an absolute or ~ path that contains {repo}, which stands for the repository's folder name (for example ~/module-maps/{repo}.json). The plugin does nothing in a repository where this file does not exist",
+      "required": false,
+      "default": ".claude/module-map.json"
+    }
+  }
+}
