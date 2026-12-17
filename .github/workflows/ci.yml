@@ -77,7 +77,8 @@ jobs:
     # Hooks run under the user's python3, which is 3.9 on a stock macOS, so run the suites under 3.9 as well
     name: tests (${{ matrix.shard.name }}, python ${{ matrix.python }})
     needs: test-shards
-    runs-on: ubuntu-latest
+    # ubuntu-latest (26.04) has no setup-python 3.9 build; 22.04 and 24.04 do
+    runs-on: ${{ matrix.python == 'default' && 'ubuntu-latest' || 'ubuntu-24.04' }}
     timeout-minutes: 15
     strategy:
       fail-fast: false
