@@ -127,13 +127,16 @@ def report(path, base):
 
 
 def run_tests(copy, command, limit):
-    """(tests, passed, seconds) of the unbroken code. seconds is None when the limit was reached."""
+    """(tests, status, seconds) of the unbroken code: status is "" when the tests pass, else testsFail or noTests (every
+    test skipped, so a breakage could never be noticed). seconds is None when the limit was reached."""
     path, start = os.path.join(copy.dir, "report.xml"), time.monotonic()
     status = copy.run(command.replace("{report}", path), limit)
     seconds = time.monotonic() - start
     if status is None:
-        return [], False, None
-    return report(path, copy.base), status == 0, seconds
+        return [], "timeLimit", None
+    tests = report(path, copy.base)
+    ran = sum(c.find("skipped") is None for c in ET.parse(path).getroot().iter("testcase"))
+    return tests, "testsFail" if status else "" if ran else "noTests", seconds
 
 
 def pick(places):

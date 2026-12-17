@@ -85,6 +85,8 @@ def read_config(top, option, project, commit):
         text = git(top, "show", f"{commit}:{inside}", check=False)
         if text is not None:
             return text, "default branch"
+        if git(top, "log", "-1", "--format=%H", commit, "--", inside, check=False):
+            return None, f"{inside} (removed from the default branch)"
     try:
         with open(path, encoding="utf-8") as f:
             return f.read(), "working tree" if inside else "outside the repository"

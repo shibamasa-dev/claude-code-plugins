@@ -84,6 +84,16 @@ class Hooks(Base):
         self.shown(commit, complete=False)
         self.assertIn("could not measure everything", self.repo.hook("SessionStart", source="startup"))
 
+    def test_first_build_that_ran_out_of_time_is_said_at_start(self):
+        self.shown(self.repo.git("rev-parse", "HEAD").strip(), complete=False)
+        self.assertIn("could not measure everything", self.repo.hook("SessionStart", source="startup"))
+
+    def test_settings_removed_on_the_default_branch_switch_it_off(self):
+        # This checkout still has the file, as an old branch would
+        self.repo.merge_elsewhere({".claude/module-map.json": None, "app/main.ts": "export {};\n"})
+        seen = [self.repo.hook("PostToolUse", **MERGE), self.repo.hook("Stop"), self.repo.hook("SessionStart", source="startup")]
+        self.assertEqual(seen, ["", "", ""])
+
     def test_new_session_hears_how_far_behind_the_map_is(self):
         self.repo.merge_elsewhere({"app/main.ts": "export {};\n"})
         self.assertIn("1 merge behind", self.repo.hook("SessionStart", source="startup"))
@@ -116,6 +126,17 @@ class TwoProjects(unittest.TestCase):
         self.assertIn("the module map of apps/b", reason)
         self.assertNotIn("apps/a", reason)
         self.assertEqual(self.repo.hook("SessionStart", source="startup").count("behind"), 1)
+
+
+    def test_a_merge_not_refreshed_is_not_asked_about_again(self):
+        self.repo.merge_elsewhere({"apps/a/app/main.ts": "export const a = 1;\n"})
+        self.repo.hook("PostToolUse", **MERGE)
+        self.assertIn("apps/a", self.repo.hook("Stop"))  # the user does not refresh it
+        self.repo.merge_elsewhere({"apps/b/app/main.ts": "export const b = 1;\n"})
+        self.repo.hook("PostToolUse", **MERGE)
+        reason = json.loads(self.repo.hook("Stop"))["reason"]
+        self.assertIn("the module map of apps/b", reason)
+        self.assertNotIn("apps/a", reason)
 
 
 class WithoutConfig(Base):

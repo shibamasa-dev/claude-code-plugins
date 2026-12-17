@@ -424,7 +424,8 @@ function frame(ms) {
 	const t = still ? 0 : ms / 1000, dt = Math.min(.033, (ms - (clock || ms)) / 1000);
 	clock = ms;
 	balls.forEach((b, i) => {
-		b.size += ((absent(i) ? .5 : 1) - b.size) * .12;
+		const size = absent(i) ? .5 : 1;
+		b.size = still ? size : b.size + (size - b.size) * .12;
 		b.group.scale.setScalar(b.size * (b.badge && step == last && !still ? 1 + .06 * Math.sin(t * 3.2) : 1));
 		b.wire.rotation.y = t * .4;
 	});
@@ -439,8 +440,8 @@ function frame(ms) {
 	D.edges.forEach((_, i) => (shown[i] ? along(i, (t * .22 + i * .37) % 1, spot) : spot.set(0, -9999, 0)).toArray(lights, i * 3));
 	lightShape.attributes.position.needsUpdate = true;
 	if (flight) {
-		orbit.target.lerp(flight.target, .09);
-		cam.position.lerp(flight.from, .09);
+		orbit.target.lerp(flight.target, still ? 1 : .09);
+		cam.position.lerp(flight.from, still ? 1 : .09);
 		if (cam.position.distanceTo(flight.from) < .3) flight = null;
 	}
 	orbit.update();

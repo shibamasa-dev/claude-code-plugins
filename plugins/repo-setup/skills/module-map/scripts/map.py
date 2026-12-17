@@ -92,6 +92,9 @@ class Code:
         self.map = plan["map"]
         self.modules = [m for m in plan["modules"] if m["id"] in used]  # a component with no source file is planned
         self.planned = [m for m in plan["modules"] if m["id"] not in used]
+        both = sorted({o["id"] for o in config.get("external", [])} & ({m["id"] for m in plan["modules"]} | {cfg.UNCLASSIFIED}))
+        if both:
+            raise MapError(f"external: {', '.join(both)} is also a component of the design map; give the service another id")
         self.facts = read_code(language, base, self.source + self.tests + self.helpers)
         known = set(self.source)
         self.edges = [(a, b) for a in self.source for b in self.facts[a]["imports"] if b in known]
@@ -130,7 +133,7 @@ class Code:
         any file that is not code (inputs): a test may read it, and which one cannot be told from the imports.
         """
         behind = sorted({p for t in self.loaded_by[path] for p in self.closure[t]} - {path})
-        parts = [self.config["test"]["command"], str(breakages.PER_FILE), reader_version(self.config), inputs, self.hash(path)]
+        parts = [self.config["test"]["command"], self.config["test"].get("setup") or "", str(breakages.PER_FILE), reader_version(self.config), inputs, self.hash(path)]
         return digest("\n".join(parts + [f"{p} {self.hash(p)}" for p in behind]).encode())
 
     def own_tests(self, tests):
@@ -203,7 +206,10 @@ def open_config(top, args, commit):
     if where == "working tree":
         print("note: the settings file is not on the default branch yet; using the one in the working tree", file=sys.stderr)
     config = cfg.parse(text)
-    config["root"] = re.sub(r"^\.$", "", os.path.normpath(os.path.join(args.project, config["root"] or ".")))
+    root = os.path.normpath(os.path.join(args.project, config["root"] or "."))
+    if not (args.project == "." or root == args.project or root.startswith(args.project + "/")) or root.startswith(".."):
+        raise MapError(f"root is a folder of the project {args.project}: {config['root']}")
+    config["root"] = re.sub(r"^\.$", "", root)
     config["project"] = args.project
     return config
 
@@ -288,7 +294,8 @@ def write_page(out, data):
         page = f.read()
     text = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
     escape = lambda s: s.replace("&", "&amp;").replace("<", "&lt;").replace('"', "&quot;")
-    page = page.replace("__LANG__", escape(data["lang"])).replace("__TITLE__", escape(data["title"])).replace("__DATA__", text)
+    marks = {"__LANG__": escape(data["lang"]), "__TITLE__": escape(data["title"]), "__DATA__": text}
+    page = re.sub("|".join(marks), lambda m: marks[m.group(0)], page)  # one pass: a title may hold a mark
     with open(os.path.join(out, "index.html"), "w", encoding="utf-8") as f:
         f.write(page)
 
@@ -297,7 +304,7 @@ def build(top, args):
     started = time.monotonic()
     _, commit = newest(top)
     config = open_config(top, args, commit)
-    plan = design.read(top, commit, config["root"])
+    plan = design.read(top, commit, config["root"], config["project"])
     here = repo.map_dir(top, args.project)
     test, last = config["test"], {} if args.full else repo.load(here, "results.json")
     limit = test.get("timeLimitSeconds", TIME_LIMIT)
@@ -306,8 +313,8 @@ def build(top, args):
         breakages.setup(copy, test.get("setup"))
         code = Code(config, copy.base, plan)
         steps = history(top, commit, config["root"])
-        tests, passed, seconds = breakages.run_tests(copy, test["command"], limit)
-        listing = git(top, "ls-tree", "-r", f"{commit}:{config['root']}").splitlines()
+        tests, problem, seconds = breakages.run_tests(copy, test["command"], limit)
+        listing = git(top, "ls-tree", "-r", "-z", f"{commit}:{config['root']}").split("\0")[:-1]
         inputs = digest("\n".join(test_inputs(code, listing)).encode())
         keys = {f: code.key(f, inputs) for f in code.source}
         # A file that is a link out of the copy is not broken: the write would reach the file it points to
@@ -316,7 +323,6 @@ def build(top, args):
                and os.path.realpath(os.path.join(copy.base, f)).startswith(inside)]
         results = {f: last[f] for f in can if last.get(f, {}).get("key") == keys[f]}
         todo = sorted((f for f in can if f not in results), key=lambda f: -len(of_file(steps, f)[1]))
-        problem = "timeLimit" if seconds is None else "" if passed else "testsFail"
         if not problem:
             fresh = breakages.measure(copy, test["command"], {f: code.facts[f]["places"] for f in todo}, seconds,
                                       time.monotonic() + limit)
@@ -344,7 +350,8 @@ def build(top, args):
     print(f"record for the Artifact's database: history/{commit[:8]} = {json.dumps(record)}")
     missing = [f for f in todo if f not in results]
     if problem:
-        why = {"testsFail": "the tests fail on this commit before anything is broken", "timeLimit": f"the time limit of {limit} s was reached"}[problem]
+        why = {"testsFail": "the tests fail on this commit before anything is broken",
+               "noTests": "every test is skipped, so no breakage can be noticed", "timeLimit": f"the time limit of {limit} s was reached"}[problem]
         print(f"INCOMPLETE: {why}. Not measured (gray): {', '.join(missing) or 'nothing'}")
         return 3
     return 0
@@ -377,7 +384,7 @@ def warnings(code):
 def check(top, args):
     _, commit = newest(top)
     config = open_config(top, args, commit)
-    plan = design.read(top, commit, config["root"])
+    plan = design.read(top, commit, config["root"], config["project"])
     with breakages.Copy() as copy:
         copy.export(top, commit, config["root"])
         breakages.setup(copy, config["test"].get("setup"))
@@ -413,6 +420,8 @@ def published(top, args):
     pending = state.get("pending")
     if last["complete"] and pending and repo.contains(top, last["commit"], pending["commit"]):
         del state["pending"]
+    elif not last["complete"] and not pending:  # a first build that ran out of time: SessionStart says so
+        state["pending"] = {"commit": last["commit"], "session": None}
     repo.save(here, "state.json", state)
     print(f"recorded: the Artifact shows {last['commit'][:8]}" + ("" if last["complete"] else "; parts are unmeasured, so the refresh stays pending"))
     return 0

@@ -1,4 +1,5 @@
 """A small TypeScript repository with an origin, for the tests. Every file is short enough to read off what the map must say."""
+import hashlib
 import json
 import os
 import re
@@ -65,7 +66,8 @@ test("a route answers", () => { route("2"); });
         "options": {"tsPreCompilationDeps": True}}),
 }
 # dependency-cruiser, installed once from the lockfile in fixtures/linter and linked into each temporary copy
-LINTER = os.path.join(tempfile.gettempdir(), "module-map-test-linter")
+with open(os.path.join(HERE, "fixtures", "linter", "package-lock.json"), "rb") as _lock:  # a new lockfile installs anew
+    LINTER = os.path.join(tempfile.gettempdir(), "module-map-test-linter-" + hashlib.sha256(_lock.read()).hexdigest()[:10])
 CONFIG = {
     "root": "app",
     "test": {"setup": f"ln -s {LINTER}/node_modules node_modules",

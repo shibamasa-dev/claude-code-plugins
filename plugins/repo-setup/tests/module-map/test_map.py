@@ -86,7 +86,8 @@ class Build(unittest.TestCase):
                  ("a test, so the files it loads", {"app/http/route.test.ts": FILES["app/http/route.test.ts"] + "// more\n"}, 3),
                  ("nothing the tests load", {"app/" + MAIN: "export {};\n"}, 0),
                  ("a data file, which a test may read", {"app/domain/rates.json": "{}\n"}, 3),
-                 ("a note no code names", {"app/domain/notes.md": "x\n"}, 0)]
+                 ("a note no code names", {"app/domain/notes.md": "x\n"}, 0),
+                 ("the setup command", with_config(test={**CONFIG["test"], "setup": CONFIG["test"]["setup"] + " && true"}), 3)]
         for what, change, files in cases:
             with self.subTest(what):
                 r.commit(change)
@@ -142,6 +143,33 @@ class Build(unittest.TestCase):
         self.assertEqual(status, 1, output)
         self.assertIn("- http holds http/label.ts, http/route.ts", output)
         self.assertIn("repo-setup:design-flow", output)
+
+    def test_project_takes_no_design_map_of_the_project_next_to_it(self):
+        files = {f"apps/{p}/{f}": t for f, t in FILES.items() if f.startswith("app/") for p in ("a", "b")}
+        files["apps/b/docs/design/architecture.md"] = FILES["docs/design/architecture.md"]
+        r = self.start(files={**files, "apps/a/.claude/module-map.json": json.dumps(CONFIG)}, config=None)
+        status, output = r.map("check", "--project", "apps/a")
+        self.assertEqual(status, 1, output)
+        self.assertIn("No design map", output)
+
+    def test_root_outside_the_project_is_refused(self):
+        files = {f"apps/{p}/{f}": t for f, t in FILES.items() if f.startswith(("app/", "docs/")) for p in ("a", "b")}
+        r = self.start(files={**files, "apps/a/.claude/module-map.json": json.dumps({**CONFIG, "root": "../b/app"})}, config=None)
+        status, output = r.map("check", "--project", "apps/a")
+        self.assertEqual(status, 1, output)
+        self.assertIn("root is a folder of the project apps/a", output)
+
+    def test_external_service_named_like_a_component_is_refused(self):
+        r = self.start(config={**CONFIG, "external": [{"id": "domain", "role": "Prices from outside"}]})
+        status, output = r.map("check")
+        self.assertEqual(status, 1, output)
+        self.assertIn("external: domain is also a component of the design map", output)
+
+    def test_every_test_skipped_is_not_a_pass(self):
+        r = self.start(files={p: t.replace('test("', 'test.skip("') if ".test." in p else t for p, t in FILES.items()})
+        status, output, page = r.build()
+        self.assertEqual((status, page["problem"]), (3, "noTests"), output)
+        self.assertEqual({f["state"] for f in page["files"]}, {"gray", "none"})
 
     def test_failing_tests(self):
         r = self.start()
@@ -239,6 +267,28 @@ class Parts(unittest.TestCase):
             self.addCleanup(os.environ.pop, "CLAUDE_PLUGIN_DATA", None)
             facts = map_py.read_code("typescript", base, sorted(files))
         self.assertEqual(facts["bridge.ts"]["loads"], ["impl.ts"])
+
+    def test_decorator_metadata_import_is_a_load(self):
+        # tsc with these options keeps `import { A } from "./a"` in b.js; without them it drops it
+        with tempfile.TemporaryDirectory() as base:
+            files = {"tsconfig.json": '{"compilerOptions": {"experimentalDecorators": true, "emitDecoratorMetadata": true}}\n',
+                     "a.ts": "export class A {}\n",
+                     "b.ts": 'import { A } from "./a";\nconst dec = (_: unknown) => {};\n@dec\nexport class B { constructor(a: A) {} }\n'}
+            for name, text in files.items():
+                with open(os.path.join(base, name), "w", encoding="utf-8") as f:
+                    f.write(text)
+            data = os.path.join(base, "data", "repo-setup-test")
+            shared_readers(data)
+            os.environ["CLAUDE_PLUGIN_DATA"] = data
+            self.addCleanup(os.environ.pop, "CLAUDE_PLUGIN_DATA", None)
+            facts = map_py.read_code("typescript", base, ["a.ts", "b.ts"])
+        self.assertEqual(facts["b.ts"]["loads"], ["a.ts"])
+
+    def test_title_holding_a_mark_stays_a_title(self):
+        with tempfile.TemporaryDirectory() as out:
+            map_py.write_page(out, {"lang": "en", "title": "Report __DATA__", "x": 1})
+            with open(os.path.join(out, "index.html"), encoding="utf-8") as f:
+                self.assertIn("<title>Report __DATA__</title>", f.read())
 
     def test_config_mistakes_are_named(self):
         bad = {"modules": [{"id": "a", "paths": ["a"]}], "external": [{"role": "x"}], "test": {"command": "npm test"}}

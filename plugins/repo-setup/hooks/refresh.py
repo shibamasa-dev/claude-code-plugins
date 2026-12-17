@@ -65,7 +65,8 @@ def main():
 
         behind = repo.merges_since(top, state["published"], tip, state["watch"])
         if event == "PostToolUse":
-            if behind != 0:
+            # Only what was merged since the last mark: an earlier merge the user chose not to refresh is not asked again
+            if repo.merges_since(top, pending["commit"], tip, state["watch"]) if pending else behind:
                 state["pending"] = {"commit": tip, "session": inp.get("session_id")}
                 repo.save(d, "state.json", state)
         elif behind != 0:

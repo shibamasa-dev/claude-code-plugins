@@ -10,6 +10,7 @@
   "none": "None",
   "failed": "The map could not be drawn: this browser has no WebGL, or three.js did not load.",
   "testsFail": "The tests fail on this commit before anything is broken. Gray files are not measured.",
+  "noTests": "Every test is skipped on this commit, so no breakage can be noticed. Gray files are not measured.",
   "timeLimit": "The time limit stopped the measurement. Gray files are not measured.",
   "colorHeading": "Ball color: share of deliberate breakages the tests notice (press to filter). Green is not a pass mark",
   "green": "80% or more noticed",

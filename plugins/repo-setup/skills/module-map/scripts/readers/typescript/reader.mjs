@@ -85,9 +85,11 @@ for (const file of files) {
 	const options = optionsFor(file);
 	const erased = ts.transpileModule(text, {
 		fileName: file,
-		// Of the repository's own options only this one decides which imports stay; others (emitDeclarationOnly) stop the output.
+		// Of the repository's own options only these decide which imports stay (decorator metadata keeps the import of a
+		// constructor parameter's type); others (emitDeclarationOnly) stop the output.
 		// Preserve keeps a CommonJS `import x = require("./x")` (as require), which ESNext drops
-		compilerOptions: { verbatimModuleSyntax: options.verbatimModuleSyntax, module: ts.ModuleKind.Preserve, target: ts.ScriptTarget.ESNext, jsx: ts.JsxEmit.Preserve, removeComments: true },
+		compilerOptions: { verbatimModuleSyntax: options.verbatimModuleSyntax, experimentalDecorators: options.experimentalDecorators,
+			emitDecoratorMetadata: options.emitDecoratorMetadata, module: ts.ModuleKind.Preserve, target: ts.ScriptTarget.ESNext, jsx: ts.JsxEmit.Preserve, removeComments: true },
 	}).outputText;
 	const tree = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
 	const names = importsOf(text);

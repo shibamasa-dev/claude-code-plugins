@@ -32,9 +32,10 @@ def is_map(text):
     return any(x.startswith(COMPONENTS) for x in h) and any(x.startswith(BOUNDARIES) for x in h)
 
 
-def find_map(top, commit, root):
+def find_map(top, commit, root, project):
     """Path of the design map at commit: the one .claude/architecture.json declares in root or a folder above it,
-    else the markdown file with a components and a boundaries heading nearest to root, as codebase-doctor finds it."""
+    else the markdown file with a components and a boundaries heading nearest to root, as codebase-doctor finds it.
+    That search stays in the project's folder, so that a project never takes the map of the project next to it."""
     parts = root.split("/") if root else []
     folders = ["/".join(parts[:i]) for i in range(len(parts), -1, -1)]
     show = lambda path: git(top, "show", f"{commit}:{path}", check=False)
@@ -49,7 +50,8 @@ def find_map(top, commit, root):
     words = "|".join(re.escape(w) for w in COMPONENTS)
     hits = git(top, "grep", "-l", "-i", "-E", f"^## +({words})", commit, "--", "*.md", check=False) or ""
     maps = [h.split(":", 1)[1] for h in hits.splitlines() if is_map(show(h.split(":", 1)[1]) or "")]
-    for d in folders:
+    own = [d for d in folders if project == "." or d == project or d.startswith(project + "/")]
+    for d in own:
         under = [m for m in maps if not d or m.startswith(d + "/")]
         if under:
             return min(under, key=lambda m: (m.count("/"), m))
@@ -87,9 +89,9 @@ def sections(lines, cid):
     return found
 
 
-def read(top, commit, root):
+def read(top, commit, root, project):
     """{"map": path, "modules": [...]} of the commit. No map is an error that sends the user to design-flow."""
-    path = find_map(top, commit, root)
+    path = find_map(top, commit, root, project)
     if not path:
         raise MapError("No design map: the module map takes its modules from the components of the map that "
                        "repo-setup:design-flow writes. Run its step structure first (it picks up a design document the "
