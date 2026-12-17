@@ -95,10 +95,22 @@ def manifest(root):
 
 def rebase(value, repos, copy):
     """value with a leading repository path (in any of its spellings) replaced by the copy's path."""
+    norm = os.path.normpath(value) if os.path.isabs(value) else value  # /a//b and /a/b/ name /a/b
     for repo in repos:
-        if value == repo or value.startswith(repo + os.sep):
-            return copy + value[len(repo):]
+        if norm == repo or norm.startswith(repo + os.sep):
+            return copy + norm[len(repo):]
     return value
+
+
+def names_repository(cmd, state):
+    """A command that names the repository by its absolute path would run the original, not the copy."""
+    return any(repo in cmd for repo in state["repo_paths"])
+
+
+def git_env():
+    """The environment for git run inside the repository: no GIT_DIR, GIT_WORK_TREE or other variable that
+    would point git at another repository than the working directory."""
+    return {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
 
 
 def copy_env(state):
@@ -174,7 +186,7 @@ def tail(text, n=25):
 def exclude_context(repo):
     """Keep .context/ out of git status without touching the tracked .gitignore."""
     r = subprocess.run(["git", "rev-parse", "--git-path", "info/exclude"], cwd=repo,
-                       capture_output=True, text=True)
+                       capture_output=True, text=True, env=git_env())
     if r.returncode != 0:
         return
     path = os.path.join(repo, r.stdout.strip())
@@ -250,9 +262,13 @@ def cmd_start(a):
     before = manifest(repo)
     save(os.path.join(run, "manifest.json"), before)
 
-    copy = tempfile.mkdtemp(prefix=f"rtc-{run_id}-")
     # the repository as resolved and as given (a link such as /tmp -> /private/tmp gives two spellings)
     repo_paths = sorted({repo, os.path.abspath(a.repo).rstrip(os.sep)}, key=len, reverse=True)
+    for name, cmd in (("--test-cmd", a.test_cmd), ("--check-cmd", a.check_cmd or "")):
+        if names_repository(cmd, {"repo_paths": repo_paths}):
+            sys.exit(f"{name} names the repository by its absolute path, so it would run the original instead "
+                     "of the copy. Write paths relative to the repository; commands run from the copy's root.")
+    copy = tempfile.mkdtemp(prefix=f"rtc-{run_id}-")
     for rel in before:
         src, dst = os.path.join(repo, rel), os.path.join(copy, rel)
         os.makedirs(os.path.dirname(dst), exist_ok=True)
@@ -281,8 +297,24 @@ def cmd_start(a):
              "dependency_paths_repointed": rewritten}
     save(os.path.join(run, "state.json"), state)
 
+    # a killed start leaves its test run recorded where the next break or finish stops it
+    journal = os.path.join(run, "journal")
+    os.makedirs(journal, exist_ok=True)
+    pidfile = os.path.join(journal, "child.pid")
+    for s_ in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+        signal.signal(s_, _raise)
+    try:
+        baseline(a, state, copy, pidfile)
+    except Interrupted:
+        sys.exit("start was interrupted; its test run was stopped. Start a new run.")
+    save(os.path.join(run, "state.json"), state)
+    print_start(state, lines, rewritten)
+
+
+def baseline(a, state, copy, pidfile):
+    run = state["run"]
     for _ in range(2):
-        status, secs, out = run_cmd(a.test_cmd, copy, a.timeout, copy_env(state))
+        status, secs, out = run_cmd(a.test_cmd, copy, a.timeout, copy_env(state), pidfile)
         state["baseline"].append({"tests": status, "seconds": secs})
         if status != "pass":
             save(os.path.join(run, "state.json"), state)
@@ -291,19 +323,20 @@ def cmd_start(a):
                      "from this failure. Fix the command, or exclude the failing or flaky tests from it, and "
                      "start a new run.")
     if a.check_cmd:
-        status, secs, out = run_cmd(a.check_cmd, copy, a.timeout, copy_env(state))
+        status, secs, out = run_cmd(a.check_cmd, copy, a.timeout, copy_env(state), pidfile)
         state["baseline_check"] = {"check": status, "seconds": secs}
         if status != "pass":
             save(os.path.join(run, "state.json"), state)
             print(tail(out), file=sys.stderr)
             sys.exit("baseline: the check command is not green in the copy. Fix it or leave it out.")
-    save(os.path.join(run, "state.json"), state)
 
+
+def print_start(state, lines, rewritten):
     secs = max(b["seconds"] for b in state["baseline"])
     k = len(lines) / TRIAL["design_lines"]
     print(json.dumps({
-        "run": run,
-        "copy": copy,
+        "run": state["run"],
+        "copy": state["copy"],
         "design_lines": len(lines),
         "baseline_test_seconds": secs,
         "dependency_copy_seconds": state["dependency_copy_seconds"],
@@ -368,6 +401,9 @@ def cmd_break(a):
     edits = spec.get("edits") or []
     if not spec.get("rule") or not edits:
         sys.exit("the spec needs a rule and at least one edit")
+    if spec.get("probe") and names_repository(spec["probe"], state):
+        sys.exit("the probe names the repository by its absolute path, so it would read the original. "
+                 "Use paths relative to the copy, or $RTC_COPY.")
 
     lock = open(os.path.join(run, "lock"), "w")
     fcntl.flock(lock, fcntl.LOCK_EX)  # one breakage at a time, across matchers
@@ -427,7 +463,7 @@ def cmd_break(a):
             if cstatus == "fail":
                 result["check_output"] = tail(cout, 10)
         result["probe"] = "not run"
-        if status == "pass" and result["check"] != "fail" and spec.get("probe"):
+        if status == "pass" and result["check"] in ("not run", "pass") and spec.get("probe"):
             # clean, broken, clean: a probe whose two clean runs differ (state it leaves behind, times,
             # random ids) can't show a change, so it is "unstable", never "changed".
             env = dict(copy_env(state), RTC_COPY=copy)
@@ -438,7 +474,10 @@ def cmd_break(a):
             recover(run, copy)
             clean2 = run_cmd(spec["probe"], copy, timeout, env, pidfile)
             outcome = lambda r: (r[0], r[2])
-            if outcome(clean1) != outcome(clean2):
+            result["probe_status"] = [clean1[0], broken[0], clean2[0]]
+            if "timeout" in result["probe_status"]:
+                result["probe"] = "timeout"  # a probe that did not finish shows nothing; make it faster or rerun
+            elif outcome(clean1) != outcome(clean2):
                 result["probe"] = "unstable"
             else:
                 result["probe"] = "unchanged" if outcome(broken) == outcome(clean1) else "changed"
@@ -469,7 +508,9 @@ def evidence_problem(v, results):
     """Why the recorded breakage results do not support the verdict, or None."""
     mine = [r for r in results if r["rule"] == v["rule"]]
     fail = [r for r in mine if r.get("tests") == "fail"]
-    green_changed = [r for r in mine if r.get("tests") == "pass" and r.get("check") != "fail"
+    # green means the tests passed and so did the check command, if there is one (a check that timed out
+    # has not shown it misses the breakage)
+    green_changed = [r for r in mine if r.get("tests") == "pass" and r.get("check") in ("not run", "pass")
                      and r.get("probe") == "changed"]
     if v["verdict"] == "caught" and not fail:
         return "caught needs a breakage that made a test fail"

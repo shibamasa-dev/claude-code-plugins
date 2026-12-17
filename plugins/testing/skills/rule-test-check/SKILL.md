@@ -61,7 +61,7 @@ Writing tests or changing code is not this skill's job.
 ## Safety
 
 - Breakages run only in the temp copy. The user's files are never edited; `finish` proves it with checksums of every file outside `.git`, `.context` and the dependency directories. If a run is killed, nothing in the repository changed; the next `break` or `finish` stops the test run it left behind, restores the copy from its journal, and `finish` still compares checksums.
-- Nothing from the run leaves the machine through this skill: no uploads, no artifacts, no web requests. The report stays in `.context/`, which `start` adds to `.git/info/exclude`.
+- The skill itself sends nothing off the machine: no uploads, no artifacts. The tests, the check command and the probes run as they are, so whatever network access they make (an integration test that calls an API) still happens; leave such tests out of the test command if that matters. The report stays in `.context/`, which `start` adds to `.git/info/exclude`.
 
 ## Where files go
 

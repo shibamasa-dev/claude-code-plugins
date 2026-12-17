@@ -5,7 +5,7 @@ py_compile only parses a file. An annotation such as `str | None` parses on Pyth
 module body runs (the def statement evaluates it), so this runs each module body the way `import` would:
 runpy.run_path with __name__ set to something other than "__main__", so `if __name__ == "__main__": main()` is skipped.
 
-  python3 .github/scripts/imports/import-check.py            # every tracked plugins/**/*.py
+  python3 .github/scripts/imports/import-check.py            # every tracked plugins/**/*.py except test fixtures
   python3 .github/scripts/imports/import-check.py FILE...    # only these files
 
 Each file runs in its own child process with HOME, TMPDIR and the working directory pointed at a temp directory that
@@ -35,7 +35,8 @@ runpy.run_path(path, run_name="__import_check__")
 def tracked_files(root):
     out = subprocess.run(["git", "-C", root, "ls-files", "-z", "--", "plugins/*.py"],
                          capture_output=True, text=True, check=True).stdout
-    return sorted(f for f in out.split("\0") if f)
+    # files under tests/fixtures/ are sample projects that their own tests run as packages, not plugin modules
+    return sorted(f for f in out.split("\0") if f and "/tests/fixtures/" not in f)
 
 
 def check(path, tmp):

@@ -10,10 +10,13 @@
 set -u
 SRC="$(cd "$(dirname "$0")/.." && pwd)"
 T=$(mktemp -d "${TMPDIR:-/tmp}/rtc-test.XXXX") || exit 1
+T=$(cd "$T" && pwd -P)  # no // from a TMPDIR that ends in /, no /tmp vs /private/tmp
 trap 'rm -rf "$T"' EXIT
 RTC="$SRC/skills/rule-test-check/scripts/rtc.py"
 GUARD="$SRC/hooks/rule-extractor-guard.py"
 row() { printf '  %s -> %s (expect %s)\n' "$1" "$2" "$3"; }
+# wait until a break has started its test run (the breakage is in place), or report that it never did
+started() { for _ in $(seq 100); do grep -qE '^[0-9]+$' "$RUN/journal/child.pid" 2>/dev/null && return 0; sleep 0.1; done; return 1; }
 
 # ---------------------------------------------------------------- guard hook
 RUN="$T/repo/.context/testing/rule-test-check/r1"
@@ -117,7 +120,7 @@ row "two breakages started together: most test runs at once" "$overlap" 1
 
 # killed midway: SIGKILL leaves the copy broken; the next command restores it, the repository never changed
 python3 "$RTC" break --run "$RUN" "$SLOW" >/dev/null 2>&1 & pid=$!
-for _ in $(seq 50); do [ -f "$RUN/journal/pending.json" ] && break; sleep 0.1; done
+started || echo "  SIGKILL row: the breakage never started"
 kill -9 $pid; wait $pid 2>/dev/null
 COPY=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["copy"])' "$RUN/state.json")
 row "killed with SIGKILL: copy left broken" "$(grep -c SLOWDOWN "$COPY/notes/model.py")" 1
@@ -126,7 +129,7 @@ row "next break restores the interrupted breakage first" "$(printf '%s' "$out" |
 row "next break runs on a clean copy" "$(printf '%s' "$out" | field tests)" fail
 # SIGTERM: restored right away
 python3 "$RTC" break --run "$RUN" "$SLOW" > "$T/term.json" 2>/dev/null & pid=$!
-for _ in $(seq 50); do [ -f "$RUN/journal/pending.json" ] && break; sleep 0.1; done
+started || echo "  SIGTERM row: the breakage never started"
 kill -TERM $pid; wait $pid 2>/dev/null
 row "killed with SIGTERM: recorded as interrupted" "$(field tests < "$T/term.json")" interrupted
 row "killed with SIGTERM: copy restored at once" "$(grep -c SLOWDOWN "$COPY/notes/model.py")" 0
@@ -134,7 +137,7 @@ row "killed with SIGTERM: copy restored at once" "$(grep -c SLOWDOWN "$COPY/note
 row "after SIGTERM no test run is left running (log entries of the next break)" "$(grep -c . "$LOG")" 2
 # SIGKILL: the orphaned test run is stopped by the next command
 python3 "$RTC" break --run "$RUN" "$SLOW" >/dev/null 2>&1 & pid=$!
-for _ in $(seq 50); do [ -f "$RUN/journal/child.pid" ] && break; sleep 0.1; done
+started || echo "  orphan row: the breakage never started"
 pg=$(cat "$RUN/journal/child.pid"); kill -9 $pid; wait $pid 2>/dev/null
 python3 "$RTC" break --run "$RUN" "$DEL" >/dev/null 2>&1
 row "after SIGKILL the next break stops the orphaned test run" "$(kill -0 -"$pg" 2>/dev/null && echo running || echo stopped)" stopped
@@ -209,3 +212,50 @@ row "finish after a run with dependency directories and links" "$?" 0
 python3 "$RTC" start --repo "$L" --design "$L/design.md" --test-cmd true --run-id ../../x >/dev/null 2>&1
 row "a run id with .. is refused" "$?" 1
 row "the refused run id wrote nothing" "$([ -e "$L/.context/x" ] || [ -e "$L/x" ] && echo written || echo none)" none
+
+# ---------------------------------------------------------------- commands that would read the original, timeouts that show nothing
+R2="$T/notes2"; cp -R "$SRC/tests/fixtures/rule-test-check/notes-py" "$R2"
+git -C "$R2" init -q && git -C "$R2" add -A && git -C "$R2" -c user.name=t -c user.email=t@example.com commit -qm f
+D2="$R2/docs/spec/design.md"
+python3 "$RTC" start --repo "$R2" --design "$D2" --test-cmd "cd $R2 && $TC" --run-id abs >/dev/null 2>&1
+row "a test command that names the repository by its absolute path is refused" "$?" 1
+mkdir -p "$T/other" && git -C "$T/other" init -q
+GIT_DIR="$T/other/.git" python3 "$RTC" start --repo "$R2" --design "$D2" --test-cmd "$TC" \
+  --check-cmd 'grep -q CHECKSLOW notes/model.py && sleep 30; true' --run-id c1 >/dev/null 2>&1
+row "with GIT_DIR set elsewhere, .context/ goes to this repository's exclude file" \
+  "$(grep -c '^.context/$' "$R2/.git/info/exclude")/$(grep -c '^.context/$' "$T/other/.git/info/exclude")" 1/0
+RUN2="$R2/.context/testing/rule-test-check/c1"
+python3 - "$T" "$R2" <<'PY'
+import json, sys
+t, repo = sys.argv[1], sys.argv[2]
+edit = [{"file": "notes/model.py", "old": "TITLE_MAX = 120", "new": "TITLE_MAX = 120  # CHECKSLOW"}]
+json.dump({"rule": "R1", "label": "check runs long", "edits": edit, "probe": "grep -c CHECKSLOW notes/model.py"},
+          open(t + "/checkslow.json", "w"))
+json.dump({"rule": "R1", "label": "probe reads the original", "edits": edit, "probe": "cat " + repo + "/notes/model.py"},
+          open(t + "/absprobe.json", "w"))
+edit = [{"file": "notes/model.py", "old": "TITLE_MAX = 120", "new": "TITLE_MAX = 120  # PROBESLOW"}]
+json.dump({"rule": "R2", "label": "probe runs long", "edits": edit,
+           "probe": "grep -q PROBESLOW notes/model.py && sleep 30; echo done"}, open(t + "/probeslow.json", "w"))
+PY
+python3 "$RTC" break --run "$RUN2" "$T/absprobe.json" >/dev/null 2>&1
+row "a probe that names the repository by its absolute path is refused" "$?" 1
+out=$(python3 "$RTC" break --run "$RUN2" --timeout 2 "$T/checkslow.json" 2>/dev/null)
+row "check command that timed out" "$(printf '%s' "$out" | field check)" timeout
+row "no probe after a check that timed out" "$(printf '%s' "$out" | field probe)" "not run"
+out=$(python3 "$RTC" break --run "$RUN2" --timeout 2 "$T/probeslow.json" 2>/dev/null)
+row "probe that timed out on the broken copy" "$(printf '%s' "$out" | field probe)" timeout
+cp "$RUN/rules.json" "$RUN2/rules.json"
+printf '[{"rule":"R2","verdict":"missed"}]' > "$T/v-slow.json"
+python3 "$RTC" finish --run "$RUN2" --verdicts "$T/v-slow.json" >/dev/null 2>"$T/slow.err"
+row "finish refuses missed when the probe timed out" "$(grep -c 'probe showed that behavior changed' "$T/slow.err")" 1
+# a start killed during its baseline leaves its test run where the next command stops it
+python3 "$RTC" start --repo "$R2" --design "$D2" --test-cmd 'sleep 30' --run-id k1 >/dev/null 2>&1 & pid=$!
+RUN="$R2/.context/testing/rule-test-check/k1"
+if started; then
+  pg=$(cat "$RUN/journal/child.pid"); kill -9 $pid; wait $pid 2>/dev/null
+  python3 "$RTC" finish --run "$RUN" >/dev/null 2>&1
+  res=$(kill -0 -"$pg" 2>/dev/null && echo running || echo stopped)
+else
+  kill -9 $pid; wait $pid 2>/dev/null; res="not recorded"
+fi
+row "after SIGKILL during start, the next command stops its baseline test run" "$res" stopped
