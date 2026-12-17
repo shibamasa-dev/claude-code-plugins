@@ -137,7 +137,7 @@ def copy_env(state):
 
 def load(path, default=None):
     try:
-        with open(path) as f:
+        with open(path, encoding="utf-8") as f:
             return json.load(f)
     except FileNotFoundError:
         return default
@@ -145,7 +145,7 @@ def load(path, default=None):
 
 def save(path, data):
     tmp = path + ".tmp"
-    with open(tmp, "w") as f:
+    with open(tmp, "w", encoding="utf-8") as f:
         json.dump(data, f, indent=1, ensure_ascii=False)
     os.replace(tmp, path)
 
@@ -402,8 +402,11 @@ def cmd_break(a):
     if state.get("finished"):
         sys.exit("this run is finished; start a new one")
     if not state.get("ready"):
+        with open(os.path.join(run, "lock"), "w") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            recover(run, state["copy"])  # stop the test run a killed start left behind
         sys.exit("this run's start did not finish (no green baseline); start a new run")
-    with open(a.spec) as f:
+    with open(a.spec, encoding="utf-8") as f:
         spec = json.load(f)
     copy = state["copy"]
     edits = spec.get("edits") or []
@@ -501,7 +504,7 @@ def cmd_break(a):
         if dirty:
             result["restore_failed"] = dirty
         if applied:  # a spec refused before any edit leaves no record
-            with open(os.path.join(run, "results.jsonl"), "a") as f:
+            with open(os.path.join(run, "results.jsonl"), "a", encoding="utf-8") as f:
                 f.write(json.dumps(result, ensure_ascii=False) + "\n")
         fcntl.flock(lock, fcntl.LOCK_UN)
         lock.close()
@@ -551,6 +554,9 @@ def cmd_finish(a):
     if os.path.isdir(state["copy"]):
         recover(run, state["copy"])
         shutil.rmtree(state["copy"], ignore_errors=True)
+    if os.path.exists(state["copy"]):
+        state["copy_left"] = state["copy"]
+        print(f"the temp copy could not be removed: {state['copy']}", file=sys.stderr)
     before = load(os.path.join(run, "manifest.json"), {})
     after = manifest(state["repo"])
     changed = sorted(p for p in set(before) | set(after) if before.get(p) != after.get(p))
@@ -565,7 +571,7 @@ def cmd_finish(a):
     by_id = {r["id"]: r for r in rule_list}
     results = []
     try:
-        with open(os.path.join(run, "results.jsonl")) as f:
+        with open(os.path.join(run, "results.jsonl"), encoding="utf-8") as f:
             results = [json.loads(x) for x in f if x.strip()]
     except FileNotFoundError:
         pass
@@ -598,7 +604,7 @@ def cmd_finish(a):
                                  ["missed", "partly", "no test", "code differs", "rule wrong", "static",
                                   "by review", "outside", "caught"].index(v["verdict"]),
                                  by_id[v["rule"]].get("line", 0)))
-    with open(os.path.join(run, "verdicts.tsv"), "w") as f:
+    with open(os.path.join(run, "verdicts.tsv"), "w", encoding="utf-8") as f:
         f.write("line\tseverity\tverdict\trule\n")
         for v in verdicts:
             r = by_id[v["rule"]]
@@ -617,7 +623,10 @@ def cmd_finish(a):
            f"- Tokens: {a.tokens if a.tokens else 'not given'} (subagents; the main session's own use is not included)",
            f"- Breakages run: {len(results)} (one at a time, in a temp copy)",
            f"- Checksums of the repository: {state['checksums']}"
-           + (f" ({', '.join(changed)})" if changed else ""), "",
+           + (f" ({', '.join(changed)})" if changed else "")]
+    if state.get("copy_left"):
+        out.append(f"- The temp copy could not be removed: {state['copy_left']} (delete it by hand)")
+    out += ["",
            "## Summary", "", "| Severity | " + " | ".join(VERDICTS) + " |",
            "|---|" + "---|" * len(VERDICTS)]
     for sev in ["must", "should", "minor"]:

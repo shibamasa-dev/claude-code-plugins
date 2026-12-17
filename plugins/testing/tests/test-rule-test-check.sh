@@ -262,10 +262,10 @@ RUN="$R2/.context/testing/rule-test-check/k1"
 if started; then
   pg=$(cat "$RUN/journal/child.pid"); kill -9 $pid; wait $pid 2>/dev/null
   python3 "$RTC" break --run "$RUN" "$DEL" >/dev/null 2>"$T/k1.err"; k1=$?
-  python3 "$RTC" finish --run "$RUN" >/dev/null 2>&1
   res=$(kill -0 -"$pg" 2>/dev/null && echo running || echo stopped)
+  python3 "$RTC" finish --run "$RUN" >/dev/null 2>&1
 else
   kill -9 $pid; wait $pid 2>/dev/null; res="not recorded"
 fi
-row "after SIGKILL during start, the next command stops its baseline test run" "$res" stopped
+row "after SIGKILL during start, the next break stops its baseline test run" "$res" stopped
 row "break on a run whose start never finished is refused with a reason" "${k1:-}/$(grep -c "start did not finish" "$T/k1.err" 2>/dev/null)" 1/1
