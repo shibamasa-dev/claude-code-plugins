@@ -152,6 +152,15 @@ class Build(unittest.TestCase):
         self.assertEqual(status, 1, output)
         self.assertIn("No design map", output)
 
+    def test_project_takes_no_design_map_declared_for_the_project_next_to_it(self):
+        files = {f"apps/{p}/{f}": t for f, t in FILES.items() if f.startswith("app/") for p in ("a", "b")}
+        files["apps/b/docs/design/architecture.md"] = FILES["docs/design/architecture.md"]
+        files[".claude/architecture.json"] = json.dumps({"map": "apps/b/docs/design/architecture.md"})
+        r = self.start(files={**files, "apps/a/.claude/module-map.json": json.dumps(CONFIG)}, config=None)
+        status, output = r.map("check", "--project", "apps/a")
+        self.assertEqual(status, 1, output)
+        self.assertIn("No design map", output)
+
     def test_root_outside_the_project_is_refused(self):
         files = {f"apps/{p}/{f}": t for f, t in FILES.items() if f.startswith(("app/", "docs/")) for p in ("a", "b")}
         r = self.start(files={**files, "apps/a/.claude/module-map.json": json.dumps({**CONFIG, "root": "../b/app"})}, config=None)

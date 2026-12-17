@@ -35,23 +35,23 @@ def is_map(text):
 def find_map(top, commit, root, project):
     """Path of the design map at commit: the one .claude/architecture.json declares in root or a folder above it,
     else the markdown file with a components and a boundaries heading nearest to root, as codebase-doctor finds it.
-    That search stays in the project's folder, so that a project never takes the map of the project next to it."""
+    Both stay in the project's folder, so that a project never takes the map of the project next to it."""
     parts = root.split("/") if root else []
     folders = ["/".join(parts[:i]) for i in range(len(parts), -1, -1)]
     show = lambda path: git(top, "show", f"{commit}:{path}", check=False)
+    mine = lambda path: project == "." or path == project or path.startswith(project + "/")
     for d in folders:
         try:
             declared = json.loads(show("/".join(p for p in (d, ".claude/architecture.json") if p)) or "{}").get("map")
         except (ValueError, AttributeError):
             declared = None
-        path = "/".join(p for p in (d, declared) if p) if isinstance(declared, str) else None
-        if path and show(path) is not None:
+        path = os.path.normpath("/".join(p for p in (d, declared) if p)) if isinstance(declared, str) else None
+        if path and mine(path) and show(path) is not None:
             return path
     words = "|".join(re.escape(w) for w in COMPONENTS)
     hits = git(top, "grep", "-l", "-i", "-E", f"^## +({words})", commit, "--", "*.md", check=False) or ""
     maps = [h.split(":", 1)[1] for h in hits.splitlines() if is_map(show(h.split(":", 1)[1]) or "")]
-    own = [d for d in folders if project == "." or d == project or d.startswith(project + "/")]
-    for d in own:
+    for d in filter(mine, folders):
         under = [m for m in maps if not d or m.startswith(d + "/")]
         if under:
             return min(under, key=lambda m: (m.count("/"), m))
