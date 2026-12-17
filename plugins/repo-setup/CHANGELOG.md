@@ -11,7 +11,7 @@ Change history of the repo-setup plugin (named devtools up to 0.2.2). Format fol
 - `tests/test-trouble-table.sh`: the trouble table's template has no rows, its location and the test policy's location each live in one file, and 17b is weighted in `test` and `release`.
 
 ### Changed
-- codebase-doctor (Check 6, Testing) grows with the phase: in `setup` checks 2–6 are `[SKIP]` with a reason, so Testing no longer fails in an empty repository and stars every other check; in `design` it asks for a test policy drafted from the design document (what each layer of tests covers, what must never happen, tests written from the rules) and proposes one, rated `[WARN]` when absent; from `build` on it also lists test files added after the policy that fit none of its layers and entry points the architecture names that no test drives. The policy's location comes from testcase-generator's layout; without the testing plugin that part is reported as not checked (#229).
+- codebase-doctor (Check 6, Testing) grows with the phase: in `setup` checks 2–6 are `[SKIP]` with a reason, so Testing no longer fails in an empty repository and stars every other check; in `design` it asks for a test policy drafted from the design document (what each layer of tests covers, what must never happen, tests written from the rules) and proposes one, rated `[WARN]` when absent; from `build` on, when the policy exists, it also lists test files added after the policy that fit none of its layers and entry points the architecture names that no test drives. The policy is asked for only where a design document exists. The policy's location comes from testcase-generator's layout; without the testing plugin that part is reported as not checked (#229).
 
 ## [0.14.0] - 2026-12-17
 

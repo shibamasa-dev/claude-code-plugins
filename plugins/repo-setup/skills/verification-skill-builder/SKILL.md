@@ -69,8 +69,8 @@ Run it before driving and whenever something looks off. Never drive a run that D
 
 - Cause the trouble the row names, in the run directory or against a stand-in (a settings file with a typo, a stand-in service that refuses the key or never answers, an input that makes the code raise). Never cause it against a production service.
 - Check that the log or output the row names points to the cause, and keep that log as evidence.
-- When it does, write the date into the row's last column. When it does not (the log shows that something failed but not where or why), leave the date empty and report the row as not traced: that is the finding the table exists for.
-- A row that can only be caused in production or with someone's credentials (a real certificate expiring, a permission revoked on a real account) is listed under `unverified: needs <what>`, with its date left empty.
+- When it does, write the date into the row's last column. When it does not (the log shows that something failed but not where or why), leave the column as it is (empty, or the date it was last traced) and report the row as not traced in this run: that is the finding the table exists for.
+- A row that can only be caused in production or with someone's credentials (a real certificate expiring, a permission revoked on a real account) is listed under `unverified: needs <what>`, with its date column left as it is.
 - With no rows yet, say "no trouble steps: the trouble table has no rows" in the run's result. That is not a pass.
 
 **Helpers** — mark each bundled script runnable (`chmod +x`) and give its exact call in the skill body.
@@ -115,7 +115,7 @@ Until it has run cleanly several times, the skill is unfinished.
 
 ## 6. Keep it current
 
-When a feature is removed or renamed, delete or rename its feature-map row and its verification step in the same change. A map that still lists a removed feature fails every run for the wrong reason. When a row is added to the trouble table, add its Troubles step.
+When a feature is removed or renamed, delete or rename its feature-map row and its verification step in the same change. A map that still lists a removed feature fails every run for the wrong reason. When a row of the trouble table is added, changed or removed, add, update or remove its Troubles step in the same change.
 
 ## Boundaries with other skills
 
