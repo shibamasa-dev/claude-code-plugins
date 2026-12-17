@@ -2,6 +2,16 @@
 
 Change history of the repo-setup plugin (named devtools up to 0.2.2). Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the `version` in plugin.json.
 
+## [0.14.0] - 2026-12-17
+
+### Added
+- module-map: a skill that builds a 3D map of a TypeScript repository as a private Artifact and refreshes it after a merge. Its discs are the components of the design map (found as codebase-doctor finds it; a component's id is its path, and one with no source file yet is drawn as planned), its red lines are what dependency-cruiser's config in the mapped folder forbids (the linter's own verdicts), and its colors are the share of deliberate breakages the tests notice, measured one at a time in a temporary copy of the default branch. Without a design map, or with components coarser than the units the dependency rules tell apart, it sends the user to design-flow's step `structure`. A small settings file (`module_map_settings`) holds only the test command, labels and the Artifact's URL. In a repository that holds several projects, each project has its own settings file, map and Artifact (`--project`), named `Module map: <repository> / <project>`.
+- The plugin's first hooks (`hooks/refresh.py`): after a merge that touches what the published map was built from, ask once per merge commit to refresh it, and at session start say how many merges it is behind. They act only in a repository that has the settings file and whose map was published from this machine, and ask about a project's map only when a merge touched that project.
+- module-map refuses a settings root outside its project and an external service named like a component, looks for the design map only in the project's folder, treats a run where every test is skipped as unmeasured, keeps imports that decorator metadata needs, and a settings file removed from the default branch switches the hooks off.
+- module-map leaves out of the share a breakage that stops the test command with no failing test in the report (a type check, a signal), and shows how many per file; the hook does not ask after a merge that changes only files no test reads.
+- module-map review fixes: test commands no longer see `GIT_DIR` and the like, a breakage cut by the time limit is put back before the page is drawn, a JUnit report whose root is a suite keeps its file, `x.helpers.ts` no longer takes `x.test.ts`'s tests from `x.ts`, a project's broken settings no longer stop the hook for the others, settings restored on the default branch switch the hook on again, and a design map declared above the project is not taken.
+- `tests/test-module-map.sh`: the module map's unit tests on a small repository with a design map, dependency rules and node tests.
+
 ## [0.13.0] - 2026-12-14
 
 ### Added
