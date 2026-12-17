@@ -104,6 +104,16 @@ class Hooks(Base):
         seen = [self.repo.hook("PostToolUse", **MERGE), self.repo.hook("Stop"), self.repo.hook("SessionStart", source="startup")]
         self.assertEqual(seen, ["", "", ""])
 
+    def test_settings_restored_on_the_default_branch_switch_it_on_again(self):
+        with open(os.path.join(self.repo.top, ".claude", "module-map.json"), encoding="utf-8") as f:
+            text = f.read()
+        self.repo.merge_elsewhere({".claude/module-map.json": None})
+        self.assertEqual(self.repo.hook("SessionStart", source="startup"), "")
+        fetched = self.repo.git("rev-parse", "refs/remotes/origin/main").strip()  # the hook fetched the removal
+        self.repo.merge_elsewhere({".claude/module-map.json": text, "app/main.ts": "export {};\n"})
+        self.repo.git("update-ref", "refs/remotes/origin/main", fetched)
+        self.assertIn("behind", self.repo.hook("SessionStart", source="startup"))
+
     def test_new_session_hears_how_far_behind_the_map_is(self):
         self.repo.merge_elsewhere({"app/main.ts": "export {};\n"})
         self.assertIn("1 merge behind", self.repo.hook("SessionStart", source="startup"))
@@ -137,6 +147,11 @@ class TwoProjects(unittest.TestCase):
         self.assertNotIn("apps/a", reason)
         self.assertEqual(self.repo.hook("SessionStart", source="startup").count("behind"), 1)
 
+
+    def test_broken_settings_of_one_project_leave_the_other_asked(self):
+        self.repo.merge_elsewhere({"apps/a/.claude/module-map.json": "", "apps/b/app/main.ts": "export const b = 1;\n"})
+        self.repo.hook("PostToolUse", **MERGE)
+        self.assertIn("the module map of apps/b", json.loads(self.repo.hook("Stop"))["reason"])
 
     def test_a_merge_not_refreshed_is_not_asked_about_again(self):
         self.repo.merge_elsewhere({"apps/a/app/main.ts": "export const a = 1;\n"})

@@ -38,10 +38,16 @@ def main():
     branch = repo.default_branch(top)
     if not branch:
         return
-    settings = lambda state, commit: repo.read_config(top, option, state.get("project", "."), commit)[0]
-    maps = [(d, s) for d, s in maps if settings(s, repo.tip(top, branch)) is not None]
-    if not maps:
-        return
+
+    def settings(state, commit):
+        """The settings of a map's project at commit, or None when they are absent or not a JSON object."""
+        try:
+            config = json.loads(repo.read_config(top, option, state.get("project", "."), commit)[0] or "null")
+        except ValueError:
+            return None
+        return config if isinstance(config, dict) else None
+
+    # A map was published here, so fetch before reading the settings: they may have come back on the default branch
     if event != "Stop":
         repo.fetch(top, branch, timeout=15 if event == "SessionStart" else 30)
     tip = repo.tip(top, branch)
@@ -49,10 +55,9 @@ def main():
         return
     asks = []
     for d, state in maps:
-        text = settings(state, tip)
-        if text is None:
+        config, project = settings(state, tip), state.get("project", ".")
+        if config is None:
             continue
-        config, project = json.loads(text), state.get("project", ".")
         name = "the module map" + ("" if project == "." else f" of {project}") + (f" ({config['artifact']})" if config.get("artifact") else "")
         pending = state.get("pending")
 

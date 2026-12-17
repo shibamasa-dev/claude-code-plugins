@@ -14,7 +14,7 @@ import tempfile
 import time
 import xml.etree.ElementTree as ET
 
-from repo import MapError, git
+from repo import MapError, clean_env, git
 
 PER_FILE = 14  # places broken in one file, spread evenly over it
 PREFIX = "module-map-"
@@ -62,7 +62,7 @@ class Copy:
             return None
         self.starting = True
         p = subprocess.Popen(command, shell=True, cwd=self.base, stdin=subprocess.DEVNULL, stdout=output, stderr=output,
-                             start_new_session=True, env={**os.environ, "CI": "1"})
+                             start_new_session=True, env={**clean_env(), "CI": "1"})
         try:
             self.starting = False
             if self.stopped:
@@ -120,7 +120,8 @@ def report(path, base):
                 label = " > ".join([n for n in names if n and not os.path.isfile(os.path.join(base, n))] + [child.get("name") or ""])
                 tests.append((os.path.relpath(os.path.join(base, where), base) if where else "", label))
     try:
-        walk(ET.parse(path).getroot(), None, [])
+        root = ET.parse(path).getroot()
+        walk([root] if root.tag == "testsuite" else root, None, [])
     except ET.ParseError as e:
         raise MapError(f"The JUnit report cannot be read: {e}")
     return tests
@@ -168,19 +169,21 @@ def measure(copy, command, places, seconds, deadline):
         with open(source, "rb") as f:
             original = f.read()
         noticed, excluded, picked = 0, 0, pick(all_places)
-        for place in picked:
+        try:
+            for place in picked:
+                with open(source, "wb") as f:
+                    f.write(original[:place["start"]] + place["text"].encode() + original[place["end"]:])
+                if os.path.exists(path):
+                    os.remove(path)
+                status = copy.run(command, min(10 + 4 * seconds, deadline - time.monotonic()))
+                if status is None and time.monotonic() >= deadline:
+                    return results  # cut off, not noticed
+                if status is None or status and failed(path):
+                    noticed += 1
+                elif status:
+                    excluded += 1
+        finally:
             with open(source, "wb") as f:
-                f.write(original[:place["start"]] + place["text"].encode() + original[place["end"]:])
-            if os.path.exists(path):
-                os.remove(path)
-            status = copy.run(command, min(10 + 4 * seconds, deadline - time.monotonic()))
-            if status is None and time.monotonic() >= deadline:
-                return results  # cut off, not noticed
-            if status is None or status and failed(path):
-                noticed += 1
-            elif status:
-                excluded += 1
-        with open(source, "wb") as f:
-            f.write(original)
+                f.write(original)
         results[file] = (noticed, len(picked) - excluded, excluded)
     return results

@@ -141,10 +141,10 @@ class Code:
         out = {f: [] for f in self.source}
         stem = {}
         for f in self.source:
-            stem.setdefault(os.path.basename(f).split(".")[0], []).append(f)
+            stem.setdefault(os.path.splitext(os.path.basename(f))[0], []).append(f)
         for path, name in tests:
             folder, base = os.path.split(path)
-            same = stem.get(base.split(".")[0], [])
+            same = stem.get(re.sub(r"\.(test|spec)$", "", os.path.splitext(base)[0]), [])
             near = [f for f in same if os.path.dirname(f) == folder] or [f for f in same if f in self.closure.get(path, ())]
             if len(near) == 1:
                 out[near[0]].append(name)

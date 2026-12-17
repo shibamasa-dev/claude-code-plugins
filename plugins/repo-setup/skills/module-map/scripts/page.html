@@ -273,7 +273,7 @@ function placeNames() {
 	for (const n of hover != null || pick ? [...names].sort((a, b) => first(b) - first(a)) : names) {
 		const p = spot.copy(n.at).project(view), w = n.w || (n.w = n.el.offsetWidth), h = n.h || (n.h = n.el.offsetHeight);
 		const x = (p.x + 1) / 2 * W - w / 2, y = (1 - p.y) / 2 * H + (n.middle ? -h / 2 : n.file != null ? 2 : -h);
-		const free = p.z < 1 && x > -w && x < W && y > -h && y < H && (n.file == null || lit(n.file)) && !used.some(u => x < u[2] && x + w > u[0] && y + 2 < u[3] && y + h - 2 > u[1]);
+		const free = p.z < 1 && x > -w && x < W && y > -h && y < H && (n.file == null || balls[n.file].on) && !used.some(u => x < u[2] && x + w > u[0] && y + 2 < u[3] && y + h - 2 > u[1]);
 		n.el.style.visibility = free ? 'visible' : 'hidden';
 		if (free) { used.push([x, y, x + w, y + h]); n.el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)` }
 	}
@@ -402,7 +402,7 @@ $('key').addEventListener('toggle', () => { resize(); if (!pick) home() });
 // ---- PR slider
 function go(to) {
 	step = to;
-	paint();
+	if (pick && pick.file != null && absent(pick.file)) shut(); else paint();
 	if (last < 0) return;
 	$('slider').value = step;
 	$('step').innerHTML = `${esc(D.history[step].date)} ${prLink(D.history[step])}${step == last ? '' : `<br><span>${esc(L.blue)}</span> (${esc(L.past)})`}`;

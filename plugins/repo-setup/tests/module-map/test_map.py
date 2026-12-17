@@ -204,6 +204,20 @@ class Build(unittest.TestCase):
         # Nothing can be measured. label did not change, but route.test.ts loads it together with price, so it is due again
         self.assertEqual((page["by"][PRICE]["state"], page["by"][LABEL]["state"]), ("gray", "gray"))
 
+    def test_tests_reach_no_repository_named_in_the_environment(self):
+        test = {**CONFIG["test"], "setup": CONFIG["test"]["setup"] + "; git config --local module-map.probe 1 || true"}
+        r = self.start(config={**CONFIG, "test": test})
+        r.map("check")
+        p = subprocess.run(r.command("build", "--out", r.out), cwd=r.top, env={**r.env(), "GIT_DIR": os.path.join(r.top, ".git")}, capture_output=True, text=True)
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        self.assertNotIn("probe", r.git("config", "--local", "--list"))
+
+    def test_helper_named_like_the_source_takes_no_test(self):
+        r = self.start(files={**FILES, "app/domain/price.helpers.ts": "export const two = 2;\n"})
+        status, output, page = r.build()
+        self.assertEqual(status, 0, output)
+        self.assertEqual(page["by"][PRICE]["tests"], ["one costs 100", "eleven get 10% off", "ten do not"])
+
     def test_time_limit(self):
         test = {**CONFIG["test"], "command": "sleep 5; " + CONFIG["test"]["command"], "timeLimitSeconds": 1}
         r = self.start(config={**CONFIG, "test": test})
@@ -222,11 +236,14 @@ class Build(unittest.TestCase):
                 if os.path.exists(started):
                     os.remove(started)
                 p = subprocess.Popen(r.command("build", "--out", r.out), cwd=r.top, env={**r.env(), "MM_TEST_STARTED": started}, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                self.addCleanup(lambda p=p: p.poll() is None and (p.kill(), p.wait()))
+                until = time.monotonic() + 300
                 while not os.path.exists(started) or os.path.getsize(started) < 2 * 3:  # breakages are being tried
                     self.assertIsNone(p.poll())
+                    self.assertLess(time.monotonic(), until, "no breakage was tried in 300 s")
                     time.sleep(0.1)
                 p.send_signal(number)
-                p.wait()
+                p.wait(60)
                 self.assertEqual(files_under(r.top), before)
                 self.assertEqual(len(os.listdir(r.tmp)), left)
         r.map("check")
@@ -261,6 +278,19 @@ class Parts(unittest.TestCase):
                 open(os.path.join(base, path), "w").close()
             self.assertEqual(breakages.report(os.path.join(here, "vitest.xml"), base), [("src/price.test.ts", "total > doubles"), ("src/price.test.ts", "total > later")])
             self.assertEqual(breakages.report(os.path.join(here, "jest.xml"), base), [("jst/price.test.js", "total > total doubles")])
+
+    def test_report_whose_root_is_a_suite(self):
+        with tempfile.TemporaryDirectory() as base:
+            os.makedirs(os.path.join(base, "http"))
+            open(os.path.join(base, "http", "route.test.ts"), "w").close()
+            suite = '<testsuite file="http/route.test.ts" name="routes"><testcase name="answers"/></testsuite>'
+            got = []
+            for text in (suite, f"<testsuites>{suite}</testsuites>"):
+                with open(os.path.join(base, "r.xml"), "w") as f:
+                    f.write(text)
+                got.append(breakages.report(os.path.join(base, "r.xml"), base))
+            self.assertEqual(got[0], got[1])
+            self.assertEqual(got[0][0][0], "http/route.test.ts")
 
     def test_placement_leaves_no_overlap(self):
         for n in (1, 3, 9, 40):

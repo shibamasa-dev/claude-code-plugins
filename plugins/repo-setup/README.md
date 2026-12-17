@@ -99,7 +99,8 @@ These are the module map's:
 - A component that holds files the dependency rules tell apart (a rule starts from some of its files and not others) stops the build, which names those units, so that the design map is refined with `design-flow`
 - Directions are read from dependency-cruiser's config in the settings' root, run from the repository's own install (`test.setup` installs it). Without that config no direction is checked, and the page says so
 - The test command and the setup command come from the settings file and run as they are. Use it on repositories you trust
-- "A test loads the file" is read from the imports. A file reached only through a child process or a computed `import()` shows as not loaded
+- "A test loads the file" is read from the imports. A file reached only through a child process or a computed `import()` shows as not loaded. So does a JSX runtime a `.tsx` file reaches through a local `jsxImportSource`, and an import is resolved by the kind of the file it is in (a dynamic `import()` in a `.cts` file takes the `require` condition of a package's `exports`)
+- A refresh measures a file again when a data or config file changes, or a file the code names. A file a test reaches only through a path it builds at run time does not count; `--full` measures everything again
 - The page contains file names, test names and PR titles. It is private until you share it
 - The page loads three.js from jsDelivr (with integrity hashes), so it needs a connection and WebGL
 - A source file that is a symbolic link out of the mapped folder is not broken, so it stays gray

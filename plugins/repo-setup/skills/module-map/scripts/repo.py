@@ -19,9 +19,14 @@ class MapError(Exception):
     """A reason the map cannot be built, worded for the user."""
 
 
+def clean_env():
+    """The environment without the variables that point git at a repository, so a command run elsewhere finds its own."""
+    return {k: v for k, v in os.environ.items() if k not in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR")}
+
+
 def git(top, *args, env=None, timeout=60, text=True, check=True):
     """Output of a git command run in top. With check=False, None when it fails."""
-    clean = {k: v for k, v in os.environ.items() if k not in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR")}
+    clean = clean_env()
     clean.update({"GIT_TERMINAL_PROMPT": "0", "GIT_LFS_SKIP_SMUDGE": "1"}, **(env or {}))
     try:
         r = subprocess.run(["git", "-C", top, "-c", "core.quotepath=false", *args], capture_output=True, env=clean,
