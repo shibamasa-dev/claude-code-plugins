@@ -246,9 +246,9 @@ function paint() {
 		disc.material.opacity = !exists ? .05 : chosen && pick.part == null ? .32 : .17;
 	});
 	partRings.forEach(({l, i, k}) => {
-		const chosen = pick && pick.module == i && pick.part == k;
+		const chosen = pick && pick.module == i && pick.part == k, exists = D.files.some((f, j) => f.part == D.modules[i].parts[k].id && !absent(j));
 		l.material.color.setHex(chosen ? 0xffffff : 0x9db8ff);
-		l.material.opacity = chosen ? 1 : .55;
+		l.material.opacity = !exists ? .1 : chosen ? 1 : .55;
 	});
 	D.edges.forEach(([a, b, reverse], i) => {
 		shown[i] = !absent(a) && !absent(b) && (pick ? picked(a) || picked(b) : !filter || matches(a, filter) || matches(b, filter));

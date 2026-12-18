@@ -141,6 +141,9 @@ class Build(unittest.TestCase):
         status, output, page = r.build()
         with self.subTest("built, not stopped"):
             self.assertEqual((status, page["problem"]), (0, ""), output)
+        with self.subTest("the design map is not sent for a finer cut: the sub-modules are counted as drawn"):
+            self.assertNotIn("design-flow", output)
+            self.assertRegex(output, r"(?m)^3 modules are drawn")
         core = page["modules"][0]
         with self.subTest("one component, its layers as sub-modules, the files no rule starts from in none"):
             self.assertEqual([m["id"] for m in page["modules"]], ["core"])

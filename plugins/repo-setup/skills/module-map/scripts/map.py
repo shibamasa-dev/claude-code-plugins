@@ -405,11 +405,15 @@ def summary(config, code, data, counts, todo, results):
 def warnings(code):
     if not code.rules:
         print("no dependency rules in the root folder, so no direction is checked")
-    if not 5 <= len(code.modules) <= 15:
-        print(f"{len(code.modules)} components of the design map have code; a map reads best with about 5 to 15. If they do not "
-              "match how the code is divided, refine the map with repo-setup:design-flow (step structure)")
+    splits = {m["id"]: code.parts_of(m["id"]) for m in code.modules}
+    drawn = sum(len(split) or 1 for split, _ in splits.values())
+    if not 5 <= drawn <= 15:
+        # Sub-modules already show how the rules divide a component, so the design map is not sent for a finer cut
+        print(f"{drawn} modules are drawn (components of the design map, or their sub-modules); a map reads best with about 5 to 15."
+              + ("" if any(split for split, _ in splits.values()) else " If they do not match how the code is divided, refine "
+                 "the map with repo-setup:design-flow (step structure)"))
     for m in code.modules:
-        split, loose = code.parts_of(m["id"])
+        split, loose = splits[m["id"]]
         if split:
             print(f"{m['id']} is drawn with sub-modules that the dependency rules tell apart: {', '.join(split)}"
                   + (f"; in none of them: {', '.join(loose)}" if loose else "")
