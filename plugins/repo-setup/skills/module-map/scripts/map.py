@@ -223,6 +223,8 @@ def open_config(top, args, commit):
     if where == "working tree":
         print("note: the settings file is not on the default branch yet; using the one in the working tree", file=sys.stderr)
     config = cfg.parse(text)
+    for note in cfg.moved(config):
+        print(f"note: {note}", file=sys.stderr)
     root = os.path.normpath(os.path.join(args.project, config["root"] or "."))
     if not (args.project == "." or root == args.project or root.startswith(args.project + "/")) or root.startswith(".."):
         raise MapError(f"root is a folder of the project {args.project}: {config['root']}")
@@ -246,10 +248,12 @@ PART_GAP = 0.6  # free space around a child component's ring on its parent's dis
 
 def finer_message(path, ids, finer, ruleset, stated):
     lines = [f"The dependency rules tell apart units that the design map {path} does not name, so the map is not drawn:"]
+    up = design.boundaries.parents(ids)
     for m, found in finer.items():
         if found["units"]:
             lines.append(f"- {m}: {', '.join(found['units'])}")
         lines += [f"- {m}: files no child component can name, to resolve in the map or the rules: {', '.join(fs)}" for fs in found["unnamed"]]
+        lines += [f"- {m}: {design.boundaries.deeper_line(m, unit, holder, up[m])}" for unit, holder in found["deeper"]]
     named = {m: f for m, f in finer.items() if f["units"]}
     if named:
         lines.append(f"Add these rows to {path} with repo-setup:design-flow (step structure), filling in what each one owns:")

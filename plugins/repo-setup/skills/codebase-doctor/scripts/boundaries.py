@@ -226,11 +226,13 @@ def patterns(ruleset):
 # The comparison
 
 def finer(ids, files, ruleset):
-    """{component: {"units": [ids the map lacks], "unnamed": [[files], ...]}} for each component whose files the rules
-    tell apart. The files the same patterns match are one unit, named by the path they share (a single file's folder
-    when the patterns name that folder); files no pattern matches stay in the component. A unit cannot be named when
-    its files share no path below the component, when two units share one path, when one unit or child would sit
-    inside another, or when the component is already a child (the map nests two levels)."""
+    """{component: {"units": [ids the map lacks], "unnamed": [[files], ...], "deeper": [[unit, holder], ...]}} for each
+    component whose files the rules tell apart. The files the same patterns match are one unit, named by the path they
+    share (a single file's folder when the patterns name that folder); files no pattern matches stay in the component.
+    The map nests two levels, so a unit inside another unit or inside a child is a third level: it is reported in
+    "deeper" with the unit or child that holds it, and its files are proposed as part of that unit. A unit cannot be
+    named when its files share no path below the component, when two units share one path, or when it would sit inside
+    a child the map has."""
     found = patterns(ruleset)
     up = parents(ids)
     groups = {}
@@ -242,7 +244,7 @@ def finer(ids, files, ruleset):
     for m, g in sorted(groups.items()):
         if len(g) < 2:
             continue
-        named, unnamed = {}, []
+        named, unnamed, deeper = {}, [], []
         for hits, fs in g.items():
             if not any(hits):
                 continue
@@ -251,18 +253,34 @@ def finer(ids, files, ruleset):
             if path in fs and folder and inside(folder, m) and folder != m \
                     and all(r.search(folder + "/") for r, hit in zip(found, hits) if hit):
                 path = folder  # one file of a folder the patterns name: the unit is the folder
-            if up[m] is not None or path == m:
+            if up[m] is not None and path != m and inside(path, m):
+                deeper.append([path, m])
+            elif up[m] is not None or path == m:
                 unnamed.append(sorted(fs))
             else:
                 named.setdefault(path, []).append(sorted(fs))
+        if deeper and len(g) - len(deeper) < 2:
+            unnamed = []  # what the deeper units leave is the child itself
+        inner = [o for o in named if any(p != o and inside(o, p) for p in named)]
+        for o in inner:  # proposed as part of the outermost unit that holds it
+            holder = min((p for p in named if p != o and inside(o, p) and p not in inner), key=len)
+            named[holder][0] = sorted(named[holder][0] + [f for fs in named.pop(o) for f in fs])
+            deeper.append([o, holder])
         kids = [i for i in ids if up[i] == m]
         bad = {p for p, sets in named.items()
                if len(sets) > 1 or any(o != p and (inside(o, p) or inside(p, o)) for o in list(named) + kids)}
         unnamed += [fs for p in bad for fs in named[p]]
         named = {p: sets for p, sets in named.items() if p not in bad}
-        if named or unnamed:
-            out[m] = {"units": sorted(named), "unnamed": sorted(unnamed)}
+        if named or unnamed or deeper:
+            out[m] = {"units": sorted(named), "unnamed": sorted(unnamed), "deeper": sorted(deeper)}
     return out
+
+
+def deeper_line(m, unit, holder, up):
+    """Why a unit inside a unit or child gets no row of its own, and the two ways out."""
+    top = m if holder != m else up
+    return (f"the rules that start from {unit} tell it apart inside {holder}, a third level the map cannot name (it nests "
+            f"two): widen those rules to start from {holder}, or move {unit} up to be a child of {top} of its own")
 
 
 def proposal(ids, split, ruleset, stated=None):
@@ -294,12 +312,14 @@ def compare(text, files, ruleset):
     """The disagreements, one line each, and a note on what was not compared."""
     ids = [i for i, _ in components(text)]
     lines, notes = [], []
+    up = parents(ids)
     split = finer(ids, files, ruleset)
     for m, found in split.items():
         if found["units"]:
             lines.append(f"rules-finer: the rules tell apart units of {m} that the map does not name: {', '.join(found['units'])}")
         for fs in found["unnamed"]:
             lines.append(f"rules-finer: the rules tell apart files of {m} that no child component can name: {', '.join(fs)}")
+        lines += [f"rules-finer: {deeper_line(m, unit, holder, up[m])}" for unit, holder in found["deeper"]]
     named = {m: f for m, f in split.items() if f["units"]}
     stated = allowed(text)
     if named:
@@ -309,7 +329,6 @@ def compare(text, files, ruleset):
     if stated is None:
         notes.append("directions not compared: the map has no boundaries table (one row per component, with what it may use)")
     else:
-        up = parents(ids)
         for a, b in pairs(ids, stated):
             rule = forbids(ruleset, a, b)
             if rule == UNKNOWN:
