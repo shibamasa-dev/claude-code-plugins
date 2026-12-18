@@ -2,6 +2,17 @@
 
 Change history of the testing plugin. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the `version` in plugin.json.
 
+## [0.8.0] - 2026-12-18
+
+### Changed
+- rule-test-check: a verdict `caught` may carry `entry_untested`, naming an entry point (a route, a command) that no test loads while the decision behind it is caught. The summary counts these in their own column, `caught, entry untested`, and `caught` counts only the rest; `verdicts.tsv` shows the same label (#241).
+- rule-test-check: a failing breakage counts as a catch only when the failing test exercises the broken behavior. A verdict lists failures caused by something else (test order, a shared fixture) in `unrelated_failures` with a reason; `finish` counts those breakages as green, refuses a discount that names no failing breakage of the rule, and lists the discounted failures in the report. `rtc.py break` now runs the probe on failing breakages as well, so such a breakage can back `missed` (#241).
+- rule-test-check: the report shows working time (from `start` to the last file the agents wrote, with copy and baseline, extraction and matching apart) next to the elapsed time, so a wait before `finish` no longer reads as work. `finish` prints both in seconds and minutes (#241).
+- rule-test-check: SKILL.md says the token figures come from each subagent's completion notice, since a subagent can't see its own use (#241).
+- rule-test-check: `start` records the commit checked out. When the checkout moves during a run (a `git pull` by another process), `finish` lists the files those commits changed apart from edits, names the commits and the commit the verdicts describe, and fails only on edits (#241).
+- rule-test-check: `start` stops before copying or running anything when `package.json` declares dependencies or workspaces and there is no `node_modules` (and no Yarn Plug'n'Play), or `uv.lock` has no `.venv`, and prints the install command to run in the repository (#241).
+- rule-test-check: the extractor writes what it is unsure of (`doubts` in `rules.json`: a `breaks_if` that looks inverted, a severity that looks too low); matchers read them, and the report lists them for the user to decide (#241).
+
 ## [0.7.1] - 2026-12-17
 
 ### Added
