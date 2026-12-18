@@ -4,11 +4,13 @@
 The judgment (which rules, which breakages, which verdict) stays with the agents. This script makes the
 parts that must never go wrong mechanical:
 
-  start   copy the repository to a temp directory, record checksums, number the design document for the
-          extractor, run the test command twice as a baseline, print what a run will cost
+  start   stop when declared dependencies are not installed, copy the repository to a temp directory,
+          record checksums and HEAD, number the design document for the extractor, run the test command
+          twice as a baseline, print what a run will cost
   break   apply one breakage to the copy, run the tests (and the static checks while the tests stay green),
           run a probe with and without the breakage, restore the copy, record the result
-  finish  compare the repository's checksums with the ones taken at start, remove the copy, write the report
+  finish  compare the repository's checksums with the ones taken at start (telling files changed by commits
+          made meanwhile from edits), remove the copy, write the report with working time apart from elapsed
 
 Breakages only ever touch the copy. A lock makes them run one at a time, even when several matchers share
 a run: parallel test runs make slow tests time out, and a timeout must never count as caught. Before a
@@ -23,6 +25,10 @@ Usage (RUN is the run directory that start prints):
   rtc.py start --repo DIR --design FILE --test-cmd CMD [--check-cmd CMD] [--run-id ID]
   rtc.py break --run RUN SPEC.json
   rtc.py finish --run RUN [--tokens N] [--verdicts FILE ...]
+
+A verdict may carry "entry_untested" (with caught: the entry point that calls the decision, which no test
+loads) and "unrelated_failures" ([{"label", "why"}]: failing breakages that failed for a reason other than
+the rule, which then count as green). rules.json may carry "doubts" ([{"rule", "about", "note"}]).
 
 SPEC.json: {"rule": "R12", "label": "route passes a librarian actor",
             "edits": [{"file": "src/http/routes.ts", "old": "...", "new": "..."}],
@@ -206,6 +212,47 @@ def exclude_context(repo):
         f.write("\n.context/\n")
 
 
+def git_head(repo):
+    """The commit checked out in the repository, or None outside git."""
+    r = subprocess.run(["git", "rev-parse", "--verify", "-q", "HEAD"], cwd=repo, capture_output=True, text=True,
+                       env=git_env())
+    return r.stdout.strip() or None
+
+
+def git_lines(repo, *args):
+    r = subprocess.run(["git", *args], cwd=repo, capture_output=True, text=True, env=git_env())
+    return [x for x in r.stdout.splitlines() if x] if r.returncode == 0 else []
+
+
+def missing_dependencies(repo):
+    """The install command to run when the repository declares dependencies that are not installed, or None.
+
+    Only what can be told from files at the root: a package.json with dependencies or workspaces and no
+    node_modules (Yarn Plug'n'Play has none on purpose), or a uv.lock without the environment uv uses (.venv,
+    or UV_PROJECT_ENVIRONMENT)."""
+    def has(name):
+        return os.path.exists(os.path.join(repo, name))
+    try:
+        pkg = load(os.path.join(repo, "package.json"))
+    except ValueError:  # not JSON: the test command will say so
+        pkg = None
+    if isinstance(pkg, dict) and not has("node_modules") and not has(".pnp.cjs"):
+        if pkg.get("workspaces") or any(pkg.get(k) for k in ("dependencies", "devDependencies",
+                                                               "optionalDependencies")):
+            for lock, cmd in (("pnpm-lock.yaml", "pnpm install --frozen-lockfile"),
+                              ("yarn.lock", "yarn install --frozen-lockfile"),
+                              ("bun.lock", "bun install --frozen-lockfile"),
+                              ("bun.lockb", "bun install --frozen-lockfile"),
+                              ("package-lock.json", "npm ci"), ("npm-shrinkwrap.json", "npm ci")):
+                if has(lock):
+                    return cmd, "package.json declares dependencies and there is no node_modules"
+            return "npm install", "package.json declares dependencies and there is no node_modules"
+    venv = os.environ.get("UV_PROJECT_ENVIRONMENT") or ".venv"
+    if has("uv.lock") and not has(venv):  # an absolute path stays as it is in os.path.join
+        return "uv sync", f"uv.lock is there and {venv} is not"
+    return None
+
+
 def repoint(root, repos, copy):
     """In a copied dependency directory, point what pointed into the repository at the copy instead.
 
@@ -252,12 +299,18 @@ def cmd_start(a):
     run_id = a.run_id or datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
     if not RUN_ID.match(run_id):
         sys.exit("--run-id takes letters, digits, '.', '_' and '-', starting with a letter or digit")
-    run = os.path.join(repo, ".context", "testing", "rule-test-check", run_id)
+    missing = missing_dependencies(repo)
+    if missing:
+        sys.exit(f"dependencies are not installed: {missing[1]}. Run `{missing[0]}` in the repository (the copy "
+                 "takes its dependency directories from there), then start again. Nothing was copied or run.")
+    run =os.path.join(repo, ".context", "testing", "rule-test-check", run_id)
     if os.path.exists(os.path.join(run, "state.json")):
         sys.exit(f"run {run_id} already exists: {run}")
+    t_start = time.time()
     os.makedirs(run, exist_ok=True)
     exclude_context(repo)
 
+    head = git_head(repo)  # before the design and the snapshot: a commit after this shows as a moved HEAD
     with open(design, encoding="utf-8") as f:
         lines = f.read().splitlines()
     with open(os.path.join(run, "design.txt"), "w", encoding="utf-8") as f:
@@ -295,9 +348,14 @@ def cmd_start(a):
                 shutil.copytree(os.path.join(d, x), os.path.join(copy, rel), symlinks=True)
                 rewritten += repoint(os.path.join(copy, rel), repo_paths, copy)
         dirs[:] = [x for x in dirs if x not in SKIP and x not in LINK]
+    if git_head(repo) != head:
+        shutil.rmtree(copy, ignore_errors=True)
+        sys.exit("the checkout moved (a new commit) while start was copying the repository, so the copy and the "
+                 "checksums may mix two commits. Start again once it is quiet.")
 
     state = {"repo": repo, "repo_paths": repo_paths, "design": os.path.relpath(design, repo), "copy": copy, "run": run,
-             "test_cmd": a.test_cmd, "check_cmd": a.check_cmd, "started": now(), "started_ts": time.time(),
+             "test_cmd": a.test_cmd, "check_cmd": a.check_cmd, "started": now(), "started_ts": t_start,
+             "head": head,
              "baseline": [], "dependency_copy_seconds": round(time.time() - t0, 1),
              "dependency_paths_repointed": rewritten}
     save(os.path.join(run, "state.json"), state)
@@ -313,6 +371,7 @@ def cmd_start(a):
     except Interrupted:
         sys.exit("start was interrupted; its test run was stopped. Start a new run.")
     state["ready"] = True
+    state["ready_ts"] = time.time()
     save(os.path.join(run, "state.json"), state)
     print_start(state, lines, rewritten)
 
@@ -468,13 +527,16 @@ def cmd_break(a):
         if status == "fail":
             result["failed_output"] = tail(out)
         result["check"] = "not run"
-        if status == "pass" and state.get("check_cmd"):
+        # the check runs whenever the probe may: a failure later discounted as unrelated leaves it green
+        if state.get("check_cmd") and (status == "pass" or status == "fail" and spec.get("probe")):
             cstatus, _, cout = run_cmd(state["check_cmd"], copy, timeout, copy_env(state), pidfile)
             result["check"] = cstatus
             if cstatus == "fail":
                 result["check_output"] = tail(cout, 10)
         result["probe"] = "not run"
-        if status == "pass" and result["check"] in ("not run", "pass") and spec.get("probe"):
+        # The probe runs on a failing breakage too: when the failure turns out unrelated to the rule (test
+        # order, say), the matcher discounts it, and the probe is what shows whether the rule was broken.
+        if status in ("pass", "fail") and result["check"] in ("not run", "pass") and spec.get("probe"):
             # clean, broken, clean: a probe whose two clean runs differ (state it leaves behind, times,
             # random ids) can't show a change, so it is "unstable", never "changed".
             env = dict(copy_env(state), RTC_COPY=copy)
@@ -504,6 +566,12 @@ def cmd_break(a):
         if dirty:
             result["restore_failed"] = dirty
         if applied:  # a spec refused before any edit leaves no record
+            result["ended"] = now()
+            try:  # the breakage's number, for naming this one record (labels may repeat)
+                with open(os.path.join(run, "results.jsonl"), encoding="utf-8") as f:
+                    result["n"] = sum(1 for x in f if x.strip()) + 1
+            except FileNotFoundError:
+                result["n"] = 1
             with open(os.path.join(run, "results.jsonl"), "a", encoding="utf-8") as f:
                 f.write(json.dumps(result, ensure_ascii=False) + "\n")
         fcntl.flock(lock, fcntl.LOCK_UN)
@@ -515,16 +583,53 @@ def cmd_break(a):
 
 # ---------------------------------------------------------------------------- finish
 
+def discounted(v, results):
+    """(ids of the failing breakages the matcher says failed for a reason other than the rule, problem).
+
+    A discount names a breakage by its label, and by its number `n` too when the label was used for more
+    than one failing breakage of the rule, so one discount never covers a failure it was not meant for."""
+    failing = [r for r in results if r["rule"] == v["rule"] and r.get("tests") == "fail"]
+    off = set()
+    for x in v.get("unrelated_failures") or []:
+        if not isinstance(x, dict):
+            continue
+        hits = [r for r in failing if r.get("label") == x.get("label")
+                and ("n" not in x or r.get("n") == x["n"])]
+        if not hits:
+            return off, (f"unrelated_failures names {x.get('label')!r}" + (f" n={x['n']}" if "n" in x else "")
+                         + ", which is not a failing breakage of this rule")
+        if len(hits) > 1:
+            return off, (f"unrelated_failures names {x.get('label')!r}, which {len(hits)} failing breakages of "
+                         f"this rule carry (n={', '.join(str(r.get('n')) for r in hits)}); add the n of the one "
+                         "you mean")
+        off.add(id(hits[0]))
+    return off, None
+
+
+def sort_results(v, results):
+    """(failing, green and changed, green and check failed) breakages of the verdict's rule. A failure the
+    matcher discounted as unrelated to the rule (test order, a shared fixture) is no catch: the breakage
+    counts as green."""
+    mine = [r for r in results if r["rule"] == v["rule"]]
+    off = discounted(v, results)[0]
+    fail = [r for r in mine if r.get("tests") == "fail" and id(r) not in off]
+    green = [r for r in mine if r.get("tests") == "pass" or id(r) in off]
+    # green and changed also needs the check command to have passed, if there is one (a check that timed out
+    # has not shown it misses the breakage)
+    green_changed = [r for r in green if r.get("check") in ("not run", "pass") and r.get("probe") == "changed"]
+    return fail, green_changed, [r for r in green if r.get("check") == "fail"]
+
+
 def evidence_problem(v, results):
     """Why the recorded breakage results do not support the verdict, or None."""
-    mine = [r for r in results if r["rule"] == v["rule"]]
-    fail = [r for r in mine if r.get("tests") == "fail"]
-    # green means the tests passed and so did the check command, if there is one (a check that timed out
-    # has not shown it misses the breakage)
-    green_changed = [r for r in mine if r.get("tests") == "pass" and r.get("check") in ("not run", "pass")
-                     and r.get("probe") == "changed"]
+    problem = discounted(v, results)[1]
+    if problem:
+        return problem
+    if v.get("entry_untested") and v["verdict"] != "caught":
+        return "entry_untested goes with caught; a partly already says a way of breaking it was not caught"
+    fail, green_changed, green_check_failed = sort_results(v, results)
     if v["verdict"] == "caught" and not fail:
-        return "caught needs a breakage that made a test fail"
+        return "caught needs a breakage that made a test fail (one discounted in unrelated_failures does not count)"
     if v["verdict"] == "caught" and green_changed:
         return "caught, but a green breakage changed behavior (" + green_changed[0]["label"] + "): that is partly"
     if v["verdict"] == "missed" and not green_changed:
@@ -533,11 +638,68 @@ def evidence_problem(v, results):
         return "missed, but a breakage made a test fail (" + fail[0]["label"] + "): that is partly"
     if v["verdict"] == "partly" and not (fail and green_changed):
         return "partly needs one failing breakage and one green breakage whose probe showed a change"
-    if v["verdict"] == "static" and not any(r.get("check") == "fail" for r in mine):
-        return "static needs a breakage that the check command failed on"
+    if v["verdict"] == "static" and not green_check_failed:
+        return ("static needs a breakage that the check command failed on while the tests passed (or failed only "
+                "for a discounted reason)")
     if v["verdict"] == "no test" and fail:
         return "no test, but a breakage made a test fail (" + fail[0]["label"] + "), so a test reaches it"
     return None
+
+
+def split_changed(state, changed, after):
+    """(changed by commits made during the run, edited otherwise, HEAD now).
+
+    Another process may move the checkout while a run is going (a `git pull`). A file counts as changed by
+    those commits when the commits between the HEAD recorded at start and HEAD now touch it and it matches
+    HEAD now; anything else is an edit, which the run must never make."""
+    repo, head0 = state["repo"], state.get("head")
+    head1 = git_head(repo) if head0 else None
+    if not changed or not head0 or not head1 or head1 == head0:
+        return [], changed, head1
+
+    # git names files from the top of the work tree; the repository given to start may be a folder below it
+    prefix = (git_lines(repo, "rev-parse", "--show-prefix") or [""])[0]
+
+    def z(*args):
+        r = subprocess.run(["git", *args], cwd=repo, capture_output=True, env=git_env())
+        return [x.decode("utf-8", "surrogateescape") for x in r.stdout.split(b"\0") if x]
+
+    def here(paths):
+        return {p[len(prefix):] for p in paths if p.startswith(prefix)}
+    touched = here(z("diff", "--name-only", "--no-renames", "-z", head0, head1))
+
+    def matches_head(p):
+        """The file as it is now (its manifest entry, or absent) is what HEAD holds. git status is not
+        asked: it hides ignored files and those marked assume-unchanged."""
+        r = subprocess.run(["git", "cat-file", "-p", f"{head1}:{prefix}{p}"], cwd=repo, capture_output=True,
+                           env=git_env())
+        now_ = after.get(p)
+        if r.returncode != 0:  # not in HEAD
+            return now_ is None
+        if now_ is not None and now_.startswith("link:"):
+            return now_ == "link:" + r.stdout.decode("utf-8", "surrogateescape")
+        return now_ == hashlib.sha256(r.stdout).hexdigest()
+    by_commits = [p for p in changed if p in touched and matches_head(p)]
+    return by_commits, [p for p in changed if p not in by_commits], head1
+
+
+def timing(state, results, verdict_paths, rules_path):
+    """Elapsed time (start to finish) and working time (start to the last file the agents wrote: rules.json,
+    a breakage record, a verdict file), so a wait before finish is not counted as work."""
+    t0 = state["started_ts"]
+    ready = state.get("ready_ts", t0)
+    rules_at = os.path.getmtime(rules_path) if os.path.exists(rules_path) else None
+    ends = [datetime.datetime.fromisoformat(r["ended"]).timestamp() for r in results if r.get("ended")]
+    ends += [os.path.getmtime(p) for p in verdict_paths if os.path.exists(p)]
+    end = max([ready] + ([rules_at] if rules_at else []) + ends)
+    extracted = rules_at if rules_at and rules_at <= end else ready
+    return {"elapsed": time.time() - t0, "working": end - t0, "setup": ready - t0,
+            "extraction": max(0, extracted - ready), "matching": max(0, end - extracted),
+            "tests": sum(r.get("seconds") or 0 for r in results)}
+
+
+def verdict_label(v):
+    return "caught, entry untested" if v["verdict"] == "caught" and v.get("entry_untested") else v["verdict"]
 
 
 def cell(s):
@@ -560,9 +722,11 @@ def cmd_finish(a):
     before = load(os.path.join(run, "manifest.json"), {})
     after = manifest(state["repo"])
     changed = sorted(p for p in set(before) | set(after) if before.get(p) != after.get(p))
+    by_commits, edited, head = split_changed(state, changed, after)
     state["finished"] = now()
-    state["checksums"] = "unchanged" if not changed else "CHANGED"
-    state["changed_files"] = changed
+    state["checksums"] = "CHANGED" if edited else "new commits" if by_commits else "unchanged"
+    state["changed_files"] = edited
+    state["changed_by_commits"] = by_commits
     save(os.path.join(run, "state.json"), state)
 
     rules = load(os.path.join(run, "rules.json"), {})
@@ -600,51 +764,77 @@ def cmd_finish(a):
         sys.exit("the verdicts are not backed by the recorded breakages; fix them (or break again) and rerun "
                  "finish. The copy is gone, so a new breakage needs a new run.")
 
+    order = ["missed", "partly", "no test", "code differs", "rule wrong", "static", "by review", "outside",
+             "caught, entry untested", "caught"]
     verdicts.sort(key=lambda v: (SEVERITY_ORDER.get(by_id[v["rule"]].get("severity"), 9),
-                                 ["missed", "partly", "no test", "code differs", "rule wrong", "static",
-                                  "by review", "outside", "caught"].index(v["verdict"]),
-                                 by_id[v["rule"]].get("line", 0)))
+                                 order.index(verdict_label(v)), by_id[v["rule"]].get("line", 0)))
     with open(os.path.join(run, "verdicts.tsv"), "w", encoding="utf-8") as f:
         f.write("line\tseverity\tverdict\trule\n")
         for v in verdicts:
             r = by_id[v["rule"]]
-            f.write(f"{r.get('line')}\t{r.get('severity')}\t{v['verdict']}\t{v['rule']}\n")
+            f.write(f"{r.get('line')}\t{r.get('severity')}\t{verdict_label(v)}\t{v['rule']}\n")
 
-    minutes = round((time.time() - state["started_ts"]) / 60, 1)
+    t = timing(state, results, a.verdicts, os.path.join(run, "rules.json"))
+    mins = lambda s: round(s / 60, 1)
+    columns = VERDICTS[:1] + ["caught, entry untested"] + VERDICTS[1:]
     counts = {}
     for v in verdicts:
         sev = by_id[v["rule"]].get("severity", "?")
-        counts.setdefault(sev, {}).setdefault(v["verdict"], 0)
-        counts[sev][v["verdict"]] += 1
+        counts.setdefault(sev, {}).setdefault(verdict_label(v), 0)
+        counts[sev][verdict_label(v)] += 1
     checked = {v["rule"] for v in verdicts}
     out = [f"# Rule test check: {state['design']}", "",
            f"- Repository: {os.path.basename(state['repo'])}",
-           f"- Started {state['started']}, finished {state['finished']} ({minutes} min)",
-           f"- Tokens: {a.tokens if a.tokens else 'not given'} (subagents; the main session's own use is not included)",
+           f"- Working time: {mins(t['working'])} min, from start to the last file the agents wrote (copy and "
+           f"baseline {mins(t['setup'])}, extraction {mins(t['extraction'])}, matching {mins(t['matching'])}; "
+           f"test runs of breakages {mins(t['tests'])} of it)",
+           f"- Elapsed: {mins(t['elapsed'])} min, started {state['started']}, finished {state['finished']} "
+           "(includes waiting before finish)",
+           f"- Tokens: {a.tokens if a.tokens else 'not given'} (subagents, from their completion notices; the "
+           "main session's own use is not included)",
            f"- Breakages run: {len(results)} (one at a time, in a temp copy)",
            f"- Checksums of the repository: {state['checksums']}"
-           + (f" ({', '.join(changed)})" if changed else "")]
+           + (f" (edited: {', '.join(edited)})" if edited else "")]
+    if by_commits:
+        log = git_lines(state["repo"], "log", "--format=%h %s", f"{state['head']}..{head}")
+        out.append(f"- The checkout moved from {state['head'][:12]} to {head[:12]} during the run "
+                   f"({len(log)} commit(s): {cell('; '.join(log[:5]))}{' ...' if len(log) > 5 else ''}). "
+                   f"Files changed by those commits, not by this run: {', '.join(by_commits)}. "
+                   f"The verdicts describe {state['head'][:12]}")
     if state.get("copy_left"):
         out.append(f"- The temp copy could not be removed: {state['copy_left']} (delete it by hand)")
     out += ["",
-           "## Summary", "", "| Severity | " + " | ".join(VERDICTS) + " |",
-           "|---|" + "---|" * len(VERDICTS)]
+           "## Summary", "", "| Severity | " + " | ".join(columns) + " |",
+           "|---|" + "---|" * len(columns)]
     for sev in ["must", "should", "minor"]:
         if sev in counts:
-            out.append(f"| {sev} | " + " | ".join(str(counts[sev].get(x, 0)) for x in VERDICTS) + " |")
-    out += ["", "## Rules", "",
+            out.append(f"| {sev} | " + " | ".join(str(counts[sev].get(x, 0)) for x in columns) + " |")
+    out += ["", "`caught, entry untested`: the decision is caught, but the entry point that calls it (a route, a "
+            "command) is loaded by no test. `caught` counts only the rest.",
+            "", "## Rules", "",
             "| Line | Severity | Rule | Verdict | Breakage that stayed green | Missing test | Cause |",
             "|---|---|---|---|---|---|---|"]
     for v in verdicts:
         r = by_id[v["rule"]]
-        green = list(dict.fromkeys(x["label"] for x in results if x["rule"] == v["rule"]
-                                   and x.get("tests") == "pass" and x.get("probe") == "changed"))
-        out.append(f"| {r.get('line')} | {r.get('severity')} | {cell(r.get('quote'))} | {v['verdict']} | "
+        green = list(dict.fromkeys(x["label"] for x in sort_results(v, results)[1]))
+        shown = verdict_label(v) + (f" ({v['entry_untested']})" if isinstance(v.get("entry_untested"), str)
+                                    else "")
+        out.append(f"| {r.get('line')} | {r.get('severity')} | {cell(r.get('quote'))} | {cell(shown)} | "
                    f"{cell('; '.join(green))} | {cell(v.get('missing_test'))} | {cell(v.get('cause'))} |")
     notes = [v for v in verdicts if v.get("note")]
     if notes:
         out += ["", "## Notes", ""] + [f"- {v['rule']} (line {by_id[v['rule']].get('line')}): {v['note']}"
                                        for v in notes]
+    unrelated = [(v["rule"], x) for v in verdicts for x in v.get("unrelated_failures") or [] if isinstance(x, dict)]
+    if unrelated:
+        out += ["", "## Failures not counted as catches", "",
+                "The matcher judged that these failing breakages failed for a reason other than the rule.", ""]
+        out += [f"- {rule}: {cell(x.get('label'))} — {cell(x.get('why') or 'no reason given')}"
+                for rule, x in unrelated]
+    doubts = rules.get("doubts", []) if isinstance(rules, dict) else []
+    out += ["", "## The extractor's doubts, for you to decide", ""]
+    out += [f"- {x.get('rule')} (line {by_id.get(x.get('rule'), {}).get('line')}, {x.get('about')}): "
+            f"{cell(x.get('note'))}" for x in doubts if isinstance(x, dict)] or ["None."]
     out += ["", "## Sentences that read two ways", ""]
     out += [f"- Line {x.get('line')}: {cell(x.get('quote'))} — {cell('; or '.join(x.get('readings', [])))}"
             for x in ambiguities] or ["None found."]
@@ -655,9 +845,12 @@ def cmd_finish(a):
     with open(os.path.join(run, "report.md"), "w", encoding="utf-8") as f:
         f.write("\n".join(out) + "\n")
     print(json.dumps({"report": os.path.join(run, "report.md"), "verdicts": os.path.join(run, "verdicts.tsv"),
-                      "checksums": state["checksums"], "changed_files": changed, "minutes": minutes}, indent=1))
+                      "checksums": state["checksums"], "changed_files": edited, "changed_by_commits": by_commits,
+                      "minutes": mins(t["elapsed"]), "working_minutes": mins(t["working"]),
+                      "elapsed_seconds": round(t["elapsed"], 1), "working_seconds": round(t["working"], 1)},
+                     indent=1))
     lock.close()
-    if changed:
+    if edited:
         sys.exit("the repository changed during the run; see changed_files")
 
 
