@@ -37,6 +37,9 @@ elif change == "init-rules":  # two rules as `depcruise --init` writes them (its
         {"name": "not-to-dev-dep", "severity": "error",
          "from": {"path": "^(core)", "pathNot": "[.](?:spec|test)[.](?:js|mjs|cjs|jsx|ts|mts|cts|tsx)$"},
          "to": {"dependencyTypes": ["npm-dev"], "dependencyTypesNot": ["type-only"], "pathNot": ["node_modules/@types/"]}}]
+elif change == "nested":  # a rule draws core/adapters/db inside the child core/adapters, a third level (#242)
+    files["srv/core/adapters/db/pg.ts"] = "export const pg = 1;\n"
+    rules["forbidden"].append({"name": "db-not-app", "severity": "error", "from": {"path": "^core/adapters/db/"}, "to": {"path": "^core/app/"}})
 elif change == "prose":
     text = files["docs/design/architecture.md"]
     files["docs/design/architecture.md"] = text[:text.index("| Component | May use |")] + "`core/app` uses `core/domain`.\n"
@@ -72,6 +75,11 @@ d=$(repo allow adapters-may-use-main); out=$(check "$d"); rc=$?
 row "rules allow what the map does not state: exit 1" "$rc" 1
 row "rules allow what the map does not state: the one direction" "$(echo "$out" | grep -E '^(map-allows|rules-allow|rules-finer):')" \
   "rules-allow: core/adapters -> core/main: the rules allow it, the map does not state it"
+
+d=$(repo nested nested); out=$(check "$d"); rc=$?
+row "a rule unit inside a child: exit 1" "$rc" 1
+row "a rule unit inside a child: the third level and the two ways out" "$(echo "$out" | grep -E '^(map-allows|rules-allow|rules-finer):')" \
+  "rules-finer: the rules that start from core/adapters/db tell it apart inside core/adapters, a third level the map cannot name (it nests two): widen those rules to start from core/adapters, or move core/adapters/db up to be a child of core of its own"
 
 d=$(repo prose prose); out=$(check "$d"); rc=$?
 row "boundaries in prose only: exit 0" "$rc" 0

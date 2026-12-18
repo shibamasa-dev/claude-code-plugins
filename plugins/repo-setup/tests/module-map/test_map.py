@@ -207,6 +207,41 @@ class Build(unittest.TestCase):
         self.assertEqual([x.strip() for x in output.splitlines() if x.startswith("  - core/")],
                          ["- core/adapters: 2 files", "- core/app: 2 files", "- core/domain: 1 files", "- core/main: 1 files"])
 
+    def test_a_rule_unit_inside_another_stops_twice(self):
+        # A rule starts from core/adapters/db, inside the unit core/adapters. The design map stays the source: the rows to add
+        # put each file under exactly one proposed child (core/adapters), and with them the map stops again, since the rule
+        # draws a third level the map cannot name
+        rules = json.loads(LAYERED["srv/.dependency-cruiser.json"])
+        rules["forbidden"].append({"name": "db-not-app", "severity": "error", "from": {"path": "^core/adapters/db/"}, "to": {"path": "^core/app/"}})
+        db = {"srv/core/adapters/db/pg.ts": "export const pg = 1;\n", "srv/core/adapters/db/pool.ts": "export const pool = 2;\n"}
+        r = self.start(files={**LAYERED, **db, "docs/design/architecture.md": FLAT_MAP, "srv/.dependency-cruiser.json": json.dumps(rules)},
+                       config={**CONFIG, "root": "srv"})
+        status, output = r.map("check")
+        self.assertEqual(status, 1, output)
+        lines = output.splitlines()
+        child = [x for x in lines if x.startswith("| ") and "(what it owns" in x]
+        proposed = [re.match(r"\| `([^`]+)`", x).group(1) for x in child]
+        with self.subTest("first stop: each file of core's units under exactly one proposed component"):
+            self.assertEqual(proposed, ["core/adapters", "core/app", "core/domain", "core/main"], output)
+            for f in (STORE, ROW, "core/adapters/db/pg.ts", "core/adapters/db/pool.ts", ORDER, CLOCK, PLACE, START):
+                self.assertEqual(len([p for p in proposed if f == p or f.startswith(p + "/")]), 1, f"{f}\n{output}")
+            self.assertNotIn("no child component can name", output)
+        with self.subTest("first stop: the third level and the two ways out"):
+            self.assertIn("- core: the rules that start from core/adapters/db tell it apart inside core/adapters, a third level the map "
+                          "cannot name (it nests two): widen those rules to start from core/adapters, or move core/adapters/db up to "
+                          "be a child of core of its own", lines)
+        bounds = [x for x in lines if x.startswith("| ") and "(what it owns" not in x]
+        fixed = FLAT_MAP.replace("| `core` | Takes orders and prices them |\n", "| `core` | Takes orders and prices them |\n" + "\n".join(child) + "\n")
+        fixed = fixed.replace("Nothing outside uses `core`.\n", "| Component | May use |\n|---|---|\n" + "\n".join(bounds) + "\n")
+        r.commit({"docs/design/architecture.md": fixed})
+        status, output = r.map("check")
+        with self.subTest("second stop, with the rows applied: the same third level, and nothing else"):
+            self.assertEqual(status, 1, output)
+            self.assertEqual([x for x in output.splitlines() if x.startswith("- ")],
+                             ["- core/adapters: the rules that start from core/adapters/db tell it apart inside core/adapters, a third "
+                              "level the map cannot name (it nests two): widen those rules to start from core/adapters, or move "
+                              "core/adapters/db up to be a child of core of its own"], output)
+
     def test_single_file_the_rules_name_is_proposed_as_a_child(self):
         # A rule that starts from one file of http: the map is to name that file as a child of http
         rules = json.loads(FILES["app/.dependency-cruiser.json"])
@@ -227,19 +262,26 @@ class Build(unittest.TestCase):
         files = ["core/shared/a1.ts", "core/shared/a2.ts", "core/shared/b1.ts", "core/shared/b2.ts"]
         rules = {"forbidden": [{"name": "a", "from": {"path": "^core/shared/a"}, "to": {"path": "^x/"}},
                                {"name": "b", "from": {"path": "^core/shared/b"}, "to": {"path": "^x/"}}]}
-        self.assertEqual(boundaries.finer(["core"], files, rules), {"core": {"units": [], "unnamed": [files[:2], files[2:]]}})
+        self.assertEqual(boundaries.finer(["core"], files, rules), {"core": {"units": [], "unnamed": [files[:2], files[2:]], "deeper": []}})
 
-    def test_a_unit_inside_another_gets_no_row(self):
-        # core/domain/special would be a third level under core/domain
+    def test_a_unit_inside_another_is_proposed_as_part_of_it(self):
+        # core/domain/special would be a third level under core/domain: only core/domain is proposed, holding all four files
         files = ["core/domain/a.ts", "core/domain/b.ts", "core/domain/special/c.ts", "core/domain/special/d.ts"]
         rules = {"forbidden": [{"name": "d", "from": {"path": "^core/domain/"}, "to": {"path": "^x/"}},
                                {"name": "s", "from": {"path": "^core/domain/special/"}, "to": {"path": "^x/"}}]}
-        self.assertEqual(boundaries.finer(["core"], files, rules), {"core": {"units": [], "unnamed": [files[:2], files[2:]]}})
+        self.assertEqual(boundaries.finer(["core"], files, rules),
+                         {"core": {"units": ["core/domain"], "unnamed": [], "deeper": [["core/domain/special", "core/domain"]]}})
+
+    def test_a_unit_inside_a_child_the_map_has_is_a_third_level(self):
+        files = ["core/domain/a.ts", "core/domain/special/c.ts"]
+        rules = {"forbidden": [{"name": "s", "from": {"path": "^core/domain/special/"}, "to": {"path": "^x/"}}]}
+        self.assertEqual(boundaries.finer(["core", "core/domain"], files, rules),
+                         {"core/domain": {"units": [], "unnamed": [], "deeper": [["core/domain/special", "core/domain"]]}})
 
     def test_a_rule_with_other_conditions_still_tells_units_apart(self):
         files = ["core/a/x.ts", "core/b/y.ts"]
         rules = {"forbidden": [{"name": "a", "from": {"path": "^core/a/"}, "to": {"circular": True}}]}
-        self.assertEqual(boundaries.finer(["core"], files, rules), {"core": {"units": ["core/a"], "unnamed": []}})
+        self.assertEqual(boundaries.finer(["core"], files, rules), {"core": {"units": ["core/a"], "unnamed": [], "deeper": []}})
 
     def test_a_group_the_rule_does_not_catch_stays_as_written(self):
         rules = {"forbidden": [{"name": "self", "from": {"path": "^core/"}, "to": {"path": "^$0"}}]}
@@ -379,6 +421,18 @@ class Build(unittest.TestCase):
         self.assertEqual([s["pr"] for s in page["history"]], [1, 2])
         self.assertEqual((page["by"][LABEL]["changes"], page["by"][PRICE]["changes"]), ([0, 1], [0]))
 
+    def test_settings_from_before_the_design_map_are_flagged_with_where_they_go(self):
+        # A settings file of the development version listed modules, with their directions in mayUse
+        old = {**CONFIG, "modules": [{"id": "domain", "paths": ["domain"], "role": "prices", "mayUse": []},
+                                     {"id": "http", "paths": ["http"], "role": "requests", "mayUse": ["domain"]}]}
+        r = self.start(config=old)
+        status, output = r.map("check")
+        self.assertEqual(status, 0, output)
+        notes = [x for x in output.splitlines() if x.startswith("note: the settings file has")]
+        self.assertEqual(len(notes), 2, output)
+        self.assertRegex(notes[0], r"has modules, .*components table in the design map.*remove modules")
+        self.assertRegex(notes[1], r"has mayUse, .*boundaries table and the dependency rules.*remove mayUse")
+
 
 class Parts(unittest.TestCase):
     def test_reports_of_other_runners(self):
@@ -456,10 +510,10 @@ class Parts(unittest.TestCase):
                 self.assertIn("<title>Report __DATA__</title>", f.read())
 
     def test_config_mistakes_are_named(self):
-        bad = {"modules": [{"id": "a", "paths": ["a"]}], "external": [{"role": "x"}], "test": {"command": "npm test"}}
+        bad = {"external": [{"role": "x"}], "test": {"command": "npm test"}}
         with self.assertRaises(MapError) as e:
             config.parse(json.dumps(bad))
-        for part in ("modules: modules come from the components of the design map", "external: an id is needed", "{report}"):
+        for part in ("external: an id is needed", "{report}"):
             self.assertIn(part, str(e.exception))
 
 
