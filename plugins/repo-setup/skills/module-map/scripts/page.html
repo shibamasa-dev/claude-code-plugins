@@ -311,7 +311,7 @@ const sum = s => (s.tried ? fill(L.noticed, {k: s.noticed, m: s.tried}) : L.none
 function moduleDetails(i, k) {
 	const m = D.modules[i], p = k != null && m.parts[k], files = D.files.filter((f, j) => moduleOf[j] == i && (!p || f.part == p.id)), cases = files.flatMap(f => f.cases);
 	const steps = [...new Set(files.flatMap(f => f.changes))].sort((a, b) => a - b);
-	if (p) return `<h2>${esc(p.id)}</h2><p>${code(p.role)}</p><p>${esc(sum(p.strength))}</p>${h3(L.partFiles, list(files.map(f => esc(f.path))))}${prs(steps)}`;
+	if (p) return `<h2>${esc(p.id)}</h2><p>${code(p.role)}</p><p>${esc(sum(p.strength))}</p>${p.design.length ? h3(fill(L.design, {map: D.design}), list(p.design.map(esc))) : ''}${h3(L.partFiles, list(files.map(f => esc(f.path))))}${prs(steps)}`;
 	const parts = m.parts.length ? h3(L.parts, list(m.parts.map(q => `${esc(q.id)}: ${esc(sum(q.strength))}`))) : '';
 	return `<h2>${esc(m.classified ? m.id : L.unclassified)}</h2><p>${code(m.classified ? m.role : L.unclassifiedRole)}</p>${m.classified ? '' : list(files.map(f => esc(f.path)))}<p>${esc(sum(m.strength))}</p>${parts}${m.design.length ? h3(fill(L.design, {map: D.design}), list(m.design.map(esc))) : ''}${h3(L.cases, cases.length ? list(cases.map(caseText)) : `<p class="no">${esc(L.casesNone)}</p>`)}${prs(steps)}`;
 }

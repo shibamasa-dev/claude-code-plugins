@@ -102,7 +102,7 @@ class Code:
         self.modules = [m for m in plan["modules"] if not self.up[m["id"]] and m["id"] in used]  # a component with no source file is planned
         self.planned = [m for m in plan["modules"] if not self.up[m["id"]] and m["id"] not in used]
         self.planned_parts = [m for m in plan["modules"] if self.up[m["id"]] and m["id"] not in used]
-        self.roles = {m["id"]: m["role"] for m in plan["modules"]}
+        self.child = {m["id"]: m for m in plan["modules"] if self.up[m["id"]]}
         both = sorted({o["id"] for o in config.get("external", [])} & ({m["id"] for m in plan["modules"]} | {cfg.UNCLASSIFIED}))
         if both:
             raise MapError(f"external: {', '.join(both)} is also a component of the design map; give the service another id")
@@ -112,7 +112,7 @@ class Code:
         self.rules, against, ruleset = design.rules(language, base, self.source)
         finer = design.boundaries.finer(ids, self.source, ruleset)
         if finer:
-            raise MapError(finer_message(self.map, ids, finer, ruleset))
+            raise MapError(finer_message(self.map, ids, finer, ruleset, plan.get("allowed")))
         self.reverse = {e: against[e] for e in self.edges if e in against}
         self.loaded_by = {f: [] for f in self.source}
         self.closure = {t: self.reach(t) for t in self.tests}
@@ -244,7 +244,7 @@ def state_of(noticed, tried, loaded, fact):
 PART_GAP = 0.6  # free space around a child component's ring on its parent's disc
 
 
-def finer_message(path, ids, finer, ruleset):
+def finer_message(path, ids, finer, ruleset, stated):
     lines = [f"The dependency rules tell apart units that the design map {path} does not name, so the map is not drawn:"]
     for m, found in finer.items():
         if found["units"]:
@@ -253,7 +253,7 @@ def finer_message(path, ids, finer, ruleset):
     named = {m: f for m, f in finer.items() if f["units"]}
     if named:
         lines.append(f"Add these rows to {path} with repo-setup:design-flow (step structure), filling in what each one owns:")
-        lines += design.boundaries.proposal(ids, named, ruleset)
+        lines += design.boundaries.proposal(ids, named, ruleset, stated)
     return "\n".join(lines)
 
 
@@ -300,7 +300,7 @@ def page_data(top, commit, config, code, steps, tests, results, problem):
             m["parts"], spots[m["id"]] = [], [(by_path[f], xz) for f, xz in zip(loose, at[len(split):])]
             for (p, fs), (px, pz) in zip(split.items(), at):
                 spots[m["id"]] += [(by_path[f], (px + x, pz + z)) for f, (x, z) in zip(fs, inner[p][0])]
-                m["parts"].append({"id": p, "name": p.split("/")[-1], "role": code.roles[p], "dx": px, "dz": pz, "r": round(inner[p][1], 2),
+                m["parts"].append({"id": p, "name": p.split("/")[-1], "role": code.child[p]["role"], "design": code.child[p]["design"], "dx": px, "dz": pz, "r": round(inner[p][1], 2),
                                    "strength": strength_of([by_path[f] for f in fs], code.loaded_by)})
         else:
             at, radius[m["id"]] = layout.pack([f["room"] for f in members])
@@ -314,9 +314,10 @@ def page_data(top, commit, config, code, steps, tests, results, problem):
     ends = set(radius)
     for pair in config.get("links", []):
         for end in pair:
-            if end not in ends:
+            if (code.up.get(end) or end) not in ends:
                 raise MapError(f"links: {end} is no component of the design map and no external service")
-    links = [tuple(pair) for pair in config.get("links", [])]
+    # a link to a child component is drawn from its parent's disc
+    links = [tuple(code.up.get(end) or end for end in pair) for pair in config.get("links", [])]
     between = sorted({(code.module[a], code.module[b]) for a, b in code.edges if code.module[a] != code.module[b]})
     for m in modules:  # a small disc has no room for its whole path
         m["name"] = labels["unclassified"] if not m["classified"] else m["id"].split("/")[-1] if radius[m["id"]] < 5 else m["id"]

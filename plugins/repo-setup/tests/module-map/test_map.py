@@ -155,6 +155,7 @@ class Build(unittest.TestCase):
             self.assertEqual([m["id"] for m in page["modules"]], ["core"])
             self.assertEqual([p["id"] for p in core["parts"]], ["core/adapters", "core/app", "core/domain", "core/main"])
             self.assertEqual({p["id"]: p["role"] for p in core["parts"]}["core/app"], "Places orders")
+            self.assertEqual({p["id"]: p["design"] for p in core["parts"]}["core/app"], ["Boundaries"])
             self.assertEqual({f["path"]: f["part"] for f in page["files"]},
                              {ORDER: "core/domain", CLOCK: "core/app", PLACE: "core/app", STORE: "core/adapters", ROW: "core/adapters",
                               START: "core/main", LIMITS: None})
@@ -215,12 +216,44 @@ class Build(unittest.TestCase):
         self.assertEqual(status, 1, output)
         self.assertIn("| `http/label.ts` | (what it owns, inside http) |", output.splitlines())
 
+    def test_link_to_a_child_is_drawn_from_its_parent(self):
+        r = self.start(files=LAYERED, config={**CONFIG, "root": "srv", "external": [{"id": "PostgreSQL"}], "links": [["core/adapters", "PostgreSQL"]]})
+        status, output, page = r.build()
+        self.assertEqual(status, 0, output)
+        self.assertEqual(page["links"], [["core", "PostgreSQL"]])
+
     def test_two_rule_groups_in_one_folder_get_no_row(self):
         # Two units of one folder would both be named core/shared: no row is proposed, the files are listed instead
         files = ["core/shared/a1.ts", "core/shared/a2.ts", "core/shared/b1.ts", "core/shared/b2.ts"]
         rules = {"forbidden": [{"name": "a", "from": {"path": "^core/shared/a"}, "to": {"path": "^x/"}},
                                {"name": "b", "from": {"path": "^core/shared/b"}, "to": {"path": "^x/"}}]}
         self.assertEqual(boundaries.finer(["core"], files, rules), {"core": {"units": [], "unnamed": [files[:2], files[2:]]}})
+
+    def test_a_unit_inside_another_gets_no_row(self):
+        # core/domain/special would be a third level under core/domain
+        files = ["core/domain/a.ts", "core/domain/b.ts", "core/domain/special/c.ts", "core/domain/special/d.ts"]
+        rules = {"forbidden": [{"name": "d", "from": {"path": "^core/domain/"}, "to": {"path": "^x/"}},
+                               {"name": "s", "from": {"path": "^core/domain/special/"}, "to": {"path": "^x/"}}]}
+        self.assertEqual(boundaries.finer(["core"], files, rules), {"core": {"units": [], "unnamed": [files[:2], files[2:]]}})
+
+    def test_a_rule_with_other_conditions_still_tells_units_apart(self):
+        files = ["core/a/x.ts", "core/b/y.ts"]
+        rules = {"forbidden": [{"name": "a", "from": {"path": "^core/a/"}, "to": {"circular": True}}]}
+        self.assertEqual(boundaries.finer(["core"], files, rules), {"core": {"units": ["core/a"], "unnamed": []}})
+
+    def test_a_group_the_rule_does_not_catch_stays_as_written(self):
+        rules = {"forbidden": [{"name": "self", "from": {"path": "^core/"}, "to": {"path": "^$0"}}]}
+        self.assertIsNone(boundaries.forbids(rules, "core/a", "core/b"))
+
+    def test_an_allowed_list_with_other_conditions_is_not_judged(self):
+        rules = {"allowed": [{"from": {"path": "^a/"}, "to": {"path": "^b/"}}, {"from": {}, "to": {"dependencyTypes": ["local"]}}]}
+        self.assertEqual(boundaries.forbids(rules, "a", "c"), boundaries.UNKNOWN)
+
+    def test_proposed_rows_keep_what_a_child_row_allows_beyond_its_siblings(self):
+        rules = {"forbidden": [{"name": "d", "from": {"path": "^core/domain/"}, "to": {"pathNot": "^core/domain/"}}]}
+        rows = boundaries.proposal(["core", "core/app", "shared"], {"core": {"units": ["core/domain"], "unnamed": []}}, rules,
+                                   {"core/app": {"core/domain", "shared"}})
+        self.assertIn("| `core/app` | `core/domain`, `shared` |", rows)
 
     def test_project_takes_no_design_map_of_the_project_next_to_it(self):
         files = {f"apps/{p}/{f}": t for f, t in FILES.items() if f.startswith("app/") for p in ("a", "b")}

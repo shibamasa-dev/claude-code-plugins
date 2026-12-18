@@ -82,10 +82,12 @@ def read(top, commit, root, project):
         raise MapError("No design map: the module map takes its modules from the components of the map that "
                        "repo-setup:design-flow writes. Run its step structure first (it picks up a design document the "
                        "repository already has)")
-    rows = components(git(top, "show", f"{commit}:{path}"))
+    text = git(top, "show", f"{commit}:{path}")
+    rows = components(text)
     if not rows:
         raise MapError(f"The design map {path} has no rows in its components table")
-    return {"map": path, "modules": [{"id": i, "role": role, "design": s} for i, role, s in rows]}
+    return {"map": path, "modules": [{"id": i, "role": role, "design": s} for i, role, s in rows],
+            "allowed": boundaries.allowed(text)}
 
 
 def rules(language, base, files, limit=300):

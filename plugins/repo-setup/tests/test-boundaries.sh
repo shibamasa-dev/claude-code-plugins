@@ -67,3 +67,14 @@ row "rules allow what the map does not state: the one direction" "$(echo "$out" 
 d=$(repo prose prose); out=$(check "$d"); rc=$?
 row "boundaries in prose only: exit 0" "$rc" 0
 row "boundaries in prose only: directions not compared" "$(echo "$out" | grep -c '^note: directions not compared')" 1
+
+d=$(repo empty none)
+python3 - "$d/docs/design/architecture.md" <<'PY'
+import sys
+p = sys.argv[1]; text = open(p, encoding="utf-8").read()
+open(p, "w", encoding="utf-8").write(text[:text.index("| Component | May use |")] + "| Component | May use |\n|---|---|\n")
+PY
+out=$(check "$d")
+row "an empty boundaries table: no child may use another, so the directions the rules allow are reported" "$(echo "$out" | grep -c '^rules-allow:')" 6
+d=$(repo relative none); out=$(cd "$d" && python3 "$TOOL" --root srv --map docs/design/architecture.md); rc=$?
+row "a relative root: compared, exit 0" "$rc" 0
