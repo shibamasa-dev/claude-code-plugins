@@ -37,7 +37,7 @@ JSON, holding only what neither the design map nor the dependency rules hold. It
 | `links` | Dashed lines known only from the design, as `[from, to]` between components and external services; a link to a child component is drawn from its parent's disc | |
 | `dangerousCases` | Cases really tried: the file, what must not happen, whether the tests noticed, and the hash `map.py hash <file>` printed then | |
 
-Modules (`modules`) and planned modules (`planned`) are not settings: they are the rows of the design map's components table, so that they are written once.
+Modules (`modules`), planned modules (`planned`) and their directions (`mayUse`) are not settings: they are the rows of the design map's components and boundaries tables and the dependency rules, so that they are written once. A settings file that still has them gets a note from `check`, `build` and `hash` saying where each goes; the map ignores them.
 
 ## Test commands that write the report
 

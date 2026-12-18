@@ -2,6 +2,13 @@
 
 Change history of the repo-setup plugin (named devtools up to 0.2.2). Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the `version` in plugin.json.
 
+## [0.17.0] - 2026-12-18
+
+### Changed
+- module-map: SKILL.md's commands show `--project <folder>` for a repository with several projects, with one worked example (settings file, `root`, where the design map has to be) (#242).
+- module-map: a settings file from before the design map (`modules`, `planned`, `mayUse`) no longer stops `check`, `build` and `hash`; each key gets a note saying where it now goes (the design map's components or boundaries table, or the dependency rules), and the map ignores it (#242).
+- codebase-doctor and module-map: a unit the rules draw inside another unit or inside a child is reported as a third level the map cannot name, with the two ways out (widen the rule to the unit or child that holds it, or move the inner unit up to be a child of its own). The rows to add put its files in the holding unit, so every file falls under exactly one proposed child; with those rows the build stops again until the rule or the code changes, since the design map stays the source. Before, both units got no row and their files were listed with no reason (#242).
+
 ## [0.16.0] - 2026-12-18
 
 ### Added
