@@ -36,6 +36,15 @@ from architecture_json import BOUNDARIES, COMPONENTS
 LINTERS = {"typescript": ([".dependency-cruiser.cjs", ".dependency-cruiser.js", ".dependency-cruiser.mjs", ".dependency-cruiser.json"],
                           os.path.join("node_modules", ".bin", "depcruise"))}
 SOURCE = (".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs")
+DECLARATIONS = (".d.ts", ".d.mts", ".d.cts")
+TESTS = ["**/*.test.*", "**/*.spec.*", "**/__tests__/**"]  # module-map's default `tests` setting
+
+
+def glob(pattern):
+    """A glob as a regex: ** crosses folders, * and ? do not."""
+    parts = re.split(r"(\*\*/|\*\*|\*|\?)", pattern)
+    special = {"**/": "(?:.*/)?", "**": ".*", "*": "[^/]*", "?": "[^/]"}
+    return re.compile("".join(special.get(p, re.escape(p)) for p in parts) + r"\Z")
 CONDITIONS = {"path", "pathNot"}
 
 
@@ -317,12 +326,15 @@ def compare(text, files, ruleset):
 
 
 def source_files(root):
+    """The source files the map's components own, as module-map counts them: tests and type declarations left out."""
     try:
         out = subprocess.run(["git", "-C", root, "ls-files", "-co", "--exclude-standard", "-z", "--", "."],
                              capture_output=True, check=True).stdout.decode("utf-8", "replace")
     except (OSError, subprocess.CalledProcessError):
         raise Unreadable(f"{root} is not in a git work tree")
-    return sorted(p for p in out.split("\0") if p.endswith(SOURCE) and os.path.isfile(os.path.join(root, p)))
+    tests = [glob(p) for p in TESTS]
+    return sorted(p for p in out.split("\0") if p.endswith(SOURCE) and not p.endswith(DECLARATIONS)
+                  and not any(g.match(p) for g in tests) and os.path.isfile(os.path.join(root, p)))
 
 
 def main():

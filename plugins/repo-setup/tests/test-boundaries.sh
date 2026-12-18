@@ -28,6 +28,15 @@ elif change == "domain-may-use-app":
     files["docs/design/architecture.md"] = files["docs/design/architecture.md"].replace("| `core/domain` | nothing |", "| `core/domain` | `core/app` |")
 elif change == "adapters-may-use-main":
     rules["forbidden"] = [r for r in rules["forbidden"] if r["name"] != "adapters-not-main"]
+elif change == "init-rules":  # two rules as `depcruise --init` writes them (its init-config/config-template.mjs)
+    files["srv/core/types.d.ts"] = "export type Id = string;\n"
+    rules["forbidden"] += [
+        {"name": "no-orphans", "severity": "warn", "to": {},
+         "from": {"orphan": True, "pathNot": ["(^|/)[.][^/]+[.](?:js|cjs|mjs|ts|cts|mts|json)$", "[.]d[.]ts$",
+                                              "(^|/)tsconfig[.]json$", "(^|/)(?:babel|webpack)[.]config[.](?:js|cjs|mjs|ts|cts|mts|json)$"]}},
+        {"name": "not-to-dev-dep", "severity": "error",
+         "from": {"path": "^(core)", "pathNot": "[.](?:spec|test)[.](?:js|mjs|cjs|jsx|ts|mts|cts|tsx)$"},
+         "to": {"dependencyTypes": ["npm-dev"], "dependencyTypesNot": ["type-only"], "pathNot": ["node_modules/@types/"]}}]
 elif change == "prose":
     text = files["docs/design/architecture.md"]
     files["docs/design/architecture.md"] = text[:text.index("| Component | May use |")] + "`core/app` uses `core/domain`.\n"
@@ -78,3 +87,6 @@ out=$(check "$d")
 row "an empty boundaries table: no child may use another, so the directions the rules allow are reported" "$(echo "$out" | grep -c '^rules-allow:')" 6
 d=$(repo relative none); out=$(cd "$d" && python3 "$TOOL" --root srv --map docs/design/architecture.md); rc=$?
 row "a relative root: compared, exit 0" "$rc" 0
+
+d=$(repo init init-rules); out=$(check "$d"); rc=$?
+row "rules from depcruise --init that set tests and type declarations apart: still agree, exit 0" "$rc" 0

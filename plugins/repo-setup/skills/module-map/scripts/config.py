@@ -4,18 +4,13 @@ from __future__ import annotations
 import json
 import re
 
+from design import boundaries
 from repo import MapError
 
+glob = boundaries.glob
+
 EXTENSIONS = {"typescript": (".ts", ".tsx", ".mts", ".cts")}
-DEFAULT_TESTS = ["**/*.test.*", "**/*.spec.*", "**/__tests__/**"]
 UNCLASSIFIED = "unclassified"
-
-
-def glob(pattern):
-    """A glob as a regex: ** crosses folders, * and ? do not."""
-    parts = re.split(r"(\*\*/|\*\*|\*|\?)", pattern)
-    special = {"**/": "(?:.*/)?", "**": ".*", "*": "[^/]*", "?": "[^/]"}
-    return re.compile("".join(special.get(p, re.escape(p)) for p in parts) + r"\Z")
 
 
 def parse(text):
@@ -47,11 +42,11 @@ def parse(text):
 def sort_files(config, paths):
     """(source files, test files, other code files: helpers the tests may load)."""
     ext = EXTENSIONS[config.get("language", "typescript")]
-    tests = [glob(p) for p in config.get("tests", DEFAULT_TESTS)]
+    tests = [glob(p) for p in config.get("tests", boundaries.TESTS)]
     skip = [glob(p) for p in config.get("exclude", [])]
     source, test, other = [], [], []
     for p in sorted(paths):
-        if not p.endswith(ext) or p.endswith((".d.ts", ".d.mts", ".d.cts")):
+        if not p.endswith(ext) or p.endswith(boundaries.DECLARATIONS):
             continue
         (test if any(g.match(p) for g in tests) else other if any(g.match(p) for g in skip) else source).append(p)
     return source, test, other
