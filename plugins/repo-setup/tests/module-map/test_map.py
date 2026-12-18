@@ -516,6 +516,10 @@ class Parts(unittest.TestCase):
         for part in ("external: an id is needed", "{report}"):
             self.assertIn(part, str(e.exception))
 
+    def test_old_modules_of_any_shape_get_the_note(self):
+        # Not a list (CodeRabbit on #243): the note still says where modules go, and nothing is read from inside
+        self.assertEqual([n.split(",")[0] for n in config.moved({"modules": 1})], ["the settings file has modules"])
+
 
 if __name__ == "__main__":
     unittest.main()

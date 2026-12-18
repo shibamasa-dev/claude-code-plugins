@@ -49,7 +49,8 @@ MOVED = {
 def moved(c):
     """Notes on keys the map no longer reads, each saying where its content goes. The map ignores them."""
     found = [k for k in MOVED if k in c]
-    if "mayUse" not in found and any(isinstance(m, dict) and "mayUse" in m for m in c.get("modules") or []):
+    old = c.get("modules")
+    if "mayUse" not in found and isinstance(old, list) and any(isinstance(m, dict) and "mayUse" in m for m in old):
         found.append("mayUse")
     return [f"the settings file has {k}, which the map no longer reads: {MOVED[k]}. Write it there with "
             f"repo-setup:design-flow (step structure), then remove {k} from the settings" for k in found]
