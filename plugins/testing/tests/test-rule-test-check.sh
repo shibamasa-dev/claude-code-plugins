@@ -365,6 +365,28 @@ python3 "$RTC" start --repo "$W/apps/notes" --design "$W/apps/notes/docs/spec/de
 echo "# pulled" >> "$W/apps/notes/notes/model.py" && gitw commit -qam "pulled change"
 python3 "$RTC" finish --run "$W/apps/notes/.context/testing/rule-test-check/s1" > "$T/s1.json" 2>/dev/null
 row "repository below the git top level: a commit made during the run is told apart" "$?/$(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print(d["checksums"], d["changed_by_commits"])' "$T/s1.json" | tr -d " '")" "0/newcommits[notes/model.py]"
+# a commit made while start is copying: the dependency copy is wrapped so the commit lands mid-copy
+mkdir -p "$N/node_modules" && echo x > "$N/node_modules/dep.js"
+echo "# before copy" >> "$N/notes/model.py" && gitc commit -qam "settle"
+python3 - "$RTC" "$N" "$TC" > /dev/null 2>"$T/m3.err" <<'PY'
+import importlib.util, shutil, subprocess, sys
+rtc_path, repo, tc = sys.argv[1:4]
+spec = importlib.util.spec_from_file_location("rtc", rtc_path); rtc = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(rtc)
+copytree = shutil.copytree
+def copytree_with_commit(*args, **kw):
+    with open(repo + "/notes/model.py", "a") as f:
+        f.write("# during copy\n")
+    subprocess.run(["git", "-C", repo, "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-qam",
+                    "commit during copy"], check=True)
+    return copytree(*args, **kw)
+rtc.shutil.copytree = copytree_with_commit
+sys.argv = ["rtc.py", "start", "--repo", repo, "--design", repo + "/docs/spec/design.md", "--test-cmd", tc,
+            "--run-id", "m3"]
+rtc.main()
+PY
+m3=$?
+row "start stops when a commit lands while it copies (exit / run left ready)" "$m3/$([ -e "$N/.context/testing/rule-test-check/m3/state.json" ] && echo yes || echo no)" 1/no
 
 # ---------------------------------------------------------------- missing dependencies stop start before anything runs
 deps() { # <name> <files...>: start on a repository with those files; prints exit status and the command named

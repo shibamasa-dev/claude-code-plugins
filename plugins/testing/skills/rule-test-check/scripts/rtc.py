@@ -314,6 +314,7 @@ def cmd_start(a):
         for n, line in enumerate(lines, 1):
             f.write(f"{n:5d}| {line}\n")
 
+    head = git_head(repo)  # before the snapshot, so a commit made while copying shows as a moved HEAD
     before = manifest(repo)
     save(os.path.join(run, "manifest.json"), before)
 
@@ -345,10 +346,14 @@ def cmd_start(a):
                 shutil.copytree(os.path.join(d, x), os.path.join(copy, rel), symlinks=True)
                 rewritten += repoint(os.path.join(copy, rel), repo_paths, copy)
         dirs[:] = [x for x in dirs if x not in SKIP and x not in LINK]
+    if git_head(repo) != head:
+        shutil.rmtree(copy, ignore_errors=True)
+        sys.exit("the checkout moved (a new commit) while start was copying the repository, so the copy and the "
+                 "checksums may mix two commits. Start again once it is quiet.")
 
     state = {"repo": repo, "repo_paths": repo_paths, "design": os.path.relpath(design, repo), "copy": copy, "run": run,
              "test_cmd": a.test_cmd, "check_cmd": a.check_cmd, "started": now(), "started_ts": t_start,
-             "head": git_head(repo),
+             "head": head,
              "baseline": [], "dependency_copy_seconds": round(time.time() - t0, 1),
              "dependency_paths_repointed": rewritten}
     save(os.path.join(run, "state.json"), state)
