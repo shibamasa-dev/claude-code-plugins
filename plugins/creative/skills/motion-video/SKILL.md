@@ -1,6 +1,6 @@
 ---
 name: motion-video
-description: Renders motion-graphics videos (intros, product demos, vertical shorts, loops) from product images, screenshots, logos and live-action clips by drawing each frame in code. The agent writes an HTML/Canvas seek(t) renderer, headless Chrome captures 60fps frames, ffmpeg encodes H.264, and BGM and beat-synced sound effects are composed in code and played with FluidSynth. It goes from a brief to a feasibility test of hard scenes, a cut sheet iterated with a human, then the final render in 9:16 / 1:1 / 16:9. Always use it for "make a video", "intro video", "promo video", "motion graphics", "logo animation", "vertical video", "for Reels / Shorts", "animate these screenshots", "export to mp4", "storyboard", "cut sheet", or in Japanese 「動画を作って」「紹介動画」「プロモ動画」「モーショングラフィックス」「モーションデザイン」「アニメーション動画」「ロゴアニメ」「縦動画」「リール / ショート用」「スクショを動かして見せたい」「mp4 で書き出して」「絵コンテ」「カット表」「動画に BGM を付けて」. Not for generative-AI live-action video or narration, and it calls no image-generation API (it lists the images it needs).
+description: Renders motion-graphics videos (intros, product demos, vertical shorts, loops) from product images, screenshots, logos and live-action clips by drawing each frame in code. Headless Chrome captures a Canvas seek(t) renderer at 60fps into H.264; BGM and beat-synced sound effects are composed in code. Also gives screen-recording demos zoom, pan, a framed window, click ripples and transitions. Flow: brief, feasibility test, a cut sheet iterated with a human, final render in 9:16 / 1:1 / 16:9. Always use it for "make a video", "intro video", "promo video", "motion graphics", "logo animation", "vertical video", "for Reels / Shorts", "animate these screenshots", "export to mp4", "storyboard", "cut sheet", "zoom into my screen recording", or in Japanese 「動画を作って」「紹介動画」「プロモ動画」「モーショングラフィックス」「モーションデザイン」「アニメーション動画」「ロゴアニメ」「縦動画」「リール / ショート用」「スクショを動かして見せたい」「mp4 で書き出して」「絵コンテ」「カット表」「動画に BGM を付けて」「画面録画に寄せ・引きを付けて」「Screen Studio 風に」. Not for generative-AI video or narration; it calls no image-generation API.
 last_reviewed: 2026-11-17
 review_after: 2027-05-16
 ---
@@ -15,6 +15,7 @@ Unlike generative-AI video, **the same input gives the same mp4 every time** (ha
 - Installing the BGM soundfont and impulse responses, and their licenses: `references/audio-assets.md`
 - Entry point (rough notes / brief template): `references/brief-template.md` / music brief: `references/music-brief.md` / self-review: `references/self-review.md`
 - Example brand settings: `references/brand.example.json`
+- Screen-recording demos (fast-forward, zoom and pan, framed window, click ripples, optional redrawn cursor, transitions, highlights, key overlay): `references/screen-techniques.md`
 
 ## Prerequisites
 
@@ -35,6 +36,8 @@ Pick an entry point from `references/brief-template.md`.
 Add an instruction of this kind: "The ideas are hints. Don't aim to reproduce them. Over-the-top expression is fine."
 Every file of the video lives in its project folder: the one the user names, else `motion-video/<slug>/` under the current working directory (layout: section 1 of `references/authoring.md`). `brief.md`, `music-brief.md` and `verify.md` go directly in it.
 If the human wants to write a brief, copy the template as `<project>/brief.md` and fill it in. Fill only undecided items by asking (up to 3 questions at a time, in the order at the end of the template).
+
+**When the material is a screen recording** with an event log (`events.json`: cursor, clicks, drags, keys, focus, marks; optionally `shots.json`: where to look and the idle stretches), put them in `<project>/screen/` and read `references/screen-techniques.md`. Propose techniques per cut from its catalog (start from one of its presets) in the first cut sheet; the human corrects them through the usual FB round trips. The rest of the steps are the same.
 
 **Settle the asset list first.** If the product UI, numbers or claims do not exist as real material, do not make them up; ask the human for them (do not build a video on fabricated screens or numbers).
 Judging asset rights (whether a photo or logo may be used) is outside this skill. Ask the human.
