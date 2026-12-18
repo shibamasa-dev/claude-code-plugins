@@ -31,11 +31,14 @@
   "dashed": "Dashed line: link known only from the design",
   "box": "Box: external service",
   "ring": "Dashed ring: in the design, no code yet",
+  "part": "Inner ring: child component of the design map, inside its parent (press its name)",
   "unclassified": "unclassified",
   "unclassifiedRole": "These files are in no component of the design map.",
   "blue": "Blue: files this PR changed",
   "past": "Test strength is only known for the latest commit",
   "noticed": "The tests notice {k} of {m} deliberate breakages",
+  "noneTried": "No breakage was measured here",
+  "notLoaded": "files no test loads: {n}",
   "excluded": "{n} more stopped the test command before any test failed (a type check, for example), so they are left out",
   "typesOnly": "Types only: nothing here runs",
   "nothingToBreak": "Nothing in this file could be broken by the script",
@@ -48,5 +51,7 @@
   "uses": "Uses",
   "usedBy": "Used by",
   "design": "Sections of {map} about it",
+  "parts": "Child components",
+  "partFiles": "Files",
   "changedBy": "PRs that changed it: {n} of {m}"
 }

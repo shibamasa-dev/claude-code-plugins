@@ -65,6 +65,89 @@ test("a route answers", () => { route("2"); });
         {"name": "nothing-uses-main", "severity": "error", "from": {}, "to": {"path": "^main\\.ts$"}}],
         "options": {"tsPreCompilationDeps": True}}),
 }
+# One component of the design map with four children, its layers: domain, app, adapters and main. limits.ts is the
+# parent's own file. order.ts uses app, which domain-is-pure forbids. row.ts holds types only and no test loads it.
+# The boundaries table states what the rules allow between the children, so map and rules agree
+LAYERED = {
+    "srv/core/domain/order.ts": """import "../app/clock.ts";
+export function discount(count: number): number {
+	if (count > 10) return 10;
+	return 0;
+}
+""",
+    "srv/core/domain/order.test.ts": """import test from "node:test";
+import assert from "node:assert";
+import { discount } from "./order.ts";
+test("eleven get 10", () => assert.equal(discount(11), 10));
+test("ten get nothing", () => assert.equal(discount(10), 0));
+""",
+    "srv/core/app/clock.ts": "export const now = () => Date.now();\n",
+    "srv/core/app/place.ts": """import { discount } from "../domain/order.ts";
+export function place(count: number): number {
+	if (count < 1) throw new Error("nothing to place");
+	return discount(count);
+}
+""",
+    "srv/core/app/place.test.ts": """import test from "node:test";
+import assert from "node:assert";
+import { place } from "./place.ts";
+test("two get nothing off", () => assert.equal(place(2), 0));
+test("none is refused", () => assert.throws(() => place(0)));
+""",
+    "srv/core/adapters/store.ts": """import { place } from "../app/place.ts";
+export const save = (count: number) => (count === 0 ? "empty" : String(place(count)));
+""",
+    "srv/core/adapters/row.ts": "export interface Row { count: number }\n",
+    "srv/core/main/start.ts": "import { save } from \"../adapters/store.ts\";\nconsole.log(save(Number(process.argv[2] ?? \"1\")));\n",
+    "srv/core/limits.ts": "export const tooMany = (count: number) => count > 99;\n",
+    "srv/core/limits.test.ts": """import test from "node:test";
+import assert from "node:assert";
+import { tooMany } from "./limits.ts";
+test("a hundred is too many", () => assert.equal(tooMany(100), true));
+test("ninety-nine is not", () => assert.equal(tooMany(99), false));
+""",
+    "srv/package.json": "{\"type\": \"module\"}\n",
+    "docs/design/architecture.md": """# Architecture
+
+## Components
+
+| Component | Responsibility |
+|---|---|
+| `core` | Takes orders and prices them |
+| `core/domain` | Discounts, without any input or output |
+| `core/app` | Places orders |
+| `core/adapters` | Stores orders |
+| `core/main` | Starts the server |
+
+## Boundaries
+
+| Component | May use |
+|---|---|
+| `core/domain` | nothing |
+| `core/app` | `core/domain` |
+| `core/adapters` | `core/app`, `core/domain` |
+| `core/main` | `core/adapters`, `core/app`, `core/domain` |
+""",
+    "srv/.dependency-cruiser.json": json.dumps({"forbidden": [
+        {"name": "domain-is-pure", "severity": "error", "from": {"path": "^core/domain/"}, "to": {"pathNot": "^core/domain/"}},
+        {"name": "app-uses-domain-only", "severity": "error", "from": {"path": "^core/app/"}, "to": {"pathNot": "^core/(app|domain)/"}},
+        {"name": "adapters-not-main", "severity": "error", "from": {"path": "^core/adapters/"}, "to": {"path": "^core/main/"}},
+        {"name": "only-main-uses-adapters", "severity": "error", "from": {"pathNot": "^core/(main|adapters)/"}, "to": {"path": "^core/adapters/"}}],
+        "options": {"tsPreCompilationDeps": True}}),
+}
+# The same repository with the children taken out of the design map: the rules are finer than the map
+FLAT_MAP = """# Architecture
+
+## Components
+
+| Component | Responsibility |
+|---|---|
+| `core` | Takes orders and prices them |
+
+## Boundaries
+
+Nothing outside uses `core`.
+"""
 # dependency-cruiser, installed once from the lockfile in fixtures/linter and linked into each temporary copy
 with open(os.path.join(HERE, "fixtures", "linter", "package-lock.json"), "rb") as _lock:  # a new lockfile installs anew
     LINTER = os.path.join(tempfile.gettempdir(), "module-map-test-linter-" + hashlib.sha256(_lock.read()).hexdigest()[:10])

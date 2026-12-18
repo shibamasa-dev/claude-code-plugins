@@ -15,6 +15,7 @@ a{color:#8fbfff}
 #names{position:fixed;inset:0;pointer-events:none;overflow:hidden}
 #names button{position:absolute;left:0;top:0;pointer-events:none;white-space:nowrap;padding:1px 4px;text-shadow:0 0 4px var(--bg),0 0 4px var(--bg),0 0 8px var(--bg)}
 #names .module{font-weight:600}
+#names .part{font-size:13px;color:#c3d2ff}
 #names .file{font-size:12px;color:#d3d9e8}
 #names .other{font-size:13px;color:#c9d3ea}
 #names .bad{color:#ff9a94}
@@ -143,6 +144,8 @@ const discs = D.modules.map((m, i) => {
 	scene.add(disc, rim);
 	return {disc, rim};
 });
+// a child component of the design map, inside its parent's disc
+const partRings = D.modules.flatMap((m, i) => m.parts.map((p, k) => { const l = ring(p.r, 0x9db8ff); l.position.set(p.x, m.y + .3, p.z); scene.add(l); return {l, i, k} }));
 D.planned.forEach(o => { const l = ring(o.r, 0xb9c4de, true); l.position.set(o.x, o.y, o.z); scene.add(l) });
 D.external.forEach(o => {
 	const shape = new THREE.BoxGeometry(o.r * 2, 2, 3.8), g = new THREE.Group();
@@ -216,7 +219,7 @@ scene.add(lines, lightMesh);
 const FILTERS = {hole: missed, beam: f => f.often};
 const matches = (i, k) => FILTERS[k] ? FILTERS[k](D.files[i]) : D.files[i].state == k;
 const absent = i => D.files[i].first > step;
-const picked = i => pick.file != null ? i == pick.file : moduleOf[i] == pick.module;
+const picked = i => pick.file != null ? i == pick.file : pick.part != null ? D.files[i].part == D.modules[pick.module].parts[pick.part].id : moduleOf[i] == pick.module;
 const near = i => !pick || picked(i) || D.edges.some(([a, b]) => a == i && picked(b) || b == i && picked(a));
 const lit = i => !absent(i) && near(i) && (!filter || matches(i, filter));
 const shown = [];
@@ -240,7 +243,12 @@ function paint() {
 		const m = D.modules[i], exists = D.files.some((_, j) => moduleOf[j] == i && !absent(j)), chosen = pick && pick.module == i;
 		rim.material.color.setHex(chosen ? 0xffffff : RIM(m));
 		rim.material.opacity = !exists ? .2 : m.tried || !m.classified ? 1 : .6;
-		disc.material.opacity = !exists ? .05 : chosen ? .32 : .17;
+		disc.material.opacity = !exists ? .05 : chosen && pick.part == null ? .32 : .17;
+	});
+	partRings.forEach(({l, i, k}) => {
+		const chosen = pick && pick.module == i && pick.part == k, exists = D.files.some((f, j) => f.part == D.modules[i].parts[k].id && !absent(j));
+		l.material.color.setHex(chosen ? 0xffffff : 0x9db8ff);
+		l.material.opacity = !exists ? .1 : chosen ? 1 : .55;
 	});
 	D.edges.forEach(([a, b, reverse], i) => {
 		shown[i] = !absent(a) && !absent(b) && (pick ? picked(a) || picked(b) : !filter || matches(a, filter) || matches(b, filter));
@@ -261,6 +269,7 @@ const name = (kind, text, at, rank, go, extra) => {
 };
 const away = V(-D.view[0], 0, -D.view[2]).normalize(), topOf = m => V(m.x, m.y + .3, m.z).addScaledVector(away, m.r + .6);
 D.modules.forEach((m, i) => name('module', m.name, topOf(m), 0, () => open({module: i})));
+D.modules.forEach((m, i) => m.parts.forEach((p, k) => name('part', p.name, topOf({...p, y: m.y}), 1.5, () => open({module: i, part: k}))));
 for (const o of [...D.external, ...D.planned]) name('other', o.id, V(o.x, o.y + (D.external.includes(o) ? 1.2 : 0), o.z), 1, null, {middle: true});
 const shortName = path => path.replace(/(?<=[^/])\/index\.\w+$/, '').split('/').pop().replace(/\.\w+$/, ''); // an index file goes by its folder
 D.files.forEach((f, i) => {
@@ -297,19 +306,25 @@ function fileDetails(i) {
 	const f = D.files[i], other = (from, to) => list(D.edges.filter(e => e[from] == i).map(e => (e[2] ? '<span class="no">' : '<span>') + esc(D.files[e[to]].path) + (e[2] ? ` (${esc(e[2])})` : '') + '</span>'));
 	return `<h2>${esc(f.path)}</h2>${strength(f)}${f.cases.length ? h3(L.cases, list(f.cases.map(caseText))) : ''}${h3(fill(L.ownTests, {n: f.tests.length}), list(f.tests.map(esc)))}${h3(L.uses, other(0, 1))}${h3(L.usedBy, other(1, 0))}${prs(f.changes)}`;
 }
-function moduleDetails(i) {
-	const m = D.modules[i], files = D.files.filter((_, j) => moduleOf[j] == i), cases = files.flatMap(f => f.cases);
+// The breakages of a component or a sub-module, summed over its files; the files no test loads are named, as a share would hide them
+const sum = s => (s.tried ? fill(L.noticed, {k: s.noticed, m: s.tried}) : L.noneTried) + (s.notLoaded ? ' · ' + fill(L.notLoaded, {n: s.notLoaded}) : '');
+function moduleDetails(i, k) {
+	const m = D.modules[i], p = k != null && m.parts[k], files = D.files.filter((f, j) => moduleOf[j] == i && (!p || f.part == p.id)), cases = files.flatMap(f => f.cases);
 	const steps = [...new Set(files.flatMap(f => f.changes))].sort((a, b) => a - b);
-	return `<h2>${esc(m.classified ? m.id : L.unclassified)}</h2><p>${code(m.classified ? m.role : L.unclassifiedRole)}</p>${m.classified ? '' : list(files.map(f => esc(f.path)))}${m.design.length ? h3(fill(L.design, {map: D.design}), list(m.design.map(esc))) : ''}${h3(L.cases, cases.length ? list(cases.map(caseText)) : `<p class="no">${esc(L.casesNone)}</p>`)}${prs(steps)}`;
+	if (p) return `<h2>${esc(p.id)}</h2><p>${code(p.role)}</p><p>${esc(sum(p.strength))}</p>${p.design.length ? h3(fill(L.design, {map: D.design}), list(p.design.map(esc))) : ''}${h3(L.partFiles, list(files.map(f => esc(f.path))))}${prs(steps)}`;
+	const parts = m.parts.length ? h3(L.parts, list(m.parts.map(q => `${esc(q.id)}: ${esc(sum(q.strength))}`))) : '';
+	return `<h2>${esc(m.classified ? m.id : L.unclassified)}</h2><p>${code(m.classified ? m.role : L.unclassifiedRole)}</p>${m.classified ? '' : list(files.map(f => esc(f.path)))}<p>${esc(sum(m.strength))}</p>${parts}${m.design.length ? h3(fill(L.design, {map: D.design}), list(m.design.map(esc))) : ''}${h3(L.cases, cases.length ? list(cases.map(caseText)) : `<p class="no">${esc(L.casesNone)}</p>`)}${prs(steps)}`;
 }
 function open(p) {
 	if (!pick) before = {target: orbit.target.clone(), from: cam.position.clone()};
 	pick = p;
-	$('panel').innerHTML = `<button id="close" aria-label="${esc(L.close)}">×</button>` + (p.file != null ? fileDetails(p.file) : moduleDetails(p.module));
+	$('panel').innerHTML = `<button id="close" aria-label="${esc(L.close)}">×</button>` + (p.file != null ? fileDetails(p.file) : moduleDetails(p.module, p.part));
 	$('panel').hidden = false;
 	$('panel').scrollTop = 0;
 	$('close').onclick = shut;
-	if (p.file != null) lookAt(balls[p.file].group.position, 62); else lookAt(discs[p.module].disc.position, Math.max(80, D.modules[p.module].r * 4));
+	if (p.file != null) lookAt(balls[p.file].group.position, 62);
+	else if (p.part != null) { const q = D.modules[p.module].parts[p.part]; lookAt(V(q.x, D.modules[p.module].y, q.z), Math.max(62, q.r * 4)) }
+	else lookAt(discs[p.module].disc.position, Math.max(80, D.modules[p.module].r * 4));
 	resize(); paint();
 }
 function shut() { pick = null; $('panel').hidden = true; flight = before; resize(); paint() }
@@ -387,7 +402,8 @@ const shapes = [[disc('fill="#4667c955" stroke="#9db8ff" stroke-width="2.6"'), L
 	[stroke('stroke="#6b99ff" stroke-width="1.5"') + '<circle cx="4" r="3" fill="#dbe7ff"/>', L.line],
 	[stroke('stroke="#ff5a52" stroke-width="2"'), D.rules ? fill(L.redLine, {n: D.edges.filter(e => e[2]).length, rules: D.rules}) : L.noRules],
 	[stroke('stroke="#d5ddf2" stroke-width="1.5" stroke-dasharray="4 3"'), L.dashed], ['<rect x="-12" y="-6" width="24" height="12" fill="#2a3450" stroke="#b9c4de"/>', L.box],
-	[disc('fill="none" stroke="#b9c4de" stroke-dasharray="4 3"'), L.ring]];
+	[disc('fill="none" stroke="#b9c4de" stroke-dasharray="4 3"'), L.ring],
+	...D.modules.some(m => m.parts.length) ? [[disc('fill="none" stroke="#9db8ff" stroke-width="1.2"'), L.part]] : []];
 $('rows').innerHTML = `<h2>${esc(L.colorHeading)}</h2>` + filters.map(([k, s, t]) => `<button data-filter="${k}" aria-pressed="false">${icon(s)}<span>${esc(t)}</span><b>${D.files.filter((_, i) => matches(i, k)).length}</b></button>`).join('')
 	+ `<h2>${esc(L.shapeHeading)}</h2>` + shapes.map(([s, t]) => `<p>${icon(s)}<span>${esc(t)}</span></p>`).join('');
 const buttons = [...document.querySelectorAll('[data-filter]')];

@@ -32,7 +32,7 @@ Read the newest report for this project: in `.context/repo-setup/doctor/` at the
 |---|---|
 | `purpose` | `workflow:issue-ops` (the architecture goal issue). When the issue has success or acceptance criteria but no representative use case, ask the user for one before writing it |
 | `flow` | `diagram:typed-diagram` |
-| `structure` | `/architect` when installed; otherwise pick the shape where each piece of state has one owner, each task has one way to do it, and callers know least |
+| `structure` | `/architect` when installed; otherwise pick the shape where each piece of state has one owner, each task has one way to do it, and callers know least. Write it into the map's two tables: components, with child components where one part of the system has layers of its own (a child's id is its path under its parent's, one level down), and boundaries, one row per component with what it may use. Then make the dependency linter's rules say the same; codebase-doctor's Check 18 lists where they differ, and module-map, when it stops, prints the rows the rules call for |
 | `contracts` | `workflow:issue-ops` for the Gherkin criteria; `/statechart` when installed and the flow is stateful |
 | `slice` | `workflow:dev-flow` |
 | `probe` | A fresh subagent that has not seen this conversation |

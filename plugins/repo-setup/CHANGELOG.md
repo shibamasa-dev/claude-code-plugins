@@ -2,6 +2,15 @@
 
 Change history of the repo-setup plugin (named devtools up to 0.2.2). Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the `version` in plugin.json.
 
+## [0.16.0] - 2026-12-18
+
+### Added
+- design-flow and the `architecture.md` template: a component may have child components, one level down; a child's id is its path under its parent's (`core` -> `core/domain`). Boundaries are a table, one row per component with what it may use, so a script can read them; the template shows a parent with four children (#239).
+- codebase-doctor (Check 18): `scripts/boundaries.py` compares the design map with dependency-cruiser's rules and prints each disagreement: units the rules tell apart that the map does not name (with the rows to add), a direction the map allows and a rule forbids, a direction the rules allow and the map does not state. It picks no side (#239).
+
+### Changed
+- module-map: draws a component's children as inner rings on its disc, with test strength per child and per component (files no test loads counted apart, types-only ones included). When the rules tell apart units the design map does not name, the build stops and prints the child rows and boundaries rows to add, through design-flow's step `structure`; it never draws units the map lacks. Two units in one folder get no row: their files are listed instead (#239).
+
 ## [0.15.0] - 2026-12-17
 
 ### Added

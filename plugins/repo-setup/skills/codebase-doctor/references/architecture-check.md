@@ -9,16 +9,21 @@ Read by codebase-doctor for Check 18. The design steps and their done criteria a
 - **Design criteria**: each row of the criteria file, judged against the repo and its issues. One the repo cannot show (the `probe` run, for example) is reported as unverified, never as met.
 - **Locations**: `.claude/architecture.json`, written by the generator command in SKILL.md (Check 18). People don't edit it.
 - **Check script**: a copy of the plugin's `templates/check-architecture.py`, no older than the template, and run by the gate.
-- **Dependency linter**: the stack's tool (dependency-cruiser for JS/TS, import-linter for Python, Cargo workspace crate boundaries for Rust; otherwise what the ecosystem commonly uses, marked `[inferred]`), configured and run by the gate. In a workspace of one language (one workspace definition at the project root), one config at that root holds both the cross-package and the in-package rules. Projects in different languages are not one workspace: each keeps its own stack's linter and config, and each is checked on its own. The rules are project content: the doctor checks that the config exists and runs, never what it says.
+- **Dependency linter**: the stack's tool (dependency-cruiser for JS/TS, import-linter for Python, Cargo workspace crate boundaries for Rust; otherwise what the ecosystem commonly uses, marked `[inferred]`), configured and run by the gate. In a workspace of one language (one workspace definition at the project root), one config at that root holds both the cross-package and the in-package rules. Projects in different languages are not one workspace: each keeps its own stack's linter and config, and each is checked on its own. The rules are project content: the doctor does not judge them, but it compares them with the map (below).
+- **Map and rules agree** (dependency-cruiser): the design map is the source of truth, and the rules should say what its components and boundaries table say. `scripts/boundaries.py` prints one line per disagreement:
+  - `rules-finer`: the rules tell apart files of one component that the map does not name, followed by the rows to add (child components and their boundaries rows, as the rules have them), or the files no child can name (two units in one folder, or units inside a child, which would be a third level)
+  - `map-allows`: a boundaries row lets a component use another, and the named rule forbids it
+  - `rules-allow`: the rules let a component use a sibling (top-level components among themselves, children of one parent among themselves), and no boundaries row states it
+  A map whose boundaries are prose only gets a note that directions were not compared. The doctor does not pick a side: each line is a finding for the user, who changes the map (through design-flow) or the rules.
 
 ## Presence and drift
 
-In `design` the check asks whether each piece exists. From `build` on it also asks whether the code has moved away from them: a component or package the code has that the map lacks (or the reverse), what the copied script reports when run, and a linter or script step that left CI. The phase does not change the rating, only how loudly it is reported.
+In `design` the check asks whether each piece exists and whether the map and the rules agree. From `build` on it also asks whether the code has moved away from them: a component or package the code has that the map lacks (or the reverse), what the copied script reports when run, and a linter or script step that left CI. The phase does not change the rating, only how loudly it is reported.
 
 ## Rating
 
-- **PASS**: every criterion holds (unverified ones named), the check script is current and the linter runs, and there is no drift
-- **WARN**: some of it holds; or the script copy is older than the template
+- **PASS**: every criterion holds (unverified ones named), the check script is current and the linter runs, map and rules agree, and there is no drift
+- **WARN**: some of it holds; or the script copy is older than the template; or map and rules disagree
 - **FAIL**: none of the criteria hold and neither the script nor the linter is in place
 
 ## Findings
@@ -29,7 +34,7 @@ Write each finding as one line that names the design step that fixes it, by its 
 - design step `<id>`: <what is missing or drifted, with the path>
 ```
 
-design-flow reads these lines to pick its next step. The script, the linter and their place in the gate belong to step `structure`; a ledger whose aliases miss the words requests use belongs to `probe`.
+design-flow reads these lines to pick its next step. The script, the linter, their place in the gate and each disagreement between map and rules belong to step `structure`; a ledger whose aliases miss the words requests use belongs to `probe`.
 
 ## Fixes
 

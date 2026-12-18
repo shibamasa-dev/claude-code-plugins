@@ -34,7 +34,7 @@ JSON, holding only what neither the design map nor the dependency rules hold. It
 | `test.command` | Runs every test file that `tests` names, and writes a JUnit report to `{report}`. A test the command leaves out counts as not noticing anything | required |
 | `test.timeLimitSeconds` | For one run of the tests, and again for all breakages together | 1200 |
 | `external` | Services outside the code, drawn as boxes | |
-| `links` | Dashed lines known only from the design, as `[from, to]` between components and external services | |
+| `links` | Dashed lines known only from the design, as `[from, to]` between components and external services; a link to a child component is drawn from its parent's disc | |
 | `dangerousCases` | Cases really tried: the file, what must not happen, whether the tests noticed, and the hash `map.py hash <file>` printed then | |
 
 Modules (`modules`) and planned modules (`planned`) are not settings: they are the rows of the design map's components table, so that they are written once.
