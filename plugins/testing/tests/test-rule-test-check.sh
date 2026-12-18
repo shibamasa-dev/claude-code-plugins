@@ -357,13 +357,23 @@ echo "# edited" >> "$N/notes/service.py"; echo "# edited after" >> "$N/notes/cli
 python3 "$RTC" finish --run "$N/.context/testing/rule-test-check/m2" > "$T/m2.json" 2>/dev/null
 row "finish with a commit and uncommitted edits: exit" "$?" 1
 row "finish: only the uncommitted edits count as changed" "$(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print(d["checksums"], d["changed_by_commits"], d["changed_files"])' "$T/m2.json" | tr -d " '")" "CHANGED[notes/model.py][notes/cli.py,notes/service.py]"
+# the repository given to start is a folder below the top of the git work tree
+W="$T/mono"; mkdir -p "$W/apps" && cp -R "$SRC/tests/fixtures/rule-test-check/notes-py" "$W/apps/notes"
+gitw() { git -C "$W" -c user.name=t -c user.email=t@example.com "$@"; }
+git -C "$W" init -q && git -C "$W" add -A && gitw commit -qm f
+python3 "$RTC" start --repo "$W/apps/notes" --design "$W/apps/notes/docs/spec/design.md" --test-cmd "$TC" --run-id s1 >/dev/null 2>&1
+echo "# pulled" >> "$W/apps/notes/notes/model.py" && gitw commit -qam "pulled change"
+python3 "$RTC" finish --run "$W/apps/notes/.context/testing/rule-test-check/s1" > "$T/s1.json" 2>/dev/null
+row "repository below the git top level: a commit made during the run is told apart" "$?/$(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print(d["checksums"], d["changed_by_commits"])' "$T/s1.json" | tr -d " '")" "0/newcommits[notes/model.py]"
 
 # ---------------------------------------------------------------- missing dependencies stop start before anything runs
 deps() { # <name> <files...>: start on a repository with those files; prints exit status and the command named
   local D="$T/deps-$1"; shift; mkdir -p "$D"; echo design > "$D/design.md"
   for f in "$@"; do case "$f" in */) mkdir -p "$D/$f" ;; package.json) echo '{"devDependencies":{"left-pad":"1.3.0"}}' > "$D/$f" ;; *) echo x > "$D/$f" ;; esac; done
   python3 "$RTC" start --repo "$D" --design "$D/design.md" --test-cmd "touch '$T/ran-$(basename "$D")'" --run-id x >/dev/null 2>"$T/deps.err"
-  printf '%s/%s' "$?" "$(sed -n 's/.*Run `\([^`]*\)`.*/\1/p' "$T/deps.err" | tr ' ' _)"
+  local rc=$?
+  [ "$rc" = 0 ] && python3 "$RTC" finish --run "$D/.context/testing/rule-test-check/x" >/dev/null 2>&1  # removes the copy
+  printf '%s/%s' "$rc" "$(sed -n 's/.*Run `\([^`]*\)`.*/\1/p' "$T/deps.err" | tr ' ' _)"
 }
 row "package.json with dependencies, package-lock.json, no node_modules" "$(deps npm package.json package-lock.json)" "1/npm_ci"
 row "the test command did not run" "$([ -e "$T/ran-deps-npm" ] && echo ran || echo none)" none
@@ -375,3 +385,4 @@ row "package.json with dependencies and node_modules: start runs" "$(deps ok pac
 D="$T/deps-none"; mkdir -p "$D"; echo design > "$D/design.md"; echo '{"name":"x","scripts":{"test":"node --test"}}' > "$D/package.json"
 python3 "$RTC" start --repo "$D" --design "$D/design.md" --test-cmd true --run-id x >/dev/null 2>&1
 row "package.json without dependencies (nothing to install): start runs" "$?" 0
+python3 "$RTC" finish --run "$D/.context/testing/rule-test-check/x" >/dev/null 2>&1

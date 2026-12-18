@@ -520,7 +520,8 @@ def cmd_break(a):
         if status == "fail":
             result["failed_output"] = tail(out)
         result["check"] = "not run"
-        if status == "pass" and state.get("check_cmd"):
+        # the check runs whenever the probe may: a failure later discounted as unrelated leaves it green
+        if state.get("check_cmd") and (status == "pass" or status == "fail" and spec.get("probe")):
             cstatus, _, cout = run_cmd(state["check_cmd"], copy, timeout, copy_env(state), pidfile)
             result["check"] = cstatus
             if cstatus == "fail":
@@ -626,11 +627,17 @@ def split_changed(state, changed):
     if not changed or not head0 or not head1 or head1 == head0:
         return [], changed, head1
 
+    # git names files from the top of the work tree; the repository given to start may be a folder below it
+    prefix = (git_lines(repo, "rev-parse", "--show-prefix") or [""])[0]
+
     def z(*args):
         r = subprocess.run(["git", *args], cwd=repo, capture_output=True, env=git_env())
         return [x.decode("utf-8", "surrogateescape") for x in r.stdout.split(b"\0") if x]
-    touched = set(z("diff", "--name-only", "--no-renames", "-z", head0, head1))
-    dirty = {x[3:] for x in z("status", "--porcelain=v1", "-z", "--no-renames", "--untracked-files=all")}
+
+    def here(paths):
+        return {p[len(prefix):] for p in paths if p.startswith(prefix)}
+    touched = here(z("diff", "--name-only", "--no-renames", "-z", head0, head1))
+    dirty = here(x[3:] for x in z("status", "--porcelain=v1", "-z", "--no-renames", "--untracked-files=all"))
     by_commits = [p for p in changed if p in touched and p not in dirty]
     return by_commits, [p for p in changed if p not in by_commits], head1
 

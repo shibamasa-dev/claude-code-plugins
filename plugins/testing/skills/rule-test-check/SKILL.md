@@ -45,13 +45,13 @@ The script is `${CLAUDE_PLUGIN_ROOT}/skills/rule-test-check/scripts/rtc.py` (cal
 
 4. **Match and break.** Dispatch `testing:rule-matcher` with: the run directory, the path of RTC and of `verdicts.md`, its rule ids, the scope, and its verdict file name (`verdicts-1.json`). One matcher is enough for a few dozen rules. For more, split the ids between two and run them at the same time: they share the copy, and RTC's lock runs their breakages one at a time, because parallel test runs made slow tests time out and count as caught in the trial.
 
-5. **Finish.** A subagent can't see its own token use; the figure is in the usage line at the end of each subagent's completion notice (the task notification or the Agent tool result you got back). Add those up for the extractor and every matcher, then:
+5. **Finish.** A subagent can't see its own token use; the figure is in each subagent's completion notice (the task notification or the Agent tool result you got back), not in its reply. Add those up for the extractor and every matcher, then:
 
    ```bash
    python3 RTC finish --run <run> --tokens <sum> --verdicts <run>/verdicts-*.json
    ```
 
-   It removes the copy, compares the repository's checksums with those taken at start, refuses verdicts the recorded breakages don't back, and writes `<run>/report.md` and `<run>/verdicts.tsv`. Working time runs from `start` to the last file the agents wrote, so a wait before `finish` shows only in the elapsed time. When another process moved the checkout during the run (a `git pull`), files the new commits changed are listed apart from edits, with the commits; only edits make `finish` fail. If it refuses a verdict, the message says which and why; ask the matcher to correct it, or start a new run for more breakages.
+   It removes the copy, compares the repository's checksums with those taken at start, refuses verdicts the recorded breakages don't back, and writes `<run>/report.md` and `<run>/verdicts.tsv`. Working time runs from `start` to the last file the agents wrote, so a wait before `finish` shows only in the elapsed time; a wait before the extractor is dispatched (the user's answer to the estimate) still counts as extraction, and a verdict file rewritten after a refused `finish` moves the end. When another process moved the checkout during the run (a `git pull`), files the new commits changed are listed apart from edits, with the commits; only edits make `finish` fail. If it refuses a verdict, the message says which and why; ask the matcher to correct it, or start a new run for more breakages.
 
 6. **Report to the user**: the summary table, the must rules that are not `caught` (including `caught, entry untested`) with their missing test, the causes that repeat, the failures the matchers did not count and why, the ambiguous sentences, working and elapsed time, tokens, and the checksum line. The extractor's doubts (a `breaks_if` that looks inverted, a severity that looks too low) are the user's to decide: list each with what changes if they agree, such as a should rule that would become must and get breakages in a new run. Point to `report.md` for the rest.
 
