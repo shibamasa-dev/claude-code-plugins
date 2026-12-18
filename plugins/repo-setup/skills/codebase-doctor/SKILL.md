@@ -451,6 +451,7 @@ Whether the project keeps a table of the troubles it expects: for each, how it i
 Whether an application repo's design holds: in `design`, that its pieces exist; from `build` on, that the code has not drifted from them. What holds, the rating and the finding form are in `references/architecture-check.md`; read it before rating.
 
 - **Locations**: in `design`, and in later phases when `.claude/architecture.json` exists, run `python3 ${CLAUDE_PLUGIN_ROOT}/skills/codebase-doctor/scripts/architecture_json.py --root <project root>`. Report what it changed and whether the copied check script is older than the template
+- **Map against rules**: where the map and a dependency-cruiser config both exist, run `python3 ${CLAUDE_PLUGIN_ROOT}/skills/codebase-doctor/scripts/boundaries.py --root <folder of the config> --map <map>` and report each line it prints (what the kinds mean is in `references/architecture-check.md`). Without dependency-cruiser, say "map against rules: not checked (no dependency-cruiser config)"
 - **SKIP** only when the phase is `setup` or the repo is not an application (docs, config, a plugin or skill collection). A later-phase app with no `.claude/architecture.json` is rated, not skipped
 - **Fix**: each finding names the design-flow step that fixes it; the check script comes from `${CLAUDE_PLUGIN_ROOT}/templates/check-architecture.py`
 
@@ -476,7 +477,7 @@ This skill **audits and proposes; it does not build**. It writes two things on i
 | Write the project's test policy | `testcase-generator` (testing plugin) | Check 6 detects absence and proposes the three parts; that skill owns the location |
 | Check whether the tests notice a broken design rule | `rule-test-check` (testing plugin) | Check 6 recommends it at the test milestone |
 | Produce the design (map, ledger, contracts, decision issues) | `design-flow` (this plugin) | Check 18 finds the unmet step and names it |
-| Write dependency rules | the stack's dependency linter config | Check 18 checks only that the linter is configured and runs in CI (or the pre-PR checks) |
+| Write dependency rules | the stack's dependency linter config | Check 18 checks that the linter runs in CI (or the pre-PR checks) and, for dependency-cruiser, where its rules and the map disagree; it changes neither |
 | Hunt for vulnerabilities | `security-review` | Check 11 only verifies the basics are configured |
 | Review a diff or a PR | `code-review` | this skill audits the whole project, not a change |
 | Find and install a skill by capability | the user's skill catalog (if any) → `find-skills` | Check 13 uses that route; it is not a search tool itself |

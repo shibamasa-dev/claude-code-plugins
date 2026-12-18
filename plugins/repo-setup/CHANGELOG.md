@@ -4,8 +4,12 @@ Change history of the repo-setup plugin (named devtools up to 0.2.2). Format fol
 
 ## [0.16.0] - 2026-12-18
 
+### Added
+- design-flow and the `architecture.md` template: a component may have child components, one level down; a child's id is its path under its parent's (`core` -> `core/domain`). Boundaries are a table, one row per component with what it may use, so a script can read them; the template shows a parent with four children (#239).
+- codebase-doctor (Check 18): `scripts/boundaries.py` compares the design map with dependency-cruiser's rules and prints each disagreement: units the rules tell apart that the map does not name (with the rows to add), a direction the map allows and a rule forbids, a direction the rules allow and the map does not state. It picks no side (#239).
+
 ### Changed
-- module-map: a component whose files the dependency rules tell apart no longer stops the build. The units the rules start from are drawn as sub-modules, inner rings on the component's disc; files no rule starts from stay on the disc. Red lines between sub-modules are the rules' verdicts, as between components. Test strength is summed per sub-module and per component, with the files no test loads counted apart. The report names the sub-modules and says that splitting the component in the design map is an option, not a requirement (#239).
+- module-map: draws a component's children as inner rings on its disc, with test strength per child and per component (files no test loads counted apart, types-only ones included). When the rules tell apart units the design map does not name, the build stops and prints the child rows and boundaries rows to add, through design-flow's step `structure`; it never draws units the map lacks. Two units in one folder get no row: their files are listed instead (#239).
 
 ## [0.15.0] - 2026-12-17
 

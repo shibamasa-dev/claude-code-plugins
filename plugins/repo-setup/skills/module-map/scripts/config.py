@@ -55,13 +55,3 @@ def sort_files(config, paths):
             continue
         (test if any(g.match(p) for g in tests) else other if any(g.match(p) for g in skip) else source).append(p)
     return source, test, other
-
-
-def assign(ids, source):
-    """{file: module id}: the component whose path holds the file, the deepest one when components nest.
-    A file in no component gets UNCLASSIFIED."""
-    out = {}
-    for f in source:
-        hits = [i for i in ids if f == i.strip("/") or f.startswith(i.strip("/") + "/")]
-        out[f] = max(hits, key=len) if hits else UNCLASSIFIED
-    return out

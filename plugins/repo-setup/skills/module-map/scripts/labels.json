@@ -31,7 +31,7 @@
   "dashed": "Dashed line: link known only from the design",
   "box": "Box: external service",
   "ring": "Dashed ring: in the design, no code yet",
-  "part": "Inner ring: sub-module, a unit that the rules in {rules} tell apart inside a component (press its name)",
+  "part": "Inner ring: child component of the design map, inside its parent (press its name)",
   "unclassified": "unclassified",
   "unclassifiedRole": "These files are in no component of the design map.",
   "blue": "Blue: files this PR changed",
@@ -51,8 +51,7 @@
   "uses": "Uses",
   "usedBy": "Used by",
   "design": "Sections of {map} about it",
-  "parts": "Sub-modules that the rules in {rules} tell apart",
-  "partRole": "A unit that the rules in {rules} tell apart inside {module}. The design map keeps {module} as one component; splitting it there is an option, not a requirement",
+  "parts": "Child components",
   "partFiles": "Files",
   "changedBy": "PRs that changed it: {n} of {m}"
 }

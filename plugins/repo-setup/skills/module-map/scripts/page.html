@@ -144,7 +144,7 @@ const discs = D.modules.map((m, i) => {
 	scene.add(disc, rim);
 	return {disc, rim};
 });
-// a sub-module: a unit the dependency rules tell apart inside a component
+// a child component of the design map, inside its parent's disc
 const partRings = D.modules.flatMap((m, i) => m.parts.map((p, k) => { const l = ring(p.r, 0x9db8ff); l.position.set(p.x, m.y + .3, p.z); scene.add(l); return {l, i, k} }));
 D.planned.forEach(o => { const l = ring(o.r, 0xb9c4de, true); l.position.set(o.x, o.y, o.z); scene.add(l) });
 D.external.forEach(o => {
@@ -311,8 +311,8 @@ const sum = s => (s.tried ? fill(L.noticed, {k: s.noticed, m: s.tried}) : L.none
 function moduleDetails(i, k) {
 	const m = D.modules[i], p = k != null && m.parts[k], files = D.files.filter((f, j) => moduleOf[j] == i && (!p || f.part == p.id)), cases = files.flatMap(f => f.cases);
 	const steps = [...new Set(files.flatMap(f => f.changes))].sort((a, b) => a - b);
-	if (p) return `<h2>${esc(p.id)}</h2><p>${esc(fill(L.partRole, {rules: D.rules, module: m.id}))}</p><p>${esc(sum(p.strength))}</p>${h3(L.partFiles, list(files.map(f => esc(f.path))))}${prs(steps)}`;
-	const parts = m.parts.length ? h3(fill(L.parts, {rules: D.rules}), list(m.parts.map(q => `${esc(q.id)}: ${esc(sum(q.strength))}`))) : '';
+	if (p) return `<h2>${esc(p.id)}</h2><p>${code(p.role)}</p><p>${esc(sum(p.strength))}</p>${h3(L.partFiles, list(files.map(f => esc(f.path))))}${prs(steps)}`;
+	const parts = m.parts.length ? h3(L.parts, list(m.parts.map(q => `${esc(q.id)}: ${esc(sum(q.strength))}`))) : '';
 	return `<h2>${esc(m.classified ? m.id : L.unclassified)}</h2><p>${code(m.classified ? m.role : L.unclassifiedRole)}</p>${m.classified ? '' : list(files.map(f => esc(f.path)))}<p>${esc(sum(m.strength))}</p>${parts}${m.design.length ? h3(fill(L.design, {map: D.design}), list(m.design.map(esc))) : ''}${h3(L.cases, cases.length ? list(cases.map(caseText)) : `<p class="no">${esc(L.casesNone)}</p>`)}${prs(steps)}`;
 }
 function open(p) {
@@ -403,7 +403,7 @@ const shapes = [[disc('fill="#4667c955" stroke="#9db8ff" stroke-width="2.6"'), L
 	[stroke('stroke="#ff5a52" stroke-width="2"'), D.rules ? fill(L.redLine, {n: D.edges.filter(e => e[2]).length, rules: D.rules}) : L.noRules],
 	[stroke('stroke="#d5ddf2" stroke-width="1.5" stroke-dasharray="4 3"'), L.dashed], ['<rect x="-12" y="-6" width="24" height="12" fill="#2a3450" stroke="#b9c4de"/>', L.box],
 	[disc('fill="none" stroke="#b9c4de" stroke-dasharray="4 3"'), L.ring],
-	...D.modules.some(m => m.parts.length) ? [[disc('fill="none" stroke="#9db8ff" stroke-width="1.2"'), fill(L.part, {rules: D.rules})]] : []];
+	...D.modules.some(m => m.parts.length) ? [[disc('fill="none" stroke="#9db8ff" stroke-width="1.2"'), L.part]] : []];
 $('rows').innerHTML = `<h2>${esc(L.colorHeading)}</h2>` + filters.map(([k, s, t]) => `<button data-filter="${k}" aria-pressed="false">${icon(s)}<span>${esc(t)}</span><b>${D.files.filter((_, i) => matches(i, k)).length}</b></button>`).join('')
 	+ `<h2>${esc(L.shapeHeading)}</h2>` + shapes.map(([s, t]) => `<p>${icon(s)}<span>${esc(t)}</span></p>`).join('');
 const buttons = [...document.querySelectorAll('[data-filter]')];
