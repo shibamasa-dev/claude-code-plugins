@@ -4,6 +4,8 @@ Modules: the components table of the design map that design-flow writes (step st
 path, relative to the settings' root; a component without source files there is drawn as planned.
 Directions: the dependency linter's own verdicts, from its config in the root folder (dependency-cruiser for
 TypeScript), run in the temporary copy.
+Sub-modules: the units those rules tell apart inside one component, drawn in its disc. The design map may describe a
+component more coarsely than the rules do; the map shows both and asks neither to change.
 """
 from __future__ import annotations
 
@@ -133,10 +135,12 @@ def as_list(value):
     return value if isinstance(value, list) else [value] if isinstance(value, str) else []
 
 
-def units(module_of, patterns):
-    """{component: [the units it holds]} for each component whose files the rules tell apart: a path pattern of a
-    rule matches some of its files and not others. A unit is the folder its files share. Patterns that refer to
-    another part of the rule ($1) or that Python cannot read are left out."""
+def parts(module_of, patterns):
+    """{file: its sub-module, or None} for the files of components whose files the rules tell apart: a path pattern
+    of a rule matches some of their files and not others. The files the same patterns match are one sub-module,
+    named by the path they share (a single file's folder when the patterns name that folder). Files no pattern matches, or whose shared path is the component itself, are in no
+    sub-module: they stay in the component. Patterns that refer to another part of the rule ($1) or that Python
+    cannot read are left out."""
     found = []
     for p in patterns:
         if re.search(r"\$\d", p):
@@ -149,4 +153,15 @@ def units(module_of, patterns):
     for f, m in module_of.items():
         if m != UNCLASSIFIED:
             groups.setdefault(m, {}).setdefault(tuple(bool(r.search(f)) for r in found), []).append(f)
-    return {m: sorted({os.path.commonpath(fs) for fs in g.values()}) for m, g in sorted(groups.items()) if len(g) > 1}
+    out = dict.fromkeys(module_of)
+    for m, g in groups.items():
+        if len(g) < 2:
+            continue
+        for named, files in g.items():
+            path = os.path.commonpath(files)
+            folder = os.path.dirname(path)
+            if path in files and folder and all(r.search(folder + "/") for r, hit in zip(found, named) if hit):
+                path = folder  # one file of a folder the patterns name: the unit is the folder
+            if any(named) and path != m.strip("/"):
+                out.update(dict.fromkeys(files, path))
+    return out

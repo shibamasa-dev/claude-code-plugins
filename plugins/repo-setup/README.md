@@ -29,6 +29,7 @@ The test-design check in `codebase-doctor` (Check 6b) and its test policy (Check
 | Element | Meaning |
 |---|---|
 | Disc | A component of the design map, under its id (its path under the settings' root). Thick rim: dangerous cases were tried on it |
+| Inner ring | A sub-module: a unit that the dependency rules tell apart inside a component (a layer a rule starts from). Files no rule starts from stay on the disc outside the rings |
 | Ball | A source file; its size is the number of lines |
 | Color | How many deliberate breakages (a flipped comparison, a removed call) the tests notice: green 80% or more, yellow 50% to 80%, red under 50%. Wireframe: no test loads the file. Gray: not measured |
 | White dots around a ball | One test each, for that file |
@@ -37,7 +38,7 @@ The test-design check in `codebase-doctor` (Check 6b) and its test policy (Check
 | Red `!` | A dangerous case was tried on the file and the tests did not notice |
 | Light beam | The file changes often and is under 80%: where a new test helps most |
 
-Drag slides the map, wheel or pinch zooms, a click on a disc or ball opens its responsibility, the sections of the design map about it, tests, dependencies and PRs, the legend filters, and the slider at the bottom replays the merged PRs.
+Drag slides the map, wheel or pinch zooms, a click on a disc, inner ring or ball opens its responsibility, the sections of the design map about it, test strength (summed over a component and over each sub-module, with the files no test loads counted apart), tests, dependencies and PRs, the legend filters, and the slider at the bottom replays the merged PRs.
 
 **Green is not a pass mark.** The breakages are mechanical. A file whose tests notice all of them can still let a dangerous behavior through, which is what the `!` badges are for.
 
@@ -96,7 +97,7 @@ These are the module map's:
 
 - TypeScript only for now. JavaScript files are ignored
 - A component's id must be its path under the settings' root; a component named otherwise is drawn as planned, and its files as unclassified
-- A component that holds files the dependency rules tell apart (a rule starts from some of its files and not others) stops the build, which names those units, so that the design map is refined with `design-flow`
+- Sub-modules come only from the paths the rules start from (a rule's `from`). A layer the rules only point to, and files no rule starts from, stay on the component's disc; folders alone never make a sub-module
 - Directions are read from dependency-cruiser's config in the settings' root, run from the repository's own install (`test.setup` installs it). Without that config no direction is checked, and the page says so
 - The test command and the setup command come from the settings file and run as they are. Use it on repositories you trust
 - "A test loads the file" is read from the imports. A file reached only through a child process or a computed `import()` shows as not loaded. So does a JSX runtime a `.tsx` file reaches through a local `jsxImportSource`, and an import is resolved by the kind of the file it is in (a dynamic `import()` in a `.cts` file takes the `require` condition of a package's `exports`)

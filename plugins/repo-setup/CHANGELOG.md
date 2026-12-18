@@ -2,6 +2,11 @@
 
 Change history of the repo-setup plugin (named devtools up to 0.2.2). Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the `version` in plugin.json.
 
+## [0.16.0] - 2026-12-18
+
+### Changed
+- module-map: a component whose files the dependency rules tell apart no longer stops the build. The units the rules start from are drawn as sub-modules, inner rings on the component's disc; files no rule starts from stay on the disc. Red lines between sub-modules are the rules' verdicts, as between components. Test strength is summed per sub-module and per component, with the files no test loads counted apart. The report names the sub-modules and says that splitting the component in the design map is an option, not a requirement (#239).
+
 ## [0.15.0] - 2026-12-17
 
 ### Added

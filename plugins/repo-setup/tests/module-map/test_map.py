@@ -9,7 +9,7 @@ import tempfile
 import time
 import unittest
 
-from fixture import CONFIG, FILES, HERE, Repo, files_under, shared_readers
+from fixture import CONFIG, FILES, HERE, LAYERED, Repo, files_under, shared_readers
 import breakages
 import config
 import layout
@@ -17,6 +17,8 @@ import map as map_py
 from repo import MapError
 
 PRICE, TYPES, ROUTE, LABEL, MAIN = "domain/price.ts", "domain/types.ts", "http/route.ts", "http/label.ts", "main.ts"
+ORDER, CLOCK, PLACE, STORE, LIMITS, CORE_MAIN = ("core/domain/order.ts", "core/app/clock.ts", "core/app/place.ts", "core/adapters/store.ts",
+                                                "core/limits.ts", "core/main.ts")
 
 
 def with_config(**changes):
@@ -134,15 +136,53 @@ class Build(unittest.TestCase):
         self.assertEqual(status, 1)
         self.assertIn("repo-setup:design-flow", output)
 
-    def test_design_map_coarser_than_the_rules_is_sent_to_design_flow(self):
-        # A rule that starts from one file of http: the rules tell that file apart, the design map does not
+    def test_layers_the_rules_tell_apart_are_sub_modules_of_one_component(self):
+        r = self.start(files=LAYERED, config={**CONFIG, "root": "srv"})
+        status, output, page = r.build()
+        with self.subTest("built, not stopped"):
+            self.assertEqual((status, page["problem"]), (0, ""), output)
+        core = page["modules"][0]
+        with self.subTest("one component, its layers as sub-modules, the files no rule starts from in none"):
+            self.assertEqual([m["id"] for m in page["modules"]], ["core"])
+            self.assertEqual([p["id"] for p in core["parts"]], ["core/adapters", "core/app", "core/domain"])
+            self.assertEqual({f["path"]: f["part"] for f in page["files"]},
+                             {ORDER: "core/domain", CLOCK: "core/app", PLACE: "core/app", STORE: "core/adapters", LIMITS: None, CORE_MAIN: None})
+            self.assertEqual({f["module"] for f in page["files"]}, {"core"})
+        with self.subTest("the report names the sub-modules and says the design map may stay as it is"):
+            line = next(x for x in output.splitlines() if x.startswith("core ") and "sub-modules" in x)
+            for name in ("core/adapters", "core/app", "core/domain", LIMITS, CORE_MAIN, "not a requirement"):
+                self.assertIn(name, line)
+        with self.subTest("a forbidden import between two layers of the component is red"):
+            paths = [f["path"] for f in page["files"]]
+            self.assertEqual([(paths[a], paths[b], rule) for a, b, rule in page["edges"] if rule], [(ORDER, CLOCK, "domain-is-pure")])
+        with self.subTest("test strength per file"):
+            # order: > to >= and the if, both noticed. place: < to <= not noticed, the if and the throw noticed by place(0).
+            # limits: > to >= noticed. clock has nothing to break; store and main are loaded by no test
+            got = {p: (f["state"], f["noticed"], f["tried"]) for p, f in page["by"].items()}
+            self.assertEqual(got, {ORDER: ("green", 2, 2), CLOCK: ("gray", 0, 0), PLACE: ("yellow", 2, 3), STORE: ("none", 0, 0),
+                                   LIMITS: ("green", 1, 1), CORE_MAIN: ("none", 0, 0)})
+        with self.subTest("test strength per sub-module and per component, which also holds the files in no sub-module"):
+            self.assertEqual({p["id"]: p["strength"] for p in core["parts"]},
+                             {"core/adapters": {"noticed": 0, "tried": 0, "notLoaded": 1}, "core/app": {"noticed": 2, "tried": 3, "notLoaded": 0},
+                              "core/domain": {"noticed": 2, "tried": 2, "notLoaded": 0}})
+            self.assertEqual(core["strength"], {"noticed": 5, "tried": 6, "notLoaded": 2})
+        with self.subTest("each file on its sub-module's ring, each ring on the disc"):
+            ring = {p["id"]: p for p in core["parts"]}
+            for f in page["files"]:
+                around = ring.get(f["part"], core)
+                self.assertLessEqual(math.hypot(f["x"] - around["x"], f["z"] - around["z"]) + f["r"], around["r"], f["path"])
+            for p in core["parts"]:
+                self.assertLessEqual(math.hypot(p["x"] - core["x"], p["z"] - core["z"]) + p["r"], core["r"], p["id"])
+
+    def test_single_file_the_rules_name_is_a_sub_module(self):
+        # A rule that starts from one file of http: that file is a sub-module, the other file of http is in none
         rules = json.loads(FILES["app/.dependency-cruiser.json"])
         rules["forbidden"].append({"name": "label-uses-nothing", "severity": "error", "from": {"path": "^http/label\\.ts$"}, "to": {"path": "^domain/"}})
         r = self.start(files={**FILES, "app/.dependency-cruiser.json": json.dumps(rules)})
         status, output = r.map("check")
-        self.assertEqual(status, 1, output)
-        self.assertIn("- http holds http/label.ts, http/route.ts", output)
-        self.assertIn("repo-setup:design-flow", output)
+        self.assertEqual(status, 0, output)
+        line = next(x for x in output.splitlines() if x.startswith("http ") and "sub-modules" in x)
+        self.assertRegex(line, r"apart: http/label\.ts; in none of them: http/route\.ts\.")
 
     def test_project_takes_no_design_map_of_the_project_next_to_it(self):
         files = {f"apps/{p}/{f}": t for f, t in FILES.items() if f.startswith("app/") for p in ("a", "b")}

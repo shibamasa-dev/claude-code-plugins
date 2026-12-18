@@ -99,12 +99,7 @@ class Code:
         known = set(self.source)
         self.edges = [(a, b) for a in self.source for b in self.facts[a]["imports"] if b in known]
         self.rules, against, patterns = design.rules(language, base, self.source)
-        coarse = design.units(self.module, patterns)
-        if coarse:
-            raise MapError("The design map's components are coarser than the units the dependency rules tell apart:\n"
-                           + "\n".join(f"- {m} holds {', '.join(u)}" for m, u in coarse.items())
-                           + f"\nRefine {self.map} with repo-setup:design-flow (step structure), so that each component is one "
-                             "unit of the rules; the map is not built from coarser components")
+        self.part = design.parts(self.module, patterns)
         self.reverse = {e: against[e] for e in self.edges if e in against}
         self.loaded_by = {f: [] for f in self.source}
         self.closure = {t: self.reach(t) for t in self.tests}
@@ -135,6 +130,15 @@ class Code:
         behind = sorted({p for t in self.loaded_by[path] for p in self.closure[t]} - {path})
         parts = [self.config["test"]["command"], self.config["test"].get("setup") or "", str(breakages.PER_FILE), reader_version(self.config), inputs, self.hash(path)]
         return digest("\n".join(parts + [f"{p} {self.hash(p)}" for p in behind]).encode())
+
+    def parts_of(self, module):
+        """{sub-module: its files} of a component, and the files in none of them."""
+        files = [f for f in self.source if self.module[f] == module]
+        split = {}
+        for f in files:
+            if self.part[f]:
+                split.setdefault(self.part[f], []).append(f)
+        return dict(sorted(split.items())), [f for f in files if not self.part[f]]
 
     def own_tests(self, tests):
         """{source file: names of its tests}: x.test.ts belongs to x.ts next to it, or to the one x.ts it loads."""
@@ -224,6 +228,16 @@ def state_of(noticed, tried, loaded, fact):
     return "green" if noticed / tried >= GREEN else "yellow" if noticed / tried >= YELLOW else "red"
 
 
+PART_GAP = 0.6  # free space around a sub-module's ring on its disc
+
+
+def strength_of(files):
+    """The breakages of these files the tests notice, of those tried, and how many of the files no test loads, which a
+    share alone would hide."""
+    return {"noticed": sum(f["noticed"] for f in files), "tried": sum(f["tried"] for f in files),
+            "notLoaded": sum(f["state"] == "none" for f in files)}
+
+
 def page_data(top, commit, config, code, steps, tests, results, problem):
     with open(os.path.join(HERE, "labels.json"), encoding="utf-8") as f:
         labels = json.load(f)
@@ -242,7 +256,7 @@ def page_data(top, commit, config, code, steps, tests, results, problem):
         fact, r, (first, changes) = code.facts[f], results.get(f, {}), of_file(steps, f)
         state = state_of(r.get("noticed", 0), r.get("tried", 0), code.loaded_by[f], fact)
         size, dots, room = layout.ball(fact["lines"], len(own[f]))
-        files.append({"path": f, "module": code.module[f], "lines": fact["lines"], "r": size, "dots": dots, "room": room,
+        files.append({"path": f, "module": code.module[f], "part": code.part[f], "lines": fact["lines"], "r": size, "dots": dots, "room": room,
                       "tests": own[f], "state": state, "noticed": r.get("noticed", 0), "tried": r.get("tried", 0), "excluded": r.get("excluded", 0),
                       "typesOnly": fact["typesOnly"], "places": len(fact["places"]), "cases": cases.get(f, []),
                       "first": first, "changes": changes, "often": len(changes) >= often and state in ("yellow", "red", "none")})
@@ -250,10 +264,22 @@ def page_data(top, commit, config, code, steps, tests, results, problem):
     if cfg.UNCLASSIFIED in code.module.values():
         modules.append({"id": cfg.UNCLASSIFIED, "role": "", "design": [], "classified": False})
     radius, spots = {}, {}
+    by_path = {f["path"]: f for f in files}
     for m in modules:
         members = [f for f in files if f["module"] == m["id"]]
-        at, radius[m["id"]] = layout.pack([f["room"] for f in members])
-        spots[m["id"]] = list(zip(members, at))
+        split, loose = code.parts_of(m["id"]) if m["classified"] else ({}, [])
+        if split:  # each sub-module packed on its own ring, then the rings and the files in none of them on the disc
+            inner = {p: layout.pack([by_path[f]["room"] for f in fs]) for p, fs in split.items()}
+            at, radius[m["id"]] = layout.pack([r + PART_GAP for _, r in inner.values()] + [by_path[f]["room"] for f in loose])
+            m["parts"], spots[m["id"]] = [], [(by_path[f], xz) for f, xz in zip(loose, at[len(split):])]
+            for (p, fs), (px, pz) in zip(split.items(), at):
+                spots[m["id"]] += [(by_path[f], (px + x, pz + z)) for f, (x, z) in zip(fs, inner[p][0])]
+                m["parts"].append({"id": p, "name": p.split("/")[-1], "dx": px, "dz": pz, "r": round(inner[p][1], 2),
+                                   "strength": strength_of([by_path[f] for f in fs])})
+        else:
+            at, radius[m["id"]] = layout.pack([f["room"] for f in members])
+            spots[m["id"]], m["parts"] = list(zip(members, at)), []
+        m["strength"] = strength_of(members)
         m["tried"] = any(not c["stale"] for f in members for c in f["cases"])
     for o in code.planned:
         radius[o["id"]] = 5.0
@@ -272,6 +298,8 @@ def page_data(top, commit, config, code, steps, tests, results, problem):
     spot = lambda i: dict(zip(("x", "z", "y"), at[i]), r=round(radius[i], 2))
     for m in modules:
         m.update(spot(m["id"]))
+        for p in m["parts"]:
+            p["x"], p["z"] = round(m["x"] + p.pop("dx"), 2), round(m["z"] + p.pop("dz"), 2)
         for f, (x, z) in spots[m["id"]]:
             f.update(x=round(m["x"] + x, 2), z=round(m["z"] + z, 2))
             del f["room"]
@@ -380,6 +408,12 @@ def warnings(code):
     if not 5 <= len(code.modules) <= 15:
         print(f"{len(code.modules)} components of the design map have code; a map reads best with about 5 to 15. If they do not "
               "match how the code is divided, refine the map with repo-setup:design-flow (step structure)")
+    for m in code.modules:
+        split, loose = code.parts_of(m["id"])
+        if split:
+            print(f"{m['id']} is drawn with sub-modules that the dependency rules tell apart: {', '.join(split)}"
+                  + (f"; in none of them: {', '.join(loose)}" if loose else "")
+                  + f". Splitting {m['id']} in the design map is an option, not a requirement")
     for (a, b), rule in code.reverse.items():
         print(f"against the dependency rule {rule}: {a} -> {b}")
     for f, m in code.module.items():
@@ -403,6 +437,8 @@ def check(top, args):
     for m in code.modules:
         uses = sorted({code.module[b] for a, b in code.edges if code.module[a] == m["id"] != code.module[b]})
         print(f"- {m['id']}: {sum(v == m['id'] for v in code.module.values())} files; uses {', '.join(uses) or 'nothing'}")
+        for p, fs in code.parts_of(m["id"])[0].items():
+            print(f"  - sub-module {p}: {len(fs)} files")
     for m in code.planned:
         print(f"- {m['id']}: no source file under the root folder, so it is drawn as planned")
     warnings(code)
