@@ -228,7 +228,8 @@ def missing_dependencies(repo):
     """The install command to run when the repository declares dependencies that are not installed, or None.
 
     Only what can be told from files at the root: a package.json with dependencies or workspaces and no
-    node_modules (Yarn Plug'n'Play has none on purpose), or a uv.lock without .venv."""
+    node_modules (Yarn Plug'n'Play has none on purpose), or a uv.lock without the environment uv uses (.venv,
+    or UV_PROJECT_ENVIRONMENT)."""
     def has(name):
         return os.path.exists(os.path.join(repo, name))
     try:
@@ -246,8 +247,9 @@ def missing_dependencies(repo):
                 if has(lock):
                     return cmd, "package.json declares dependencies and there is no node_modules"
             return "npm install", "package.json declares dependencies and there is no node_modules"
-    if has("uv.lock") and not has(".venv") and not os.environ.get("UV_PROJECT_ENVIRONMENT"):
-        return "uv sync", "uv.lock is there and .venv is not"
+    venv = os.environ.get("UV_PROJECT_ENVIRONMENT") or ".venv"
+    if has("uv.lock") and not has(venv):  # an absolute path stays as it is in os.path.join
+        return "uv sync", f"uv.lock is there and {venv} is not"
     return None
 
 
@@ -308,13 +310,13 @@ def cmd_start(a):
     os.makedirs(run, exist_ok=True)
     exclude_context(repo)
 
+    head = git_head(repo)  # before the design and the snapshot: a commit after this shows as a moved HEAD
     with open(design, encoding="utf-8") as f:
         lines = f.read().splitlines()
     with open(os.path.join(run, "design.txt"), "w", encoding="utf-8") as f:
         for n, line in enumerate(lines, 1):
             f.write(f"{n:5d}| {line}\n")
 
-    head = git_head(repo)  # before the snapshot, so a commit made while copying shows as a moved HEAD
     before = manifest(repo)
     save(os.path.join(run, "manifest.json"), before)
 
@@ -565,6 +567,11 @@ def cmd_break(a):
             result["restore_failed"] = dirty
         if applied:  # a spec refused before any edit leaves no record
             result["ended"] = now()
+            try:  # the breakage's number, for naming this one record (labels may repeat)
+                with open(os.path.join(run, "results.jsonl"), encoding="utf-8") as f:
+                    result["n"] = sum(1 for x in f if x.strip()) + 1
+            except FileNotFoundError:
+                result["n"] = 1
             with open(os.path.join(run, "results.jsonl"), "a", encoding="utf-8") as f:
                 f.write(json.dumps(result, ensure_ascii=False) + "\n")
         fcntl.flock(lock, fcntl.LOCK_UN)
@@ -576,34 +583,51 @@ def cmd_break(a):
 
 # ---------------------------------------------------------------------------- finish
 
-def discounted_labels(v):
-    """Labels of the failing breakages the matcher says failed for a reason other than the rule."""
-    return {x.get("label") for x in v.get("unrelated_failures") or [] if isinstance(x, dict)}
+def discounted(v, results):
+    """(ids of the failing breakages the matcher says failed for a reason other than the rule, problem).
+
+    A discount names a breakage by its label, and by its number `n` too when the label was used for more
+    than one failing breakage of the rule, so one discount never covers a failure it was not meant for."""
+    failing = [r for r in results if r["rule"] == v["rule"] and r.get("tests") == "fail"]
+    off = set()
+    for x in v.get("unrelated_failures") or []:
+        if not isinstance(x, dict):
+            continue
+        hits = [r for r in failing if r.get("label") == x.get("label")
+                and ("n" not in x or r.get("n") == x["n"])]
+        if not hits:
+            return off, (f"unrelated_failures names {x.get('label')!r}" + (f" n={x['n']}" if "n" in x else "")
+                         + ", which is not a failing breakage of this rule")
+        if len(hits) > 1:
+            return off, (f"unrelated_failures names {x.get('label')!r}, which {len(hits)} failing breakages of "
+                         f"this rule carry (n={', '.join(str(r.get('n')) for r in hits)}); add the n of the one "
+                         "you mean")
+        off.add(id(hits[0]))
+    return off, None
 
 
 def sort_results(v, results):
-    """(failing, green and changed) breakages of the verdict's rule. A failure the matcher discounted as
-    unrelated to the rule (test order, a shared fixture) is no catch: the breakage counts as green."""
+    """(failing, green and changed, green and check failed) breakages of the verdict's rule. A failure the
+    matcher discounted as unrelated to the rule (test order, a shared fixture) is no catch: the breakage
+    counts as green."""
     mine = [r for r in results if r["rule"] == v["rule"]]
-    off = discounted_labels(v)
-    fail = [r for r in mine if r.get("tests") == "fail" and r.get("label") not in off]
-    # green means the tests passed (or failed only for a discounted reason) and so did the check command, if
-    # there is one (a check that timed out has not shown it misses the breakage)
-    green_changed = [r for r in mine if (r.get("tests") == "pass" or r.get("tests") == "fail"
-                                         and r.get("label") in off)
-                     and r.get("check") in ("not run", "pass") and r.get("probe") == "changed"]
-    return fail, green_changed
+    off = discounted(v, results)[0]
+    fail = [r for r in mine if r.get("tests") == "fail" and id(r) not in off]
+    green = [r for r in mine if r.get("tests") == "pass" or id(r) in off]
+    # green and changed also needs the check command to have passed, if there is one (a check that timed out
+    # has not shown it misses the breakage)
+    green_changed = [r for r in green if r.get("check") in ("not run", "pass") and r.get("probe") == "changed"]
+    return fail, green_changed, [r for r in green if r.get("check") == "fail"]
 
 
 def evidence_problem(v, results):
     """Why the recorded breakage results do not support the verdict, or None."""
-    mine = [r for r in results if r["rule"] == v["rule"]]
-    failing = {r.get("label") for r in mine if r.get("tests") == "fail"}
-    for label in sorted(discounted_labels(v) - failing, key=str):
-        return f"unrelated_failures names {label!r}, which is not a failing breakage of this rule"
+    problem = discounted(v, results)[1]
+    if problem:
+        return problem
     if v.get("entry_untested") and v["verdict"] != "caught":
         return "entry_untested goes with caught; a partly already says a way of breaking it was not caught"
-    fail, green_changed = sort_results(v, results)
+    fail, green_changed, green_check_failed = sort_results(v, results)
     if v["verdict"] == "caught" and not fail:
         return "caught needs a breakage that made a test fail (one discounted in unrelated_failures does not count)"
     if v["verdict"] == "caught" and green_changed:
@@ -614,14 +638,15 @@ def evidence_problem(v, results):
         return "missed, but a breakage made a test fail (" + fail[0]["label"] + "): that is partly"
     if v["verdict"] == "partly" and not (fail and green_changed):
         return "partly needs one failing breakage and one green breakage whose probe showed a change"
-    if v["verdict"] == "static" and not any(r.get("check") == "fail" for r in mine):
-        return "static needs a breakage that the check command failed on"
+    if v["verdict"] == "static" and not green_check_failed:
+        return ("static needs a breakage that the check command failed on while the tests passed (or failed only "
+                "for a discounted reason)")
     if v["verdict"] == "no test" and fail:
         return "no test, but a breakage made a test fail (" + fail[0]["label"] + "), so a test reaches it"
     return None
 
 
-def split_changed(state, changed):
+def split_changed(state, changed, after):
     """(changed by commits made during the run, edited otherwise, HEAD now).
 
     Another process may move the checkout while a run is going (a `git pull`). A file counts as changed by
@@ -642,8 +667,19 @@ def split_changed(state, changed):
     def here(paths):
         return {p[len(prefix):] for p in paths if p.startswith(prefix)}
     touched = here(z("diff", "--name-only", "--no-renames", "-z", head0, head1))
-    dirty = here(x[3:] for x in z("status", "--porcelain=v1", "-z", "--no-renames", "--untracked-files=all"))
-    by_commits = [p for p in changed if p in touched and p not in dirty]
+
+    def matches_head(p):
+        """The file as it is now (its manifest entry, or absent) is what HEAD holds. git status is not
+        asked: it hides ignored files and those marked assume-unchanged."""
+        r = subprocess.run(["git", "cat-file", "-p", f"{head1}:{prefix}{p}"], cwd=repo, capture_output=True,
+                           env=git_env())
+        now_ = after.get(p)
+        if r.returncode != 0:  # not in HEAD
+            return now_ is None
+        if now_ is not None and now_.startswith("link:"):
+            return now_ == "link:" + r.stdout.decode("utf-8", "surrogateescape")
+        return now_ == hashlib.sha256(r.stdout).hexdigest()
+    by_commits = [p for p in changed if p in touched and matches_head(p)]
     return by_commits, [p for p in changed if p not in by_commits], head1
 
 
@@ -686,7 +722,7 @@ def cmd_finish(a):
     before = load(os.path.join(run, "manifest.json"), {})
     after = manifest(state["repo"])
     changed = sorted(p for p in set(before) | set(after) if before.get(p) != after.get(p))
-    by_commits, edited, head = split_changed(state, changed)
+    by_commits, edited, head = split_changed(state, changed, after)
     state["finished"] = now()
     state["checksums"] = "CHANGED" if edited else "new commits" if by_commits else "unchanged"
     state["changed_files"] = edited

@@ -57,7 +57,7 @@ Read `verdicts.md` first: it defines the verdicts and what evidence each one nee
 
 - `missing_test` names the test that would catch the green breakage, written from the rule (inputs and expected outcome), not from what the code happens to do.
 - `entry_untested`, only with `caught`: the entry point no test loads, when a probe can't reach it either.
-- `unrelated_failures`: failing breakages of this rule whose failure has nothing to do with it, by `label`, with `why`.
+- `unrelated_failures`: failing breakages of this rule whose failure has nothing to do with it, by `label`, with `why`; add `n` (printed by `break`) when you used that label for more than one breakage.
 - `cause`, when you see one: `entry point no test drives`, `one of each thing in the test data` (one user, one tenant, one record), `fake ignores keys`, `assertion on part of the output`, or your own words.
 - `finish` refuses a verdict the recorded breakages don't back (see `verdicts.md`), so record the breakage before you write the verdict.
 

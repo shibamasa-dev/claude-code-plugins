@@ -340,6 +340,32 @@ python3 "$RTC" finish --run "$ORUN" --verdicts "$T/o-missed.json" >/dev/null 2>&
 row "finish accepts missed for the discounted breakage whose probe changed" "$?" 0
 row "report lists the failure not counted, with why" "$(grep -c '^- R1: guest check removed — the order test failed' "$ORUN/report.md")" 1
 row "report: the discounted breakage shows as the one that stayed green" "$(grep -c '| missed | guest check removed |' "$ORUN/report.md")" 1
+# the same label on two failing breakages: a discount by label alone is ambiguous; by number it covers one
+python3 "$RTC" start --repo "$O" --design "$O/docs/spec/design.md" --test-cmd "$TC" --run-id o3 >/dev/null 2>&1
+O3="$O/.context/testing/rule-test-check/o3"; cp "$ORUN/rules.json" "$O3/"; mkdir -p "$O3/probes" && cp "$ORUN/probes/r1.py" "$O3/probes/"
+sed "s#$ORUN#$O3#" "$T/guest.json" > "$T/guest3.json"
+n1=$(python3 "$RTC" break --run "$O3" "$T/guest3.json" 2>/dev/null | field n); python3 "$RTC" break --run "$O3" "$T/guest3.json" >/dev/null 2>&1
+printf '[{"rule":"R1","verdict":"missed",%s}]' "$UNREL" > "$T/o3-label.json"
+python3 "$RTC" finish --run "$O3" --verdicts "$T/o3-label.json" >/dev/null 2>"$T/o3.err"
+row "finish refuses a discount whose label two failing breakages carry" "$?/$(grep -c 'add the n of the one' "$T/o3.err")" 1/1
+printf '[{"rule":"R1","verdict":"missed","unrelated_failures":[{"label":"guest check removed","n":%s,"why":"order"}]}]' "$n1" > "$T/o3-one.json"
+python3 "$RTC" finish --run "$O3" --verdicts "$T/o3-one.json" >/dev/null 2>&1
+row "a discount of one numbered breakage leaves the other failure counted (missed refused)" "$?" 1
+sed 's/"missed"/"partly"/' "$T/o3-one.json" > "$T/o3-partly.json"
+python3 "$RTC" finish --run "$O3" --verdicts "$T/o3-partly.json" >/dev/null 2>&1
+row "with one failure discounted and one counted, partly is accepted" "$?" 0
+# a check command that fails on the breakage while a test also caught it does not make the rule static
+python3 "$RTC" start --repo "$O" --design "$O/docs/spec/design.md" --test-cmd "$TC" --check-cmd "grep -q 'if user.get' signup/sheet.py" --run-id o2 >/dev/null 2>&1
+O2="$O/.context/testing/rule-test-check/o2"; cp "$ORUN/rules.json" "$O2/"; mkdir -p "$O2/probes" && cp "$ORUN/probes/r1.py" "$O2/probes/"
+sed "s#$ORUN#$O2#" "$T/guest.json" > "$T/guest2.json"
+out=$(python3 "$RTC" break --run "$O2" "$T/guest2.json" 2>/dev/null)
+row "breakage with a probe that a test fails on: tests / check" "$(printf '%s' "$out" | field tests)/$(printf '%s' "$out" | field check)" fail/fail
+printf '[{"rule":"R1","verdict":"static"}]' > "$T/o2-static.json"
+python3 "$RTC" finish --run "$O2" --verdicts "$T/o2-static.json" >/dev/null 2>&1
+row "finish refuses static when a test caught that breakage" "$?" 1
+printf '[{"rule":"R1","verdict":"static",%s}]' "$UNREL" > "$T/o2-static-off.json"
+python3 "$RTC" finish --run "$O2" --verdicts "$T/o2-static-off.json" >/dev/null 2>&1
+row "finish accepts static when that failure was discounted as unrelated" "$?" 0
 
 # ---------------------------------------------------------------- the checkout moves during a run
 N="$T/notes3"; cp -R "$SRC/tests/fixtures/rule-test-check/notes-py" "$N"
@@ -365,6 +391,16 @@ python3 "$RTC" start --repo "$W/apps/notes" --design "$W/apps/notes/docs/spec/de
 echo "# pulled" >> "$W/apps/notes/notes/model.py" && gitw commit -qam "pulled change"
 python3 "$RTC" finish --run "$W/apps/notes/.context/testing/rule-test-check/s1" > "$T/s1.json" 2>/dev/null
 row "repository below the git top level: a commit made during the run is told apart" "$?/$(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print(d["checksums"], d["changed_by_commits"])' "$T/s1.json" | tr -d " '")" "0/newcommits[notes/model.py]"
+# a commit stops tracking a file and ignores it; the file comes back with other content: git status shows
+# nothing, but it is not what HEAD holds, so it is an edit
+G="$T/notes4"; cp -R "$SRC/tests/fixtures/rule-test-check/notes-py" "$G"; echo v1 > "$G/gen.txt"
+gitg() { git -C "$G" -c user.name=t -c user.email=t@example.com "$@"; }
+git -C "$G" init -q && git -C "$G" add -A && gitg commit -qm f
+python3 "$RTC" start --repo "$G" --design "$G/docs/spec/design.md" --test-cmd "$TC" --run-id g1 >/dev/null 2>&1
+git -C "$G" rm -q --cached gen.txt && echo gen.txt > "$G/.gitignore" && git -C "$G" add .gitignore && gitg commit -qm "ignore gen.txt"
+echo v2 > "$G/gen.txt"
+python3 "$RTC" finish --run "$G/.context/testing/rule-test-check/g1" > "$T/g1.json" 2>/dev/null
+row "an ignored file that differs from HEAD is an edit, not a commit's change" "$?/$(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print(d["changed_by_commits"], d["changed_files"])' "$T/g1.json" | tr -d " '")" "1/[.gitignore][gen.txt]"
 # a commit made while start is copying: the dependency copy is wrapped so the commit lands mid-copy
 mkdir -p "$N/node_modules" && echo x > "$N/node_modules/dep.js"
 echo "# before copy" >> "$N/notes/model.py" && gitc commit -qam "settle"
@@ -403,6 +439,8 @@ row "nothing was written in the repository" "$([ -e "$T/deps-npm/.context" ] && 
 row "package.json with dependencies and no lockfile" "$(deps bare package.json)" "1/npm_install"
 row "pnpm lockfile" "$(deps pnpm package.json pnpm-lock.yaml)" "1/pnpm_install_--frozen-lockfile"
 row "uv.lock without .venv" "$(deps uv uv.lock)" "1/uv_sync"
+row "uv.lock with UV_PROJECT_ENVIRONMENT naming a folder that is not there" "$(UV_PROJECT_ENVIRONMENT=env deps uvenv uv.lock)" "1/uv_sync"
+row "uv.lock with UV_PROJECT_ENVIRONMENT naming a folder that is there: start runs" "$(UV_PROJECT_ENVIRONMENT=env deps uvok uv.lock env/)" "0/"
 row "package.json with dependencies and node_modules: start runs" "$(deps ok package.json package-lock.json node_modules/)" "0/"
 D="$T/deps-none"; mkdir -p "$D"; echo design > "$D/design.md"; echo '{"name":"x","scripts":{"test":"node --test"}}' > "$D/package.json"
 python3 "$RTC" start --repo "$D" --design "$D/design.md" --test-cmd true --run-id x >/dev/null 2>&1
