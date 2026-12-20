@@ -2,6 +2,15 @@
 
 Change history of the repo-setup plugin (named devtools up to 0.2.2). Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the `version` in plugin.json.
 
+## [0.18.0] - 2026-12-20
+
+### Added
+- design-flow: a design step `qualities`, right after `purpose`. Claude asks only what is still unclear about how the app is used (how many, how often, how much data, what a delay or failure costs), proposes the requirements that follow from that use, each with where Claude observes it (a test, a gate step, or a production metric and how it is read), and writes what the user accepts into a new Qualities section of the architecture map. "Nothing beyond the flow working", with its reason, is a complete answer for a small tool (#245).
+- codebase-doctor: Check 18 judges the new criterion like the others, and from `build` on reports a measurement the Qualities section names that is missing or that the gate (or the place the section names) does not run. It reads the test files and the CI or job config only; it never runs a measurement, reads run history or queries production. A section that says nothing is needed is silent (#245).
+
+### Changed
+- Projects already past `design` get one new Check 18 finding, `design step qualities`, until their map has a Qualities section; one line ("nothing beyond the flow working", with the reason) clears it (#245).
+
 ## [0.17.0] - 2026-12-18
 
 ### Changed

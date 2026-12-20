@@ -1,6 +1,6 @@
 #!/bin/bash
 # Checks that design-flow and the design criteria keep one home per fact: the step ids live in
-# references/design-criteria.md (seven of them, per the 0->1 flow), the skill's Parts table names exactly those ids
+# references/design-criteria.md (eight of them, per the 0->1 flow), the skill's Parts table names exactly those ids
 # in the same order, and every ${CLAUDE_PLUGIN_ROOT}/ path the skill points at exists in the plugin. codebase-doctor
 # reads the same file for its design phase (Check 18): it must not restate the criteria either, its plugin paths
 # must exist, and every design step it names must be one of the ids.
@@ -16,7 +16,7 @@ row() {  # row <description> <got> <want>
 # Step ids: the first backticked cell of each table row
 ids() { grep -E '^\| `[a-z]+` \|' "$1" | sed -E 's/^\| `([a-z]+)`.*/\1/' | tr '\n' ' '; }
 crit_ids=$(ids "$CRIT"); skill_ids=$(ids "$SKILL")
-row "criteria file has seven step ids" "$(echo $crit_ids | wc -w | tr -d ' ')" 7
+row "criteria file has eight step ids" "$(echo $crit_ids | wc -w | tr -d ' ')" 8
 row "skill's Parts table names the same ids in the same order" "$skill_ids" "$crit_ids"
 row "skill does not restate the done criteria" "$(grep -c 'Done when' "$SKILL")" 0
 # missing_paths <skill>: how many ${CLAUDE_PLUGIN_ROOT}/ paths in it do not exist in the plugin
