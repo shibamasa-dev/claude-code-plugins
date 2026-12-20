@@ -43,7 +43,7 @@ The `workflow:` and `diagram:` parts come from those plugins of this marketplace
 
 ## The qualities step
 
-The user needs targets that match how the app is really used, and for each one a place where Claude reads the result, so nobody measures by hand. A small tool used by a few people may need nothing; that is a complete answer when its use says so.
+The user needs targets that match how the app is really used, and for each one a place where Claude reads the result, so nobody measures by hand. A small tool used by a few people may need nothing; that is a complete answer when its use says so, given with the fact of the use that settles it, without going through what does not apply.
 
 - Read the use case in the goal issue, then ask once, and only what is still unclear about the use: how many people or calls, how often, how much data, and what a delay or failure costs.
 - Propose only what follows from a fact of that use and would change a design or acceptance decision, each with how it is observed. Prefer what Claude can run itself (a test, a gate step); a production metric says how it is read (a command, a saved query, a CI artifact). Steady measures such as queries per request, payload size or calls per job hold up on shared CI better than wall-clock time, and a heavy measurement says when it runs (each PR, nightly, before release). A threshold with no data behind it may be set after the first measurement.
