@@ -18,7 +18,7 @@ Read by codebase-doctor for Check 18. The design steps and their done criteria a
 
 ## Presence and drift
 
-In `design` the check asks whether each piece exists and whether the map and the rules agree. From `build` on it also asks whether the code has moved away from them: a component or package the code has that the map lacks (or the reverse), what the copied script reports when run, and a linter or script step that left CI. The phase does not change the rating, only how loudly it is reported.
+In `design` the check asks whether each piece exists and whether the map and the rules agree. From `build` on it also asks whether the code has moved away from them: a component or package the code has that the map lacks (or the reverse), what the copied script reports when run, a linter or script step that left CI, and a measurement the map's qualities section names that is missing or that neither the gate nor the place the section names runs. For that last one, read the test files and the CI or job config only: never run the measurement, read run history or query production. A production metric counts as present when the instrumentation or the saved query it names is in the repo; whether anyone reads it is reported as unverified. A section that says nothing is needed has nothing to drift, and a measurement the section says starts later (after the first deploy, say) is not drift before then. The phase does not change the rating, only how loudly it is reported.
 
 ## Rating
 
@@ -34,7 +34,7 @@ Write each finding as one line that names the design step that fixes it, by its 
 - design step `<id>`: <what is missing or drifted, with the path>
 ```
 
-design-flow reads these lines to pick its next step. The script, the linter, their place in the gate and each disagreement between map and rules belong to step `structure`; a ledger whose aliases miss the words requests use belongs to `probe`.
+design-flow reads these lines to pick its next step. The script, the linter, their place in the gate and each disagreement between map and rules belong to step `structure`; a ledger whose aliases miss the words requests use belongs to `probe`; a missing qualities section and a measurement missing or not run belong to `qualities`.
 
 ## Fixes
 

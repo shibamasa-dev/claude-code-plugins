@@ -31,6 +31,7 @@ Read the newest report for this project: in `.context/repo-setup/doctor/` at the
 | Step | Part |
 |---|---|
 | `purpose` | `workflow:issue-ops` (the architecture goal issue). When the issue has success or acceptance criteria but no representative use case, ask the user for one before writing it |
+| `qualities` | No part: Claude asks and proposes in the conversation, as in "The qualities step" below, and writes what the user accepts into the map |
 | `flow` | `diagram:typed-diagram` |
 | `structure` | `/architect` when installed; otherwise pick the shape where each piece of state has one owner, each task has one way to do it, and callers know least. Write it into the map's two tables: components, with child components where one part of the system has layers of its own (a child's id is its path under its parent's, one level down), and boundaries, one row per component with what it may use. Then make the dependency linter's rules say the same; codebase-doctor's Check 18 lists where they differ, and module-map, when it stops, prints the rows the rules call for |
 | `contracts` | `workflow:issue-ops` for the Gherkin criteria; `/statechart` when installed and the flow is stateful |
@@ -39,6 +40,18 @@ Read the newest report for this project: in `.context/repo-setup/doctor/` at the
 | `parallel` | `workflow:issue-ops` |
 
 The `workflow:` and `diagram:` parts come from those plugins of this marketplace; when one is missing, tell the user to install it.
+
+## The qualities step
+
+The user needs targets that match how the app is really used, and for each one a place where Claude reads the result, so nobody measures by hand. A small tool used by a few people may need nothing; that is a complete answer when its use says so, given with the fact of the use that settles it, without going through what does not apply.
+
+- Read the use case in the goal issue, then ask once, and only what is still unclear about the use: how many people or calls, how often, how much data, and what a delay or failure costs.
+- Propose only what follows from a fact of that use and would change a design or acceptance decision, each with how it is observed. Prefer what Claude can run itself (a test, a gate step); a production metric says how it is read (a command, a saved query, a CI artifact). Steady measures such as queries per request, payload size or calls per job hold up on shared CI better than wall-clock time, and a heavy measurement says when it runs (each PR, nightly, before release). A threshold with no data behind it may be set after the first measurement.
+- Basics that other checks own, such as security, input validation and logging, are not requirements here.
+- Write what the user accepts into the map's qualities section, with the fact of the use behind each requirement and where it is observed; the discussion that led to it goes into decision issues like any design decision.
+- When codebase-doctor later reports a measurement missing or no longer run, build or wire the measurement; the agreed requirements stay unless the use itself changed.
+
+Two examples of where it can end. A CSV clean-up tool two people run by hand once a week, rerun from the same file when it fails: "nothing beyond the flow working". A public booking API whose opening hour brings bursts, where a slow answer makes people submit twice: no duplicate booking and a bounded number of queries per booking under a burst, observed by a load test in a nightly job, and response time read from the production metrics with a saved query.
 
 ## Where things go
 
