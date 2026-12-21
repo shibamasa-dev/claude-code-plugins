@@ -15,8 +15,8 @@ of one feature. This hook puts both in front of Claude and leaves the decision t
     At most 10 of each. The new issue itself is left out of both lists, and so is any issue whose author is not the
     owner, a member of the owning organization or a collaborator (authorAssociation), since titles reach Claude's
     context and anyone can open an issue on a public repository
-  - A created URL is used only when its repository matches the one the create named (`-R`, GH_REPO or cwd's origin for
-    gh; owner/repo for the connector), and only when GitHub returns the issue
+  - A created URL is used only when its repository matches the one the create named (`-R` or GH_REPO for gh, when
+    given; owner/repo for the connector), and only when GitHub returns the issue
   - Silent when every new issue already has a parent, when both lists are empty, when the write or `gh` failed,
     and when only an approval form was shown. No state files, no settings
 
@@ -52,13 +52,14 @@ def created_from_bash(cmd, cwd, tr, dfg):
     """[(owner, repo, number)] for the `gh issue create` calls in a Bash command that succeeded."""
     if dfg.failed(tr):
         return []
-    repos = []  # the repository each create names, or None when it cannot be told
+    repos = []  # the repository each create names with -R / GH_REPO (owner/repo), or None
     for call in dfg.gh_commands(cmd, cwd):
         pos, opts = dfg.parse_args(call["args"])
         if pos[:2] == ["issue", "create"]:
-            here = call["cwd"] or cwd
-            repos.append(dfg.opt(opts, "-R", "--repo") or call["env"].get("GH_REPO") or os.environ.get("GH_REPO")
-                         or (dfg.repo_from_cwd(here) if here else None))
+            named = dfg.opt(opts, "-R", "--repo") or call["env"].get("GH_REPO") or os.environ.get("GH_REPO")
+            # -R takes OWNER/REPO, HOST/OWNER/REPO or a URL: keep the last two parts. Without it, cwd's origin is not
+            # compared (a fork clone creates in its upstream, a renamed repo answers with its new name)
+            repos.append("/".join(re.sub(r"\.git$", "", named.rstrip("/")).split("/")[-2:]) if named else None)
     if not repos:
         return []
     # gh prints the created URL last, so the N creates take the last N issue URLs, in order. A URL in another

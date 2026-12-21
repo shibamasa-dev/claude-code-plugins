@@ -51,12 +51,13 @@ SH
 chmod +x "$T/bin/gh"
 export PATH="$T/bin:$PATH"
 
-# post <tool_name> <tool_input(JSON)> <tool_response(JSON)>: prints the hook's output to $T/out, its exit code to $T/rc
+# post <tool_name> <tool_input(JSON)> <tool_response(JSON)> [cwd]: prints the hook's output to $T/out, its exit code to $T/rc
 post() {
   python3 - "$@" <<'PY' | python3 "$HOOK" > "$T/out"
 import json, sys
 tn, ti, tr = sys.argv[1:4]
-print(json.dumps({"hook_event_name": "PostToolUse", "session_id": "s1", "cwd": "/",
+cwd = sys.argv[4] if len(sys.argv) > 4 else "/"
+print(json.dumps({"hook_event_name": "PostToolUse", "session_id": "s1", "cwd": cwd,
                   "tool_name": tn, "tool_input": json.loads(ti), "tool_response": json.loads(tr)}))
 PY
   echo "${PIPESTATUS[1]}" > "$T/rc"
@@ -144,5 +145,11 @@ row 'connector: the URL is in another repository than owner/repo' "$(verdict)" n
 touch "$T/missing"
 bash_post "$CREATE" "$URL249"
 row 'GitHub returns no such issue (null)' "$(verdict)" none
+reset
+git init -q "$T/fork" && git -C "$T/fork" remote add origin https://github.com/someone/claude-code-plugins.git
+post Bash "{\"command\":\"gh issue create --title t --body b\"}" "{\"stdout\":\"$URL249\",\"stderr\":\"\"}" "$T/fork"
+row 'no -R, cwd origin differs (a fork clone creating upstream)' "$(verdict)" inject
+bash_post "gh issue create -R https://github.com/shibamasa-dev/claude-code-plugins --title t --body b" "$URL249"
+row '-R given as a URL' "$(verdict)" inject
 
 rm -rf "$T"
