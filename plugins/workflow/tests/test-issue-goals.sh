@@ -4,7 +4,8 @@
 # A fake `gh` answers the GraphQL query from fixtures/issue-goals/repository.json (a trimmed real response from this
 # repository), shifting every createdAt so the newest issue was created SHIFT_DAYS days ago (default 0). The issue
 # aliases in the query (n<number>) get their parent from $T/parents ("<number> <parent>" lines); the numbers in
-# $T/outsiders get authorAssociation NONE (an author without write access).
+# $T/outsiders get authorAssociation NONE (an author who is not the owner, a member or a collaborator); the open and
+# recent issues in $T/parents get that parent too; with $T/missing the aliases come back null.
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
 HOOK="$HERE/../hooks/issue-goals.py"
@@ -37,9 +38,12 @@ if os.path.exists(os.environ["T"] + "/outsiders"):
 for i in d["open"]["nodes"] + d["recent"]["nodes"]:
     if i["number"] in outsiders:
         i["authorAssociation"] = "NONE"
+    if i["number"] in parents:
+        i["parent"] = {"number": parents[i["number"]]}
+missing = os.path.exists(os.environ["T"] + "/missing")
 for n in re.findall(r"n(\d+): issue", q):
     n = int(n)
-    d[f"n{n}"] = {"number": n, "fullDatabaseId": str(7000000000 + n),
+    d[f"n{n}"] = None if missing else {"number": n, "fullDatabaseId": str(7000000000 + n),
                   "parent": {"number": parents[n]} if n in parents else None}
 print(json.dumps({"data": {"repository": d}}))
 PY
@@ -62,9 +66,11 @@ bash_post() {  # bash_post <command> <stdout> [stderr]
   post Bash "{\"command\":$(j "$1")}" "{\"stdout\":$(j "$2"),\"stderr\":$(j "${3:-}")}"
 }
 verdict() { [ -s "$T/out" ] && grep -q additionalContext "$T/out" && echo inject || { [ -s "$T/out" ] && echo other || echo none; }; }
-has() { grep -q -- "$1" "$T/out" && echo yes || echo no; }
+# ctx: the injected text, decoded from the hook's JSON (so line anchors see real lines)
+ctx() { python3 -c 'import json,sys; d=sys.stdin.read().strip(); print(json.loads(d)["hookSpecificOutput"]["additionalContext"] if d else "")' < "$T/out"; }
+has() { ctx | grep -q -- "$1" && echo yes || echo no; }
 row() { printf '  %-66s -> %-6s (expect %s)\n' "$1" "$2" "$3"; }
-reset() { rm -f "$T/gh_rc" "$T/parents" "$T/outsiders"; unset SHIFT_DAYS; }
+reset() { rm -f "$T/gh_rc" "$T/parents" "$T/outsiders" "$T/missing"; unset SHIFT_DAYS; }
 
 CREATE="gh issue create -R shibamasa-dev/claude-code-plugins --title t --body b"
 URL249="https://github.com/shibamasa-dev/claude-code-plugins/issues/249"
@@ -115,11 +121,28 @@ URL2="https://github.com/shibamasa-dev/claude-code-plugins/issues/248"
 bash_post "gh issue create -R shibamasa-dev/claude-code-plugins -t a -b x && $CREATE" "$URL2
 $URL249"
 row 'two creates in one call: both named, neither listed' \
-  "$(grep -q 'New issue #248, #249' "$T/out" && ! grep -q '^  #24[89] ' "$T/out" && echo ok || echo bad)" ok
+  "$(ctx | grep -q 'New issue #248, #249' && ! ctx | grep -q '^  #24[89] ' && echo ok || echo bad)" ok
 reset
 echo "241 175" > "$T/outsiders"
 bash_post "$CREATE" "$URL249"
-row 'issues by authors without write access are not listed (#241, #175)' \
-  "$(! grep -q '#241 ' "$T/out" && ! grep -q '#175 ' "$T/out" && grep -q '#232 ' "$T/out" && echo ok || echo bad)" ok
+row 'issues by authors who are not owner, member or collaborator are not listed (#241, #175)' \
+  "$(! ctx | grep -q '#241 ' && ! ctx | grep -q '#175 ' && ctx | grep -q '#232 ' && echo ok || echo bad)" ok
+reset
+echo "175 60" > "$T/parents"
+bash_post "$CREATE" "$URL249"
+row 'a goal that has a parent itself is not offered (#175 under #60)' "$(has '^  #175 ')" no
+row '  its parent goal still is' "$(has '^  #60 ')" yes
+
+echo
+echo '=== D: the created issue must be the one the create named ==='
+reset
+bash_post "$CREATE && echo https://github.com/someone/else/issues/3" "$URL249
+https://github.com/someone/else/issues/3"
+row 'Bash: the last URL is in another repository than -R' "$(verdict)" none
+post mcp__github__issue_write "$MCP_IN" '[{"type":"text","text":"{\"url\":\"https://github.com/someone/else/issues/3\"}"}]'
+row 'connector: the URL is in another repository than owner/repo' "$(verdict)" none
+touch "$T/missing"
+bash_post "$CREATE" "$URL249"
+row 'GitHub returns no such issue (null)' "$(verdict)" none
 
 rm -rf "$T"
