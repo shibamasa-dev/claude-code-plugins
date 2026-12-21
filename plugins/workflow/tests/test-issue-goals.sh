@@ -39,7 +39,7 @@ for i in d["open"]["nodes"] + d["recent"]["nodes"]:
         i["authorAssociation"] = "NONE"
 for n in re.findall(r"n(\d+): issue", q):
     n = int(n)
-    d[f"n{n}"] = {"number": n, "databaseId": 7000000000 + n,
+    d[f"n{n}"] = {"number": n, "fullDatabaseId": str(7000000000 + n),
                   "parent": {"number": parents[n]} if n in parents else None}
 print(json.dumps({"data": {"repository": d}}))
 PY

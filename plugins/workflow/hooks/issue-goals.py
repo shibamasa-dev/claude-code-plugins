@@ -94,7 +94,7 @@ def _title(t):
 
 
 def render(repo, new_issues, goals, standalone):
-    """new_issues: [(number, databaseId)] without a parent."""
+    """new_issues: [(number, fullDatabaseId)] without a parent."""
     if not goals and not standalone:
         return None
     nums = ", ".join(f"#{n}" for n, _ in new_issues)
@@ -119,7 +119,7 @@ def render(repo, new_issues, goals, standalone):
 
 # ------------------------------------------------------------------ GitHub
 def fetch(owner, repo, numbers):
-    aliases = " ".join(f"n{n}: issue(number: {int(n)}) {{ number databaseId parent {{ number }} }}" for n in numbers)
+    aliases = " ".join(f"n{n}: issue(number: {int(n)}) {{ number fullDatabaseId parent {{ number }} }}" for n in numbers)
     try:
         r = subprocess.run(["gh", "api", "graphql", "-f", f"query={QUERY % aliases}", "-f", f"o={owner}",
                             "-f", f"r={repo}"], capture_output=True, text=True, timeout=GH_TIMEOUT)
@@ -141,7 +141,7 @@ def context_for(owner, repo, numbers, now):
     for n in numbers:
         node = data.get(f"n{n}") or {}
         if not node.get("parent"):
-            new.append((n, node.get("databaseId")))
+            new.append((n, node.get("fullDatabaseId")))
     if not new:
         return None
     goals, standalone = select(data["open"]["nodes"], data["recent"]["nodes"], numbers, now)
