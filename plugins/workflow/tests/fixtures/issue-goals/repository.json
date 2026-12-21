@@ -4,6 +4,7 @@
    {
     "number": 249,
     "title": "workflow: show open goal issues and recent standalone issues right after an issue is created",
+    "authorAssociation": "OWNER",
     "subIssuesSummary": {
      "total": 0,
      "completed": 0
@@ -12,6 +13,7 @@
    {
     "number": 166,
     "title": "Orchestrator: claude-code-plugins 2026-W50",
+    "authorAssociation": "OWNER",
     "subIssuesSummary": {
      "total": 0,
      "completed": 0
@@ -20,6 +22,7 @@
    {
     "number": 175,
     "title": "repo-setup: architecture phase for app repos, from 0→1 and kept current across project phases",
+    "authorAssociation": "OWNER",
     "subIssuesSummary": {
      "total": 19,
      "completed": 13
@@ -28,6 +31,7 @@
    {
     "number": 248,
     "title": "workflow: keep agent rules useful (retire rules that stopped helping, fix the copied pattern)",
+    "authorAssociation": "OWNER",
     "subIssuesSummary": {
      "total": 2,
      "completed": 0
@@ -36,6 +40,7 @@
    {
     "number": 247,
     "title": "writing: improve doc-flow and doc-review from real accepted and sent-back documents",
+    "authorAssociation": "OWNER",
     "subIssuesSummary": {
      "total": 4,
      "completed": 3
@@ -44,6 +49,7 @@
    {
     "number": 221,
     "title": "workflow: after fixing an agent's change, find the pattern it copied",
+    "authorAssociation": "OWNER",
     "subIssuesSummary": {
      "total": 0,
      "completed": 0
@@ -52,6 +58,7 @@
    {
     "number": 220,
     "title": "workflow: check whether agent rules still help, at triggers, by blind with/without runs",
+    "authorAssociation": "OWNER",
     "subIssuesSummary": {
      "total": 0,
      "completed": 0
@@ -60,6 +67,7 @@
    {
     "number": 209,
     "title": "writing: an eval set that measures over-blocking and misses on real accepted and sent-back documents",
+    "authorAssociation": "OWNER",
     "subIssuesSummary": {
      "total": 0,
      "completed": 0
@@ -68,6 +76,7 @@
    {
     "number": 192,
     "title": "repo-setup: evals for layer verdicts in the design and build phases",
+    "authorAssociation": "OWNER",
     "subIssuesSummary": {
      "total": 0,
      "completed": 0
@@ -76,6 +85,7 @@
    {
     "number": 191,
     "title": "repo-setup: measure how stable codebase-doctor's layer verdicts are across runs",
+    "authorAssociation": "OWNER",
     "subIssuesSummary": {
      "total": 0,
      "completed": 0
@@ -84,6 +94,7 @@
    {
     "number": 190,
     "title": "ci: text-scan on pull_request_target ends in startup_failure since 2026-11-28",
+    "authorAssociation": "OWNER",
     "subIssuesSummary": {
      "total": 0,
      "completed": 0
@@ -92,6 +103,7 @@
    {
     "number": 189,
     "title": "repo-setup: in the design phase, no tests yet should not add [*] to every doctor rating",
+    "authorAssociation": "OWNER",
     "subIssuesSummary": {
      "total": 0,
      "completed": 0
@@ -100,6 +112,7 @@
    {
     "number": 187,
     "title": "repo-setup: give codebase-doctor evals 1, 2, 6, 7, 8 their own fixtures",
+    "authorAssociation": "OWNER",
     "subIssuesSummary": {
      "total": 0,
      "completed": 0
@@ -108,6 +121,7 @@
    {
     "number": 186,
     "title": "repo-setup: generate .claude/architecture.json for apps already past the design phase",
+    "authorAssociation": "OWNER",
     "subIssuesSummary": {
      "total": 0,
      "completed": 0
@@ -116,6 +130,7 @@
    {
     "number": 184,
     "title": "personal-knowledge: postgres tests fail when the fixed port 55436 is busy",
+    "authorAssociation": "OWNER",
     "subIssuesSummary": {
      "total": 0,
      "completed": 0
@@ -124,6 +139,7 @@
    {
     "number": 183,
     "title": "workflow: should dev-flow-gate check the 'Nearest existing feature' PR-body line?",
+    "authorAssociation": "OWNER",
     "subIssuesSummary": {
      "total": 0,
      "completed": 0
@@ -132,6 +148,7 @@
    {
     "number": 77,
     "title": "Design hook-level verification: config from the default branch, commit stamp and gate, diff-triggered checklist",
+    "authorAssociation": "OWNER",
     "subIssuesSummary": {
      "total": 0,
      "completed": 0
@@ -140,6 +157,7 @@
    {
     "number": 60,
     "title": "Harvest local features into plugins (round 1)",
+    "authorAssociation": "OWNER",
     "subIssuesSummary": {
      "total": 12,
      "completed": 9
@@ -148,6 +166,7 @@
    {
     "number": 97,
     "title": "Design how to generalize and publish seven assistant-bound skills (design and order only)",
+    "authorAssociation": "OWNER",
     "subIssuesSummary": {
      "total": 0,
      "completed": 0
@@ -156,6 +175,7 @@
    {
     "number": 91,
     "title": "workflow: hooks that prompt \"where does this learning go\" after a commit and a memory review at session start",
+    "authorAssociation": "OWNER",
     "subIssuesSummary": {
      "total": 0,
      "completed": 0
@@ -164,6 +184,7 @@
    {
     "number": 78,
     "title": "Design how to record review-tool misses for evaluation",
+    "authorAssociation": "OWNER",
     "subIssuesSummary": {
      "total": 0,
      "completed": 0
@@ -172,6 +193,7 @@
    {
     "number": 73,
     "title": "Fold the verification practices from Anthropic's article into the plugins",
+    "authorAssociation": "OWNER",
     "subIssuesSummary": {
      "total": 7,
      "completed": 5
@@ -180,6 +202,7 @@
    {
     "number": 62,
     "title": "workflow: add a harvest skill for the periodic local-features review",
+    "authorAssociation": "OWNER",
     "subIssuesSummary": {
      "total": 0,
      "completed": 0
@@ -192,6 +215,7 @@
    {
     "number": 249,
     "title": "workflow: show open goal issues and recent standalone issues right after an issue is created",
+    "authorAssociation": "OWNER",
     "state": "OPEN",
     "createdAt": "2026-12-21T08:39:24Z",
     "parent": null,
@@ -202,6 +226,7 @@
    {
     "number": 248,
     "title": "workflow: keep agent rules useful (retire rules that stopped helping, fix the copied pattern)",
+    "authorAssociation": "OWNER",
     "state": "OPEN",
     "createdAt": "2026-12-21T08:38:45Z",
     "parent": null,
@@ -212,6 +237,7 @@
    {
     "number": 247,
     "title": "writing: improve doc-flow and doc-review from real accepted and sent-back documents",
+    "authorAssociation": "OWNER",
     "state": "OPEN",
     "createdAt": "2026-12-21T08:38:44Z",
     "parent": null,
@@ -222,6 +248,7 @@
    {
     "number": 245,
     "title": "repo-setup: design-flow proposes non-functional requirements from the app's purpose, with a way to measure each; codebase-doctor checks the measurement runs",
+    "authorAssociation": "OWNER",
     "state": "CLOSED",
     "createdAt": "2026-12-20T02:55:13Z",
     "parent": {
@@ -234,6 +261,7 @@
    {
     "number": 242,
     "title": "repo-setup: module-map usability gaps from a rerun on a real server (projects, old settings, nested units)",
+    "authorAssociation": "OWNER",
     "state": "CLOSED",
     "createdAt": "2026-12-18T06:48:27Z",
     "parent": {
@@ -246,6 +274,7 @@
    {
     "number": 241,
     "title": "testing: rule-test-check headline and accounting fixes from a rerun on a real server",
+    "authorAssociation": "OWNER",
     "state": "CLOSED",
     "createdAt": "2026-12-18T06:48:26Z",
     "parent": null,
@@ -256,6 +285,7 @@
    {
     "number": 239,
     "title": "repo-setup: design map with child components; doctor and module-map follow it",
+    "authorAssociation": "OWNER",
     "state": "CLOSED",
     "createdAt": "2026-12-18T01:41:16Z",
     "parent": {
@@ -268,6 +298,7 @@
    {
     "number": 232,
     "title": "feat(instructions): propose living Artifacts for what a project keeps looking at",
+    "authorAssociation": "OWNER",
     "state": "CLOSED",
     "createdAt": "2026-12-17T05:52:26Z",
     "parent": null,
@@ -278,6 +309,7 @@
    {
     "number": 231,
     "title": "feat(repo-setup): a trouble table, and checking that each trouble's log tells the cause",
+    "authorAssociation": "OWNER",
     "state": "CLOSED",
     "createdAt": "2026-12-17T05:42:21Z",
     "parent": {
@@ -290,6 +322,7 @@
    {
     "number": 230,
     "title": "feat(workflow): dev-flow asks which log explains a new failure path",
+    "authorAssociation": "OWNER",
     "state": "CLOSED",
     "createdAt": "2026-12-17T05:42:20Z",
     "parent": {
@@ -302,6 +335,7 @@
    {
     "number": 229,
     "title": "feat(repo-setup): codebase-doctor Check 6 widened by phase (test policy before code, strength after)",
+    "authorAssociation": "OWNER",
     "state": "CLOSED",
     "createdAt": "2026-12-17T05:38:04Z",
     "parent": {
@@ -314,6 +348,7 @@
    {
     "number": 228,
     "title": "feat(testing): rule-test-check skill, check that tests notice when a design rule is broken",
+    "authorAssociation": "OWNER",
     "state": "CLOSED",
     "createdAt": "2026-12-17T05:38:03Z",
     "parent": null,
@@ -324,6 +359,7 @@
    {
     "number": 226,
     "title": "feat(repo-setup): module-map skill, a 3D map of modules, dependencies and test strength",
+    "authorAssociation": "OWNER",
     "state": "CLOSED",
     "createdAt": "2026-12-17T03:08:46Z",
     "parent": {
@@ -336,6 +372,7 @@
    {
     "number": 224,
     "title": "codex-bridge: publish an MCP server that reaches the Codex CLI (GPT turns and direct connector tools)",
+    "authorAssociation": "OWNER",
     "state": "CLOSED",
     "createdAt": "2026-12-15T09:00:14Z",
     "parent": null,
@@ -346,6 +383,7 @@
    {
     "number": 222,
     "title": "writing: embeds, excerpts set off from own figures, unrelated pointers, and facts about the reader",
+    "authorAssociation": "OWNER",
     "state": "CLOSED",
     "createdAt": "2026-12-15T06:13:31Z",
     "parent": {
@@ -358,6 +396,7 @@
    {
     "number": 221,
     "title": "workflow: after fixing an agent's change, find the pattern it copied",
+    "authorAssociation": "OWNER",
     "state": "OPEN",
     "createdAt": "2026-12-15T01:49:23Z",
     "parent": {
@@ -370,6 +409,7 @@
    {
     "number": 220,
     "title": "workflow: check whether agent rules still help, at triggers, by blind with/without runs",
+    "authorAssociation": "OWNER",
     "state": "OPEN",
     "createdAt": "2026-12-15T01:49:22Z",
     "parent": {
@@ -382,6 +422,7 @@
    {
     "number": 218,
     "title": "diagram: annotated screenshots and before/after pairs for how-to articles",
+    "authorAssociation": "OWNER",
     "state": "CLOSED",
     "createdAt": "2026-12-14T09:46:59Z",
     "parent": null,
@@ -392,6 +433,7 @@
    {
     "number": 216,
     "title": "writing: voice by actor, hard words and words that make the reader guess",
+    "authorAssociation": "OWNER",
     "state": "CLOSED",
     "createdAt": "2026-12-14T06:12:56Z",
     "parent": {
@@ -404,6 +446,7 @@
    {
     "number": 215,
     "title": "writing: figure, chart and source practices from a well-made deck, and a slide type",
+    "authorAssociation": "OWNER",
     "state": "CLOSED",
     "createdAt": "2026-12-14T05:45:44Z",
     "parent": {

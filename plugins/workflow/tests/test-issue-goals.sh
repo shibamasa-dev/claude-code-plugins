@@ -3,7 +3,8 @@
 # recent standalone issues, and nothing is shown when there is nothing to decide.
 # A fake `gh` answers the GraphQL query from fixtures/issue-goals/repository.json (a trimmed real response from this
 # repository), shifting every createdAt so the newest issue was created SHIFT_DAYS days ago (default 0). The issue
-# aliases in the query (n<number>) get their parent from $T/parents ("<number> <parent>" lines).
+# aliases in the query (n<number>) get their parent from $T/parents ("<number> <parent>" lines); the numbers in
+# $T/outsiders get authorAssociation NONE (an author without write access).
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
 HOOK="$HERE/../hooks/issue-goals.py"
@@ -30,6 +31,12 @@ if os.path.exists(os.environ["T"] + "/parents"):
     for line in open(os.environ["T"] + "/parents"):
         n, p = line.split()
         parents[int(n)] = int(p)
+outsiders = set()
+if os.path.exists(os.environ["T"] + "/outsiders"):
+    outsiders = {int(x) for x in open(os.environ["T"] + "/outsiders").read().split()}
+for i in d["open"]["nodes"] + d["recent"]["nodes"]:
+    if i["number"] in outsiders:
+        i["authorAssociation"] = "NONE"
 for n in re.findall(r"n(\d+): issue", q):
     n = int(n)
     d[f"n{n}"] = {"number": n, "databaseId": 7000000000 + n,
@@ -57,7 +64,7 @@ bash_post() {  # bash_post <command> <stdout> [stderr]
 verdict() { [ -s "$T/out" ] && grep -q additionalContext "$T/out" && echo inject || { [ -s "$T/out" ] && echo other || echo none; }; }
 has() { grep -q -- "$1" "$T/out" && echo yes || echo no; }
 row() { printf '  %-66s -> %-6s (expect %s)\n' "$1" "$2" "$3"; }
-reset() { rm -f "$T/gh_rc" "$T/parents"; unset SHIFT_DAYS; }
+reset() { rm -f "$T/gh_rc" "$T/parents" "$T/outsiders"; unset SHIFT_DAYS; }
 
 CREATE="gh issue create -R shibamasa-dev/claude-code-plugins --title t --body b"
 URL249="https://github.com/shibamasa-dev/claude-code-plugins/issues/249"
@@ -109,5 +116,10 @@ bash_post "gh issue create -R shibamasa-dev/claude-code-plugins -t a -b x && $CR
 $URL249"
 row 'two creates in one call: both named, neither listed' \
   "$(grep -q 'New issue #248, #249' "$T/out" && ! grep -q '^  #24[89] ' "$T/out" && echo ok || echo bad)" ok
+reset
+echo "241 175" > "$T/outsiders"
+bash_post "$CREATE" "$URL249"
+row 'issues by authors without write access are not listed (#241, #175)' \
+  "$(! grep -q '#241 ' "$T/out" && ! grep -q '#175 ' "$T/out" && grep -q '#232 ' "$T/out" && echo ok || echo bad)" ok
 
 rm -rf "$T"

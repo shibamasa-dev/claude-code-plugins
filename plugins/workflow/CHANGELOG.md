@@ -5,7 +5,7 @@ Changes to the workflow plugin. The format follows [Keep a Changelog](https://ke
 ## [0.23.0] - 2026-12-21
 
 ### Added
-- issue-goals hook: right after an issue is created (connector `issue_write` create or `gh issue create`) without a parent, shows Claude the repository's open issues with sub-issues (children done/total) and the issues created in the last 30 days with no parent, up to 10 of each, and asks it to attach the issue to a goal, propose a goal for a series of 3 or more, or leave it standalone. One `gh api graphql` call; silent when the issue has a parent, when the write or `gh` fails, or when there is nothing to list. Never blocks, keeps no state (#249).
+- issue-goals hook: right after an issue is created (connector `issue_write` create or `gh issue create`) without a parent, shows Claude the repository's open issues with sub-issues (children done/total) and the issues created in the last 30 days with no parent, up to 10 of each (only issues by the owner, members and collaborators, since titles reach Claude's context), and asks it to attach the issue to a goal, propose a goal for a series of 3 or more, or leave it standalone. One `gh api graphql` call; silent when the issue has a parent, when the write or `gh` fails, or when there is nothing to list. Never blocks, keeps no state (#249).
 - issue-ops: the issue hierarchy section names the hook (#249).
 
 ## [0.22.0] - 2026-12-17

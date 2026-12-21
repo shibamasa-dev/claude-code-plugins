@@ -39,7 +39,7 @@
 | handoff | セッション開始 | 前のセッションが残した「次の入口」を注入する。書くのは `CLAUDE_PLUGIN_DATA='${CLAUDE_PLUGIN_DATA}' python3 "${CLAUDE_PLUGIN_ROOT}/hooks/handoff.py" write --entry <owner>/<repo>#<n> --state "..." --next "..."`、消すのは `... consume --entry <入口>`。注入される文面に実行できるコマンドがそのまま出る |
 | issue-writeback | セッション開始・プロンプト送信・停止・終了、issue 操作の後 | 読んだ issue に決定事項を書き戻していなければ促す |
 | runbook | ブラウザ・画面操作の後、停止、セッション開始 | ブラウザ・画面操作の手順を記録する。最初の操作で、GIF 録画の開始（Chrome）か要所のメモ（録画できないツール）を促す。手順書を書き忘れたら止める |
-| issue-goals | issue の作成（コネクタの `issue_write` create か `gh issue create`）の後 | 新しい issue に親が無ければ、リポジトリの子 issue を持つ open な issue（子の完了数/総数）と、直近 30 日に作られた親の無い issue を、それぞれ最大 10 件 Claude に見せ、ゴールに付けるか、3 つ以上続くならゴールを提案するか、単独のままにするかを決めさせる。止めない。`gh` が失敗したときは何も出さない |
+| issue-goals | issue の作成（コネクタの `issue_write` create か `gh issue create`）の後 | 新しい issue に親が無ければ、リポジトリの子 issue を持つ open な issue（子の完了数/総数）と、直近 30 日に作られた親の無い issue を、それぞれ最大 10 件 Claude に見せ（タイトルが Claude の文脈に入るため、owner・メンバー・コラボレーターが作った issue だけ）、ゴールに付けるか、3 つ以上続くならゴールを提案するか、単独のままにするかを決めさせる。止めない。`gh` が失敗したときは何も出さない |
 | orchestrator-report | PR の作成・更新、issue への書き込み（コネクタか `gh`）の後 | 書き込み先のリポジトリ（フォルダの `origin` で判定。worktree を含む）で動いているセッションのうち、タイトルが `🎯` で始まるものがちょうど 1 つあり、それが自分でなければ、SendMessage で 1 行報告するよう Claude に伝える。PR / issue ごとにセッションで 1 回だけ。クラウドと Claude Projects のセッションでは動かない |
 | knowledge-freshness | セッション開始 | 見直し期限を過ぎたナレッジを 1 行で知らせる |
 | now-context | プロンプト送信 | 今の日付と時刻を 1 行足す（`[now] 2026-11-24 (Tue) 14:05 JST`）。Claude が `date` を叩かなくても時刻が分かる。時間帯は `timezone`（空ならシステムの時間帯）、曜日はいつも英語。止めることはない |
