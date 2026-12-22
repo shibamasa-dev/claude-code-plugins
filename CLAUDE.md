@@ -4,7 +4,7 @@
 
 ## References for building plugins and MCP servers
 
-Verify spec questions against the official docs. The official plugin-dev skill (v0.1.0) is outdated: it doesn't cover `userConfig`, `mcp_tool` hooks, `${CLAUDE_PLUGIN_DATA}` or `.mcpb`, and it still suggests the old `.claude/<plugin>.local.md` settings files, so use it only as a skeleton. The mcp-builder skill reads the MCP spec but not Claude-side features such as MCP Apps.
+Verify spec questions against the official docs. The official plugin-dev skill (checked at v0.1.2) is outdated: it doesn't cover `userConfig`, `mcp_tool` hooks or `.mcpb`, mentions `${CLAUDE_PLUGIN_DATA}` only in its MCP server reference, and still suggests the old `.claude/<plugin>.local.md` settings files, so use it only as a skeleton. The mcp-builder skill reads the MCP spec but not Claude-side features such as MCP Apps.
 
 1. Plugins: https://code.claude.com/docs/en/plugins-reference (plugin.json, `userConfig`, environment variables)
 2. Hooks: https://code.claude.com/docs/en/hooks (`mcp_tool` hooks and more)

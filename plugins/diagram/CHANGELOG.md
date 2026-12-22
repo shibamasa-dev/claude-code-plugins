@@ -2,6 +2,11 @@
 
 Changes to the diagram plugin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the `version` in plugin.json.
 
+## [0.3.1] - 2026-12-22
+
+### Changed
+- typed-diagram, one-page-diagram: the render-check commands write to the session scratchpad, as the skills' own rule on working files says, instead of the system temp directory.
+
 ## [0.3.0] - 2026-12-14
 
 ### Added

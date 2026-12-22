@@ -2,6 +2,11 @@
 
 Changes to the writing plugin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the `version` in plugin.json.
 
+## [0.13.1] - 2026-12-22
+
+### Changed
+- doc-flow: the fallback for screenshot marks asks whether the installed `diagram` plugin has the reference, not which version it is.
+
 ## [0.13.0] - 2026-12-15
 
 ### Added

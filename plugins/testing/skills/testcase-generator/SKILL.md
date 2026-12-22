@@ -231,7 +231,7 @@ review_after: <date placed + 180 days>
 
 # Test perspectives specific to <product name>
 
-Read the common perspectives (`${CLAUDE_PLUGIN_ROOT}/skills/testcase-generator/references/perspectives-common.md`)
+Read the common perspectives (`references/perspectives-common.md` of the testing plugin's `testcase-generator` skill)
 first, then layer this on top. Do not repeat anything the common layer has.
 
 ## Where it tends to break

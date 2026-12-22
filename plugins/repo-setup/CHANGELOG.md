@@ -2,6 +2,13 @@
 
 Change history of the repo-setup plugin (named devtools up to 0.2.2). Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the `version` in plugin.json.
 
+## [0.18.1] - 2026-12-22
+
+### Changed
+- codebase-doctor: the section on boundaries says the skill also writes its report and the `.context/` exclude line, as Step 4 does.
+- codebase-doctor: capitals and "(MANDATORY)" labels are gone from six rules; the rules themselves are unchanged.
+- python-venv: states that no hook blocks `uv pip sync` on a shared venv, without the history of the removed guard.
+
 ## [0.18.0] - 2026-12-20
 
 ### Added

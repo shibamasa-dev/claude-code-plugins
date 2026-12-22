@@ -91,7 +91,7 @@ For Mermaid, or wherever HTML cannot be shown, number the points on the one figu
 2. **Render it.** For SVG in HTML, open it the way the reader will and look at it in both themes, as references/svg-notation.md (Render and look) says; with the stepper, open both preview pages and look at every step and the whole figure. For Mermaid, syntax that looks right often fails to parse. Use what is available: the host's Markdown or Mermaid preview, or the Mermaid CLI when Node.js is installed:
 
    ```sh
-   npx -y @mermaid-js/mermaid-cli -i diagram.mmd -o "${TMPDIR:-/tmp}/diagram-check.svg"
+   npx -y @mermaid-js/mermaid-cli -i diagram.mmd -o "<scratchpad>/diagram-check.svg"
    ```
 
    The CLI needs network access on first use and a headless Chrome. When it reports a missing browser, install the one the error message names, or pass a Puppeteer config (`-p`) whose `executablePath` points at an installed Chrome.
