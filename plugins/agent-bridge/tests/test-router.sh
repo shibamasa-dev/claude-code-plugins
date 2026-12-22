@@ -13,16 +13,31 @@ const db = {
     if (action === "send" && args.thread === "full") throw new Error("hop_limit: thread full already has 20 messages");
     if (token !== "good") throw new Error("unauthorized: the token does not match any participant");
     if (action === "boom") throw new Error("connection reset by peer");
+    if (action === "file_upload") return { id: "f9", object_path: "p9", expires_at: "2026-12-29T00:00:00Z" };
+    if (action === "file_url") return { id: "f1", name: "a.png", size: 5, content_type: "image/png", object_path: "p1", expires_at: "2026-12-29T00:00:00Z" };
     return { ok: true };
   },
+  async filesToSend(token, files) { calls.push(["filesToSend", token, files]); return [{ id: "f1", object_path: "p1" }, { id: "f2", object_path: "gone" }]; },
+  async fileStored(id, size) { calls.push(["fileStored", id, size]); },
+  async expiredFiles() { return expired; },
+  async filesDeleted(ids) { calls.push(["filesDeleted", ids]); expired = []; },
+};
+let expired = [];
+let removeFails = false;
+const storage = {
+  async uploadUrl(path) { return "https://x.supabase.co/up/" + path; },
+  async downloadUrl(path) { return "https://x.supabase.co/down/" + path; },
+  async size(path) { return path === "gone" ? null : 115799; },
+  async remove(paths) { if (removeFails) throw new Error("storage is down"); calls.push(["remove", paths]); },
 };
 const U = "https://x.supabase.co/functions/v1/agent-bridge";
 const post = (body, token = "good") =>
   new Request(U, { method: "POST", headers: token ? { Authorization: "Bearer " + token } : {}, body });
 const show = async (name, req) => {
-  const r = await handle(req, db);
+  const r = await handle(req, db, storage);
   const j = await r.json();
   console.log(name, r.status, j.error || "-");
+  return j;
 };
 await show("status", new Request(U + "?agent=claude"));
 await show("status_bad_agent", new Request(U + "?agent=Bad%20Id"));
@@ -46,6 +61,23 @@ const endless = new ReadableStream({ pull(c) { pulled += 1; c.enqueue(new Uint8A
 await show("endless", new Request(U, { method: "POST", headers: { Authorization: "Bearer good" }, body: endless, duplex: "half" }));
 console.log("endless_pulls", pulled < 10 ? "yes" : "no");
 const api = calls.find((c) => c[0] === "api" && c[2] === "inbox" && c[1] === "good");
+const say = (name, v) => console.log(name, typeof v === "string" ? v : JSON.stringify(v));
+say("upload_answer", await show("upload", post('{"action":"file_upload","name":"a.png","size":5}')));
+say("url_answer", await show("url", post('{"action":"file_url","id":"f1"}')));
+calls.length = 0;
+await show("send_files", post('{"action":"send","to":"a","thread":"t","body":"x","files":["f1","f2"]}'));
+say("send_calls", calls.map((c) => c[0] + (c[0] === "fileStored" ? ":" + c[1] + ":" + c[2] : "")).join(","));
+calls.length = 0;
+await show("send_plain", post('{"action":"send","to":"a","thread":"t","body":"x"}'));
+say("plain_calls", calls.map((c) => c[0]).join(","));
+expired = [{ id: "e1", object_path: "old1" }, { id: "e2", object_path: "old2" }];
+removeFails = true;
+calls.length = 0;
+await show("upload_dirty", post('{"action":"file_upload","name":"a.png","size":5}'));
+say("kept", String(calls.some((c) => c[0] === "filesDeleted")));
+removeFails = false;
+await show("upload_clean", post('{"action":"file_upload","name":"a.png","size":5}'));
+say("cleaned", calls.filter((c) => c[0] === "remove" || c[0] === "filesDeleted"));
 console.log("args_passed", JSON.stringify(api[3]) === '{"limit":5}' ? "yes" : "no");
 JS
 )
@@ -65,3 +97,13 @@ row 'a 20000-character Japanese body is accepted as UTF-8' "$(yesno [ "$(st ja_r
 row 'and also when every character is \u-escaped' "$(yesno [ "$(st ja_escaped)" = 200_- ])" yes
 row 'a request far over that size is a 413' "$(yesno [ "$(st too_large)" = 413_bad_request ])" yes
 row 'an endless upload is a 413 after reading just past the limit' "$(yesno [ "$(st endless)/$(awk '$1 == "endless_pulls" {print $2}' <<<"$out")" = 413_bad_request/yes ])" yes
+
+val() { sed -n "s/^$1 //p" <<<"$out"; }
+row 'file_upload answers with the contract keys: the URL, not the object path' "$(yesno keys_match file_upload "$(val upload_answer)")" yes
+row 'file_url too' "$(yesno keys_match file_url "$(val url_answer)")" yes
+row 'the URLs are signed for the path SQL gave' "$(yesno [ "$(jget "$(val upload_answer)" 'd["upload_url"][-5:]')$(jget "$(val url_answer)" 'd["download_url"][-7:]')" = up/p9down/p1 ])" yes
+row 'a send with files records the real size of those Storage holds, and only those, before the send' "$(yesno [ "$(val send_calls)" = filesToSend,fileStored:f1:115799,api ])" yes
+row 'a send without files is one call, as before' "$(val plain_calls)" api
+row 'a failing clean-up does not fail the upload' "$(yesno [ "$(st upload_dirty)" = 200_- ])" yes
+row 'and the files stay listed as expired' "$(val kept)" false
+row 'the next upload removes exactly the recorded objects, then marks them' "$(yesno [ "$(val cleaned)" = '[["remove",["old1","old2"]],["filesDeleted",["e1","e2"]]]' ])" yes

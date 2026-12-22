@@ -4,8 +4,9 @@
 set -u
 . "$(dirname "$0")/lib.sh"
 URL=${AGENT_BRIDGE_PG_URL:?run this through run-postgres.sh}
-MIGRATION="$PLUGIN/bridge/migrations/0001_init.sql"
+MIGRATIONS="$PLUGIN/bridge/migrations"
 
+migrate() { psql "$URL" -X -q -v ON_ERROR_STOP=1 -f "$MIGRATIONS/$1.sql"; }
 q() { psql "$URL" -X -q -t -A -v ON_ERROR_STOP=1 -c "$1"; }
 # err SQL: the error code the statement raised ("none" when it succeeded)
 err() { local e; e=$(psql "$URL" -X -q -t -A -v ON_ERROR_STOP=1 -c "$1" 2>&1 >/dev/null) && { echo none; return; }
@@ -14,8 +15,29 @@ api() { q "SELECT agent_bridge.api('$1', '$2', '$3'::jsonb)"; }
 set_secret() { q "UPDATE vault.secrets SET secret = '$2' WHERE name = '$1'"; }
 
 psql "$URL" -X -q -v ON_ERROR_STOP=1 -f "$TESTS/fixtures/supabase_stubs.sql" >/dev/null || exit 1
-row 'the migration applies' "$(yesno psql "$URL" -X -q -v ON_ERROR_STOP=1 -f "$MIGRATION")" yes
-row 'and applies again without error (idempotent)' "$(yesno psql "$URL" -X -q -v ON_ERROR_STOP=1 -f "$MIGRATION")" yes
+row 'the first migration applies' "$(yesno migrate 0001_init)" yes
+row 'and applies again without error (idempotent)' "$(yesno migrate 0001_init)" yes
+# A bridge at 0.2.3 with a message in it, upgraded; the rest of this file then runs on the upgraded schema
+q "INSERT INTO agent_bridge.participants (agent_id, wake) VALUES ('old-a', 'poll'), ('old-b', 'poll');
+   INSERT INTO agent_bridge.threads (thread_id, created_by) VALUES ('old', 'old-a');
+   INSERT INTO agent_bridge.messages (thread_id, from_agent, to_agent, body, delivery) VALUES ('old', 'old-a', 'old-b', 'from before', 'poll')"
+rows() { q "SELECT (SELECT jsonb_agg(p) FROM agent_bridge.participants p), (SELECT jsonb_agg(t) FROM agent_bridge.threads t), (SELECT jsonb_agg(m) FROM agent_bridge.messages m)"; }
+schema() { q "SELECT md5(string_agg(d, '|' ORDER BY d)) FROM (
+  SELECT pg_get_functiondef(p.oid) || coalesce(p.proacl::text, '') AS d FROM pg_proc p WHERE pronamespace = 'agent_bridge'::regnamespace
+  UNION ALL SELECT format('%s.%s %s %s', table_name, column_name, data_type, column_default) FROM information_schema.columns WHERE table_schema = 'agent_bridge'
+  UNION ALL SELECT indexdef FROM pg_indexes WHERE schemaname = 'agent_bridge'
+  UNION ALL SELECT to_jsonb(b)::text FROM storage.buckets b
+  UNION ALL SELECT to_jsonb(v)::text FROM agent_bridge.schema_migrations v) x"; }
+before=$(rows)
+row 'the files migration applies on top' "$(yesno migrate 0002_files)" yes
+row 'it leaves the existing rows as they were' "$(yesno [ "$(rows)" = "$before" ])" yes
+once=$(schema)
+row 'and applies again without error' "$(yesno migrate 0002_files)" yes
+row 'the second run changes nothing' "$(yesno [ "$(rows)/$(schema)" = "$before/$once" ])" yes
+row 'the bucket is private and stops at 50 MB' "$(yesno [ "$(q "SELECT public, file_size_limit FROM storage.buckets")" = 'f|52428800' ])" yes
+q "UPDATE storage.buckets SET public = true"
+row 'a public bucket of that name stops the migration' "$(yesno migrate 0002_files 2>/dev/null)" no
+q "UPDATE storage.buckets SET public = false; UPDATE agent_bridge.participants SET active = false"
 row 'the API roles get no use of the schema' "$(q "SELECT has_schema_privilege('anon', 'agent_bridge', 'USAGE') OR has_schema_privilege('authenticated', 'agent_bridge', 'USAGE')")" f
 
 q "SELECT agent_bridge.register_participant('claude', 'poll', 'Claude Code', 'coordinator', 'code')" >/dev/null
@@ -103,3 +125,80 @@ before=$(q "SELECT updated_at FROM agent_bridge.participants WHERE agent_id = 'b
 sleep 1
 q "UPDATE agent_bridge.participants SET role = 'reviewer' WHERE agent_id = 'beta'"
 row 'updated_at moves on an UPDATE that leaves it out' "$(yesno [ "$(q "SELECT updated_at FROM agent_bridge.participants WHERE agent_id = 'beta'")" != "$before" ])" yes
+
+# Files. The bytes and the signed URLs are the Edge Function's part (test-router.sh, storage-e2e.sh); here file_stored()
+# stands for "the function saw the object in Storage".
+upload() { jget "$(api "$1" file_upload "$2")" 'd["id"]'; }  # upload TOKEN ARGS: a new file's id
+stored() { q "SELECT agent_bridge.file_stored('$1', $2)" >/dev/null; }
+send_with() { printf '{"to":"%s","thread":"%s","body":"see the files","files":[%s]}' "$1" "$2" "$3"; }  # TO THREAD "ID","ID"
+api_err() { err "SELECT agent_bridge.api('$1', '$2', '$3'::jsonb)"; }
+row 'the first message of a file thread' "$(jget "$(api tok-claude send '{"to":"beta","thread":"files","body":"no files here"}')" 'd["delivery"]')" poll
+
+png='{"name":"screenshot.png","size":115799,"content_type":"image/png"}'
+out=$(api tok-claude file_upload "$png")
+row 'file_upload answers with the contract keys' "$(yesno keys_match file_upload "$(jget "$out" 'json.dumps({("upload_url" if k == "object_path" else k): v for k, v in d.items()})')")" yes
+id=$(jget "$out" 'd["id"]')
+row 'the object path does not contain the file name' "$(yesno not grep -q screenshot <<<"$(jget "$out" 'd["object_path"]')")" yes
+row 'a file is kept 7 days' "$(q "SELECT expires_at - created_at = interval '7 days' FROM agent_bridge.files WHERE id = '$id'")" t
+args=$(send_with beta files "\"$id\"")
+row 'sending a file that was never PUT is a bad_request' "$(api_err tok-claude send "$args")" bad_request
+stored "$id" 115000
+args_beta=$(send_with claude files "\"$id\"")
+row "attaching another agent's file is not_found" "$(api_err tok-beta send "$args_beta")" not_found
+row 'the refused sends stored nothing' "$(q "SELECT count(*) FROM agent_bridge.messages WHERE thread_id = 'files'")" 1
+row 'before the send nobody gets the file' "$(api_err tok-beta file_url "{\"id\":\"$id\"}")" not_found
+out=$(api tok-claude send "$args")
+row 'send with a file answers with the same keys as without' "$(yesno keys_match send "$out")" yes
+row 'a file is sent once' "$(api_err tok-claude send "$args")" not_found
+inbox=$(api tok-beta inbox '{"thread":"files"}')
+row 'a message without files has the 0.2.3 keys only' "$(yesno keys_match inbox_message "$(jget "$inbox" 'json.dumps(d["messages"][0])')")" yes
+row 'a message with files adds the list' "$(yesno keys_match inbox_message_with_files "$(jget "$inbox" 'json.dumps(d["messages"][1])')")" yes
+f=$(jget "$inbox" 'json.dumps(d["messages"][1]["files"][0])')
+row 'each file has the contract keys' "$(yesno keys_match inbox_file "$f")" yes
+row 'with the name and type the sender gave and the real size' "$(yesno [ "$(jget "$f" '(d["name"], d["content_type"], d["size"])')" = "('screenshot.png', 'image/png', 115000)" ])" yes
+file="{\"id\":\"$id\"}"
+out=$(api tok-beta file_url "$file")
+row 'file_url answers the recipient with the contract keys' "$(yesno keys_match file_url "$(jget "$out" 'json.dumps({("download_url" if k == "object_path" else k): v for k, v in d.items()})')")" yes
+row 'and the sender' "$(api_err tok-claude file_url "$file")" none
+row 'but not a third agent' "$(api_err tok-alpha file_url "$file")" not_found
+row 'an id that is not a file id is a bad_request' "$(api_err tok-beta file_url '{"id":"1"}')" bad_request
+
+# A webhook agent
+q "UPDATE agent_bridge.threads SET max_messages = 20 WHERE thread_id = 'plan'"
+api tok-claude send '{"to":"alpha","thread":"plan","body":"plain"}' >/dev/null
+last_post() { q "SELECT body FROM net.calls ORDER BY id DESC LIMIT 1"; }
+row 'the webhook payload without files has the 0.2.3 keys only' "$(yesno [ "$(jget "$(last_post)" '",".join(sorted(d))')" = body,created_at,event,from,id,thread,to ])" yes
+hook=$(upload tok-claude "$png"); stored "$hook" 115799
+args=$(send_with alpha plan "\"$hook\"")
+api tok-claude send "$args" >/dev/null
+row 'with files it carries the same list as the inbox' "$(yesno keys_match inbox_file "$(jget "$(last_post)" 'json.dumps(d["files"][0])')")" yes
+
+# Limits
+row 'a file of exactly 50 MB is accepted' "$(api_err tok-claude file_upload '{"name":"a.bin","size":52428800}')" none
+row 'one byte more is a bad_request' "$(api_err tok-claude file_upload '{"name":"a.bin","size":52428801}')" bad_request
+big=$(upload tok-claude '{"name":"a.bin","size":1}')
+row 'and so is an object that turns out larger than declared' "$(err "SELECT agent_bridge.file_stored('$big', 52428801)")" bad_request
+row 'a missing size is a bad_request' "$(api_err tok-claude file_upload '{"name":"a.bin"}')" bad_request
+row 'a name with a path in it is a bad_request' "$(api_err tok-claude file_upload '{"name":"../a.bin","size":1}')" bad_request
+row 'a wrong token uploads nothing' "$(api_err nope file_upload "$png")" unauthorized
+ids=$(for _ in 1 2 3 4 5 6 7 8 9 10 11; do i=$(upload tok-claude "$png"); stored "$i" 1; printf '"%s",' "$i"; done)
+args=$(send_with beta files "${ids%,}")
+row 'eleven files on a message are a bad_request' "$(api_err tok-claude send "$args")" bad_request
+ten=${ids%,}; ten=${ten%,*}
+args=$(send_with beta files "$ten")
+row 'ten are accepted' "$(api_err tok-claude send "$args")" none
+row 'files that is not a list of ids is a bad_request' "$(api_err tok-claude send '{"to":"beta","thread":"files","body":"x","files":"a.png"}')" bad_request
+row 'an empty list is a message without files' "$(api_err tok-claude send '{"to":"beta","thread":"files","body":"x","files":[]}')" none
+
+# Expiry
+row 'nothing is offered for clean-up before it expires' "$(q 'SELECT agent_bridge.expired_files()')" '[]'
+unsent=$(upload tok-claude "$png"); stored "$unsent" 1
+q "UPDATE agent_bridge.files SET expires_at = now() WHERE id IN ('$id', '$unsent')"
+row 'an expired file gets no URL' "$(api_err tok-beta file_url "$file")" not_found
+args=$(send_with beta files "\"$unsent\"")
+row 'and cannot be sent' "$(api_err tok-claude send "$args")" not_found
+row 'the expired files, sent or not, are offered for clean-up' "$(yesno [ "$(q "SELECT count(*) FROM jsonb_array_elements(agent_bridge.expired_files()) e WHERE e ->> 'id' IN ('$id', '$unsent')")" = 2 ])" yes
+q "SELECT agent_bridge.files_deleted((SELECT jsonb_agg(id) FROM agent_bridge.files))" >/dev/null
+row 'once deleted they are not offered again' "$(q 'SELECT agent_bridge.expired_files()')" '[]'
+row 'and marking files deleted never touches one that has not expired' "$(q "SELECT count(*) FROM agent_bridge.files WHERE state = 'deleted'")" 2
+row 'the API roles get no use of the files table' "$(q "SELECT has_table_privilege('anon', 'agent_bridge.files', 'SELECT') OR has_function_privilege('anon', 'agent_bridge.expired_files()', 'EXECUTE')")" f

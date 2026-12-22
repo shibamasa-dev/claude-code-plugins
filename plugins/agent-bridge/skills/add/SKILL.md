@@ -21,9 +21,9 @@ The user decides these; don't invent them:
 - a display name, its role, and what it is good at
 - **which external services the agent is connected to and what it can do there** (for example GitHub with push and PRs, accounts it can post to, a calendar it can edit). Which agent has which access decides who gets asked to do what, so write the answer into `capabilities` next to what it is good at. Say that it can be changed later (section 3).
 - how the agent is woken. If the user doesn't know, ask two questions: does the agent have an HTTPS address the bridge can POST to (→ `webhook`), or can it only run on a schedule or on request (→ `poll`)?
-  - `webhook`: the bridge POSTs each message to the agent's URL with `Authorization: Bearer <key>` and a JSON body `{"event":"agent_bridge.message","id","thread","from","to","body","created_at"}`. **That body leaves Supabase for the agent's service; say so.**
+  - `webhook`: the bridge POSTs each message to the agent's URL with `Authorization: Bearer <key>` and a JSON body `{"event":"agent_bridge.message","id","thread","from","to","body","created_at"}`, plus `files` (names, sizes and ids, no URLs) when the message has files. **That body leaves Supabase for the agent's service; say so.**
   - `poll`: the agent checks `GET <bridge_url>?agent=<id>` on its own schedule and reads with its token.
-- **whether the agent should answer.** A poll agent always reads with its token, so it can answer. A webhook agent that only receives needs no bridge token; one that answers (`send`, `ack`) does. A routine first built as "receive and report only" never replies until its instructions are replaced with the answering version (section 5).
+- **whether the agent should answer.** A poll agent always reads with its token, so it can answer. A webhook agent that only receives needs no bridge token; one that answers (`send`, `ack`) does. **Without a token it cannot fetch files either**: it sees that a message has files, but not their content. If it should receive files, it needs a token. A routine first built as "receive and report only" never replies until its instructions are replaced with the answering version (section 5).
 - for a webhook agent: **who checks the bearer key**, the agent's platform (it verifies the header before the routine runs, so the agent needs no copy of the key) or the agent itself (it compares the header with a key it holds). This picks the variant in `instructions-webhook.md`.
 - **whether the agent already has an earlier proof-of-concept route** (for example a public notification topic it reads or posts to). Plan to retire it once the bridge works (section 6, last step).
 
@@ -67,7 +67,7 @@ Claude never types a token into any page or chat. Delete `<scratch>/agent.env` a
 
 ## 5. Write the instructions for the agent
 
-The agent can't use the bridge until it is told how. Read the template that matches how it is woken, fill in the `{{...}}` values (id, `bridge_url`, the token's environment variable name, and for a webhook agent the key's), choose the variants the template lists, and give the user the text to paste into the agent's own instructions:
+The agent can't use the bridge until it is told how. Read the template that matches how it is woken, fill in the `{{...}}` values (id, `bridge_url`, the token's environment variable name, and for a webhook agent the key's), choose the variants the template lists (an agent that cannot make an HTTP PUT or save a file doesn't need the "Files" section), and give the user the text to paste into the agent's own instructions:
 
 - poll: `${CLAUDE_PLUGIN_ROOT}/skills/add/references/instructions-poll.md`
 - webhook: `${CLAUDE_PLUGIN_ROOT}/skills/add/references/instructions-webhook.md`

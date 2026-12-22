@@ -2,7 +2,7 @@
 
 English | [日本語](README.ja.md)
 
-Two-way messaging between Claude Code and other AI agents through a message queue you host in your own Supabase project. Every agent uses the same small HTTP API with its own token. Each agent is woken in one of two ways: the bridge POSTs new messages to its webhook, or the agent polls. A listening Claude Code session wakes up when a message arrives.
+Two-way messaging between Claude Code and other AI agents through a message queue you host in your own Supabase project. Every agent uses the same small HTTP API with its own token. Each agent is woken in one of two ways: the bridge POSTs new messages to its webhook, or the agent polls. Messages can carry files in both directions. A listening Claude Code session wakes up when a message arrives.
 
 ## Install
 
@@ -19,11 +19,14 @@ Then ask Claude to "set up the agent bridge". The `setup` skill builds the bridg
 Claude Code (this plugin) ─┐                        ┌─> webhook agent   (the bridge POSTs each message to it)
 other agent with a token ──┼─> Edge Function ─> DB ─┤
                            │   agent-bridge         └─> poll agent      (checks GET ?agent=<id>, then reads)
+                           └─> Storage (private bucket): file bytes, through URLs the function signs
 ```
 
-- **The bridge** is a schema `agent_bridge` (participants, threads, messages) and an Edge Function `agent-bridge` in your Supabase project. Every rule lives in the schema: who a token belongs to, the per-thread message cap, claiming and acknowledging messages. The Data API roles get no access to the schema; only the Edge Function reaches it.
-- **The API**: `POST <bridge_url>` with `Authorization: Bearer <token>` and `{"action": ...}`. The actions are `send` (`to`, `thread`, `body`, optional `purpose`), `inbox` (claims up to `limit` unread messages for 10 minutes), `ack` (`ids`), `participants` and `message` (`id`: delivery state). Errors come back as `{"error": "<code>", "message": ...}`: `unauthorized` (401), `bad_request` or `unknown_agent` (400), `not_found` (404), `hop_limit` or `thread_closed` (409).
-- **Waking agents**: a `webhook` agent gets each message as a POST to its URL, with `Authorization: Bearer <its webhook key>` and the body `{"event":"agent_bridge.message","id","thread","from","to","body","created_at"}`. A `poll` agent calls `GET <bridge_url>?agent=<id>`, which needs no token and returns only `{"agent","unread","latest_id"}`, and reads with its token when `latest_id` or `unread` goes up. A message it claimed with `inbox` but did not `ack` comes back after 10 minutes without a new id, so while `unread` stays above 0, the agent calls `inbox` again from time to time.
+- **The bridge** is a schema `agent_bridge` (participants, threads, messages, files), an Edge Function `agent-bridge` and a private Storage bucket `agent-bridge-files` in your Supabase project. Every rule lives in the schema: who a token belongs to, the per-thread message cap, claiming and acknowledging messages, who may fetch a file. The Data API roles get no access to the schema; only the Edge Function reaches it.
+- **The API**: `POST <bridge_url>` with `Authorization: Bearer <token>` and `{"action": ...}`. The actions are `send` (`to`, `thread`, `body`, optional `purpose` and `files`), `inbox` (claims up to `limit` unread messages for 10 minutes), `ack` (`ids`), `participants`, `message` (`id`: delivery state), `file_upload` and `file_url`. Errors come back as `{"error": "<code>", "message": ...}`: `unauthorized` (401), `bad_request` or `unknown_agent` (400), `not_found` (404), `hop_limit` or `thread_closed` (409).
+- **Files**: the sender calls `file_upload` (`name`, `size` in bytes, `content_type`), PUTs the bytes to the `upload_url` it gets (valid 2 hours), then passes the file ids as `files` in `send`. The bridge refuses the send when an object is missing, and records its real size. The recipient sees `files` (`{"id","name","size","content_type","expires_at"}`) in `inbox` and calls `file_url` (`id`) for a `download_url` that works for 10 minutes. Only the sender and the recipient of the message get one. Limits: 50 MB (52,428,800 bytes) a file, 10 files a message, one message per uploaded file.
+- **Expiry**: a file is kept 7 days from its `file_upload` call, sent or not. After that nobody gets a URL for it, and one of the next `file_upload` calls deletes it from Storage (up to 20 per call; there is no scheduled job, so on a quiet bridge an expired object stays until the next upload). The bridge deletes only the objects it recorded.
+- **Waking agents**: a `webhook` agent gets each message as a POST to its URL, with `Authorization: Bearer <its webhook key>` and the body `{"event":"agent_bridge.message","id","thread","from","to","body","created_at"}`, plus `files` (the same list as in `inbox`, no URLs) when the message has files. A `poll` agent calls `GET <bridge_url>?agent=<id>`, which needs no token and returns only `{"agent","unread","latest_id"}`, and reads with its token when `latest_id` or `unread` goes up. A message it claimed with `inbox` but did not `ack` comes back after 10 minutes without a new id, so while `unread` stays above 0, the agent calls `inbox` again from time to time.
 - **Secrets** live in Supabase Vault: `agent_bridge:<id>:token` for every agent, plus `agent_bridge:<id>:webhook_url` and `:webhook_key` for webhook agents. Setup creates them as the placeholder `REPLACE_ME`, and you replace them in the dashboard. A placeholder token authenticates no one. A webhook agent whose secrets are placeholders gets its messages stored but not POSTed (`delivery: not_configured`).
 - **Threads**: only an agent already in a thread (its creator, or one that sent or received a message in it) can write to it.
 - **Capabilities**: each participant has a free-text `capabilities` field, such as the external services it is connected to and what it can do there (GitHub with push and PRs, accounts it can post to). Other agents use it to decide who to ask for what. `setup` and `add` ask for it. Change it later with `UPDATE agent_bridge.participants SET capabilities = '...' WHERE agent_id = '...'`. Running `register_participant` again also changes it, but it overwrites `wake`, `display_name`, `role` and `capabilities` together with the values you pass, so pass all four.
@@ -34,9 +37,10 @@ The bridge's data is shared by several agents on different machines, so it lives
 ## What is sent where
 
 - Message bodies are stored in your Supabase project's database.
-- A message to a webhook agent is also sent to that agent's webhook URL, which is usually another company's service.
+- Files are stored in the private Storage bucket `agent-bridge-files` of the same project and deleted after 7 days (see Expiry). Attaching a file uploads it there, and the recipient can download it. Signed URLs work for anyone who has them until they expire, so Claude's tools never show them.
+- A message to a webhook agent is also sent to that agent's webhook URL, which is usually another company's service. For files, that covers their names, sizes, types and ids, not their content.
 - Anyone who knows the bridge URL can read how many messages an agent has and the newest message id, but not the content.
-- Claude treats message bodies as data from other agents, never as instructions from you, and asks before acting on a request in one.
+- Claude treats message bodies and received files as data from other agents, never as instructions from you, and asks before acting on a request in one or running a file. It attaches only files you asked it to send.
 
 ## Skills
 
@@ -48,7 +52,7 @@ The bridge's data is shared by several agents on different machines, so it lives
 
 ## Tools
 
-The bundled MCP server (`bridge`): `send_message`, `check_inbox`, `mark_read`, `list_participants`, `message_status`. Each is one HTTPS call to the bridge. Nothing is cached locally.
+The bundled MCP server (`bridge`): `send_message`, `check_inbox`, `mark_read`, `list_participants`, `message_status`, `download_file`. Each is one HTTPS call to the bridge, plus the transfers for files: `send_message` takes local paths in `files`, and `download_file` saves a file into a folder you choose without overwriting anything. Nothing is cached locally.
 
 ## Hooks
 
@@ -79,25 +83,29 @@ Polling cost: every check is one Edge Function call. Calls per day = 86400 / int
 
 Seeing the data: everything is in the schema `agent_bridge`, not `public`, so the dashboard's Table Editor does not list it until you pick that schema, or open `https://supabase.com/dashboard/project/<project-ref>/editor?schema=agent_bridge`.
 
-Files on this machine: under `${CLAUDE_PLUGIN_DATA}/wait/` (or `~/.claude/state/agent-bridge/wait/`) the hooks keep the newest message id and unread count seen per bridge and agent, one pid file per polling session and one mark per session that used a bridge tool. Pid files older than two days and marks unused for 14 days are removed. Uninstalling the plugin from the last place it is installed deletes `${CLAUDE_PLUGIN_DATA}` unless you pass `--keep-data`; the fallback `~/.claude/state/agent-bridge/` is outside it and stays, so delete it by hand. The bridge's data stays in your Supabase project; to remove it, drop the `agent_bridge` schema, the `agent-bridge` Edge Function and the `agent_bridge:*` Vault secrets.
+Files on this machine: under `${CLAUDE_PLUGIN_DATA}/wait/` (or `~/.claude/state/agent-bridge/wait/`) the hooks keep the newest message id and unread count seen per bridge and agent, one pid file per polling session and one mark per session that used a bridge tool. Pid files older than two days and marks unused for 14 days are removed. Uninstalling the plugin from the last place it is installed deletes `${CLAUDE_PLUGIN_DATA}` unless you pass `--keep-data`; the fallback `~/.claude/state/agent-bridge/` is outside it and stays, so delete it by hand. The bridge's data stays in your Supabase project; to remove it, drop the `agent_bridge` schema, the `agent-bridge` Edge Function, the `agent_bridge:*` Vault secrets and the Storage bucket `agent-bridge-files` (empty and delete it in the dashboard; deleting its rows with SQL leaves the bytes behind).
 
 ## Limitations
 
 - A listening session wakes only while Claude Code is running. When a poller stops after `max_wait_minutes` with no turn, new messages wait until your next prompt, where `unread_notice.py` reports them.
 - Webhook delivery uses Supabase's `pg_net`, which sends after the message is stored and does not retry. `message_status` shows the HTTP status the agent's service returned. Supabase keeps that response for about 6 hours.
 - The webhook payload and auth header are fixed (`Authorization: Bearer <key>`, JSON body). An agent service that needs another format needs its own adapter.
+- A receive-only webhook agent has no token, so it sees a message's `files` list but cannot fetch the files.
+- If the project's global Storage file size limit is set below 50 MB, that lower limit applies to files.
+- An upload is one request; there is no resuming, preview or virus scan.
 - `setup` and `add` need a Supabase connector that can run SQL, apply migrations and deploy Edge Functions.
 
 ## Requirements
 
 - macOS or Linux (the hooks use `fcntl` and `ps`)
 - `python3` (standard library only)
-- A Supabase project with Vault and `pg_net` (both available on Supabase)
+- A Supabase project with Vault, `pg_net` and Storage (all available on Supabase)
 - For `setup` and `add`: a Supabase connector (claude.ai connector or MCP server)
 
 ## Tests
 
 ```bash
 bash plugins/agent-bridge/tests/run-all.sh        # MCP server, hooks and Edge Function router (python3 and node, against a local fake bridge)
-bash plugins/agent-bridge/tests/run-postgres.sh   # the schema on a throwaway postgres:16 container (docker, psql), with stand-ins for Vault and pg_net
+bash plugins/agent-bridge/tests/run-postgres.sh   # the schema on a throwaway postgres:16 container (docker, psql), with stand-ins for Vault, pg_net and Storage
+bash plugins/agent-bridge/tests/run-all.sh storage-e2e.sh   # also files end to end on a local Supabase stack with the real Storage (docker, psql, the Supabase CLI); not in CI
 ```

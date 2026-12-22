@@ -17,6 +17,12 @@ RETURNS uuid LANGUAGE sql AS $$
   INSERT INTO vault.secrets (name, secret, description) VALUES (new_name, new_secret, new_description) RETURNING id
 $$;
 
+-- The columns of storage.buckets the migration writes (Supabase docs: Storage, Creating buckets and Storage schema)
+CREATE SCHEMA storage;
+CREATE TABLE storage.buckets (
+  id text PRIMARY KEY, name text NOT NULL UNIQUE, public boolean DEFAULT false, file_size_limit bigint
+);
+
 CREATE SCHEMA net;
 CREATE TABLE net.calls (
   id bigserial PRIMARY KEY, url text, body jsonb, params jsonb, headers jsonb, timeout_milliseconds integer

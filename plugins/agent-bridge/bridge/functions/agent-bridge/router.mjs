@@ -2,9 +2,13 @@
 // It only passes parameters through: every rule lives in SQL (agent_bridge.api and agent_bridge.status).
 //
 //   GET  <function URL>?agent=<id>          no auth  -> {"agent", "unread", "latest_id"} (counts only, never a body)
-//   POST <function URL>  Authorization: Bearer <token>  {"action": "send"|"inbox"|"ack"|"participants"|"message", ...}
+//   POST <function URL>  Authorization: Bearer <token>  {"action": "send"|"inbox"|"ack"|"participants"|"message"
+//                                                               |"file_upload"|"file_url", ...}
 //
-// db is {status(agent) -> object, api(token, action, args) -> object}; index.ts backs it with Postgres.
+// index.ts backs both of these:
+//   db       {status(agent), api(token, action, args), filesToSend(token, files), fileStored(id, size),
+//             expiredFiles(), filesDeleted(ids)}, one SQL function each
+//   storage  {uploadUrl(path), downloadUrl(path), size(path) -> bytes or null, remove(paths)}
 
 const HTTP_STATUS = {
   unauthorized: 401,
@@ -55,7 +59,40 @@ async function readLimited(req, limit) {
   return new TextDecoder().decode(all);
 }
 
-export async function handle(req, db) {
+// Remove expired files from Storage, a small batch per upload. A failure here must not fail the caller's upload.
+async function cleanUp(db, storage) {
+  try {
+    const expired = await db.expiredFiles();
+    if (!expired.length) return;
+    await storage.remove(expired.map((f) => f.object_path));
+    await db.filesDeleted(expired.map((f) => f.id));
+  } catch (e) {
+    console.error("agent-bridge: file clean-up failed:", e && e.code, e && e.message);
+  }
+}
+
+async function act(token, action, args, db, storage) {
+  if (action === "file_upload") {
+    const { object_path, ...file } = await db.api(token, action, args);
+    const upload_url = await storage.uploadUrl(object_path);
+    await cleanUp(db, storage);
+    return { ...file, upload_url };
+  }
+  if (action === "file_url") {
+    const { object_path, ...file } = await db.api(token, action, args);
+    return { ...file, download_url: await storage.downloadUrl(object_path) };
+  }
+  if (action === "send" && args.files) {
+    // Tell SQL which of the files Storage really holds, and their real size; api() refuses the send for the others
+    for (const f of await db.filesToSend(token, args.files)) {
+      const size = await storage.size(f.object_path);
+      if (size !== null) await db.fileStored(f.id, size);
+    }
+  }
+  return db.api(token, action, args);
+}
+
+export async function handle(req, db, storage) {
   try {
     if (req.method === "GET") {
       const agent = new URL(req.url).searchParams.get("agent") || "";
@@ -78,7 +115,7 @@ export async function handle(req, db) {
       return json(400, { error: "bad_request", message: "body must be a JSON object with an action" });
     }
     const { action, ...args } = payload;
-    return json(200, await db.api(token, action, args));
+    return json(200, await act(token, action, args, db, storage));
   } catch (e) {
     const known = splitError(e && e.message);
     if (known) return json(HTTP_STATUS[known[0]], { error: known[0], message: known[1] });
