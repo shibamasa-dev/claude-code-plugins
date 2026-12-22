@@ -2,6 +2,11 @@
 
 Change history of the testing plugin. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the `version` in plugin.json.
 
+## [0.8.1] - 2026-12-22
+
+### Changed
+- testcase-generator: the template for project-specific perspectives names the common file by plugin and skill instead of a `${CLAUDE_PLUGIN_ROOT}` path, so no path of one user's machine ends up in the project.
+
 ## [0.8.0] - 2026-12-18
 
 ### Changed

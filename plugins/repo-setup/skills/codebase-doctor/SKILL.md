@@ -37,7 +37,7 @@ digraph doctor {
 - Project type: CLI, web API, library, desktop app, etc.
 - Components: database, external APIs, message queues, etc.
 
-Use Glob and Read on manifest files. Do NOT ask the user — detect automatically. **Two exceptions**: which project, when the repo holds several (Project root above), and project start (1a-start).
+Use Glob and Read on manifest files. Detect the stack from these files instead of asking the user. **Two exceptions**: which project, when the repo holds several (Project root above), and project start (1a-start).
 
 Look for manifests anywhere under the project root (a monorepo's `apps/web/package.json` or `packages/api/go.mod` counts), ignoring `node_modules/`, `.git/`, `vendor/` and build output (`dist/`, `build/`, `target/`). Then pick the mode from the project root's tracked files (`git ls-files` run in that folder lists only its files):
 
@@ -108,7 +108,7 @@ Based on detected stack, select from the check catalog below. Skip checks that d
 
 **Check execution order**: Run Check 1 (AI Agent Guidelines) first — its findings calibrate subsequent checks. Settle Check 6 (Testing) before finalizing any other rating, because a Testing `[FAIL]` adds the `[*]` suffix to every other check (see Check dependencies below). Other checks can run in any order.
 
-**Idempotency (MANDATORY)**: this skill runs repeatedly over a project's life. Never propose what already exists. Read the current state first — installed skills, existing permission entries, existing hooks — and diff against what the phase needs. Report an already-satisfied item as `[PASS]` and propose nothing for it. Never overwrite a hand-written CLAUDE.md, permission list, or hook; propose additions only. One exception: in CLAUDE.md this skill writes and removes only the block it added — its `codebase-doctor:decided-setup` markers, what lies between them, and the one separating blank line it wrote — and never changes any other byte (see `references/decided-setup.md`).
+**Idempotency**: this skill runs repeatedly over a project's life. Never propose what already exists. Read the current state first — installed skills, existing permission entries, existing hooks — and diff against what the phase needs. Report an already-satisfied item as `[PASS]` and propose nothing for it. Never overwrite a hand-written CLAUDE.md, permission list, or hook; propose additions only. One exception: in CLAUDE.md this skill writes and removes only the block it added — its `codebase-doctor:decided-setup` markers, what lies between them, and the one separating blank line it wrote — and never changes any other byte (see `references/decided-setup.md`).
 
 ### Step 3: Run Checks
 
@@ -116,7 +116,7 @@ For each selected check, search the codebase for evidence of implementation. Use
 
 If the detected language has no predefined patterns in `check-patterns.md`, infer patterns from the language's ecosystem (common libraries, idioms). Note `[inferred]` in the report for transparency.
 
-**Check dependencies (MANDATORY)**: If Testing is `[FAIL]` (from `build` on: tests are missing or don't compile/run), you MUST add `[*]` suffix to every other check's rating in both terminal output and report (e.g., `[PASS*]`). This signals that the check result could not be verified by tests. Add a footnote: `[*] Testing is FAIL — result not verified by tests.` This is important because static pattern matching alone cannot guarantee correctness.
+**Check dependencies**: If Testing is `[FAIL]` (from `build` on: tests are missing or don't compile/run), add the `[*]` suffix to every other check's rating in both terminal output and report (e.g., `[PASS*]`). This signals that the check result could not be verified by tests. Add a footnote: `[*] Testing is FAIL — result not verified by tests.` This is important because static pattern matching alone cannot guarantee correctness.
 
 Rate each check:
 
@@ -194,9 +194,9 @@ For each `[FAIL]` and `[WARN]` item, propose a concrete fix (in `design`, only f
 - Where to implement (specific files/locations)
 - Example code snippet (language-appropriate, minimal)
 
-### Step 6: User Review (MANDATORY)
+### Step 6: User Review
 
-**NEVER auto-apply fixes.** Always:
+Apply a fix only after the user approves it:
 1. Present all proposals as a list
 2. Ask the user which fixes to apply
 3. Only implement approved fixes
@@ -363,7 +363,7 @@ These look at how well the project is set up **for agent work**, not at the appl
 - **PASS**: routine commands for this phase run without a prompt
 - **WARN**: settings exist but this phase's commands are missing (e.g. entering `test` with no test-runner entry)
 - **FAIL**: no settings file, or every command prompts
-- **Existing `deny` entries are deliberate restrictions (MANDATORY)**: never propose removing or overriding one. If the phase needs a command that a `deny` blocks, propose a narrower pattern-scoped `allow` and state what the `deny` is protecting against. Example: a project scaffolded from a template may deny whole-suite test runs on purpose (to stop an agent from looping on the full suite) while allowing pattern-scoped runs — entering `test` phase must not undo that
+- **Existing `deny` entries are deliberate restrictions**: never propose removing or overriding one. If the phase needs a command that a `deny` blocks, propose a narrower pattern-scoped `allow` and state what the `deny` is protecting against. Example: a project scaffolded from a template may deny whole-suite test runs on purpose (to stop an agent from looping on the full suite) while allowing pattern-scoped runs — entering `test` phase must not undo that
 - **Fix**: delegate to the `update-config` skill. For entries derived from actual usage, `fewer-permission-prompts` reads the transcripts
 
 #### 13. Project-scoped Skills [L7]
@@ -457,7 +457,7 @@ Whether an application repo's design holds: in `design`, that its pieces exist; 
 
 ## Boundaries with other skills
 
-This skill **audits and proposes; it does not build**. It writes two things on its own initiative: the Decided setup section, only after the user adopts the proposal, and `.claude/architecture.json` (Check 18: created in `design`, kept current later only where it exists), which records where files are and no decision, so a run that cannot ask writes it too. When a fix needs building, hand it to the skill that owns it. Run this one first when the question is "what is missing", then delegate each fix.
+This skill **audits and proposes; it does not build**. Besides its report and the `.context/` exclude line (Step 4), it writes two things on its own initiative: the Decided setup section, only after the user adopts the proposal, and `.claude/architecture.json` (Check 18: created in `design`, kept current later only where it exists), which records where files are and no decision, so a run that cannot ask writes it too. When a fix needs building, hand it to the skill that owns it. Run this one first when the question is "what is missing", then delegate each fix.
 
 | To actually do this | Use | Why not this skill |
 |---|---|---|

@@ -23,7 +23,7 @@ printf -- '---\nname: alpha\nlast_reviewed: "broken value\nreview_after: ????\n-
 
 # resolve the real interpreter first: a pyenv/xcrun shim misbehaves under the fake HOME and writes to stderr
 PY=$(python3 -c 'import sys; print(sys.executable)' 2>/dev/null || echo python3)
-run() { echo '{"hook_event_name":"SessionStart"}' | HOME="$H" CLAUDE_PLUGIN_OPTION_FRESHNESS_TARGETS="${TARGETS:-}" "$PY" "$HOOK" 2>"$H/err"; echo "|exit=$?"; }
+run() { echo "{\"hook_event_name\":\"SessionStart\",\"source\":\"${SOURCE:-startup}\"}" | HOME="$H" CLAUDE_PLUGIN_OPTION_FRESHNESS_TARGETS="${TARGETS:-}" "$PY" "$HOOK" 2>"$H/err"; echo "|exit=$?"; }
 
 echo '=== case 1: expired, unset and broken mixed ==='
 OUT=$(run)
@@ -40,6 +40,13 @@ print("  --- injected context ---")
 for line in ctx.splitlines():
     print("   ", line)
 PY
+
+echo
+echo '=== case 1b: silent after a compaction, listed again on resume ==='
+OUTC=$(SOURCE=compact run)
+[ "$OUTC" = "|exit=0" ] && r=ok || r=ng; echo "  compact -> $r (expect ok: no output, exit=0)"
+OUTR=$(SOURCE=resume run)
+case "$OUTR" in *"rules/expired.md"*) r=ok;; *) r=ng;; esac; echo "  resume -> $r (expect ok)"
 
 echo
 echo '=== case 2: completely silent when everything is fresh ==='

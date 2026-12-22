@@ -2,6 +2,12 @@
 
 Changes to the workflow plugin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are plugin.json's `version`.
 
+## [0.23.1] - 2026-12-22
+
+### Changed
+- knowledge-freshness: the advice after the list is one sentence instead of five lines, and the hook stays silent after a compaction: the list is a reminder, and once per start or resume is enough.
+- issue-ops: the note on what MCP can't do names all three gaps (Status lanes, issue dependencies, field definitions). It said Status lanes were the only one, against the sections above it.
+
 ## [0.23.0] - 2026-12-21
 
 ### Added

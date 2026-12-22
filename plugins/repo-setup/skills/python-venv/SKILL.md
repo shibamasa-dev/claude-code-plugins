@@ -90,4 +90,4 @@ Interrupted builds leave directories under `$(uv cache dir)/builds-v0/`. Those l
 
 ## No hook
 
-This skill has no hook that blocks `uv pip sync` and the like on a shared venv. The `guards` plugin removed such a guard in 0.5.0 (shibamasa-dev/claude-code-plugins#40), so the rule above is kept by this skill, not by a hook.
+No hook blocks `uv pip sync` and the like on a shared venv, so nothing stops the command if you skip the rule above.

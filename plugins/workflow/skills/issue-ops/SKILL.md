@@ -227,4 +227,4 @@ Even after closing, issues are referenced from other issues and other agents (ag
 
 ### Notes
 
-The only thing MCP can't cover is moving Status lanes on the project board (use GraphQL only when needed). Priority and dates are fully handled by Issue Fields (MCP).
+MCP can't move Status lanes on the project board, set issue dependencies (*blocked by*), or create and change field definitions; each section above says what to use instead. Set Priority and dates through Issue Fields with MCP, or with `gh` + GraphQL where MCP shows an approval form.
