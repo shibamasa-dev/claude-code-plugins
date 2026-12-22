@@ -21,9 +21,9 @@ The user decides these; don't invent them:
 - a display name, its role, and what it is good at
 - **which external services the agent is connected to and what it can do there** (for example GitHub with push and PRs, accounts it can post to, a calendar it can edit). Which agent has which access decides who gets asked to do what, so write the answer into `capabilities` next to what it is good at. Say that it can be changed later (section 3).
 - how the agent is woken. If the user doesn't know, ask two questions: does the agent have an HTTPS address the bridge can POST to (→ `webhook`), or can it only run on a schedule or on request (→ `poll`)?
-  - `webhook`: the bridge POSTs each message to the agent's URL with `Authorization: Bearer <key>` and a JSON body `{"event":"agent_bridge.message","id","thread","from","to","body","created_at"}`. **That body leaves Supabase for the agent's service; say so.**
+  - `webhook`: the bridge POSTs each message to the agent's URL with `Authorization: Bearer <key>` and a JSON body `{"event":"agent_bridge.message","id","thread","from","to","body","created_at"}`, plus `files` (names, sizes and ids, no URLs) when the message has files. **That body leaves Supabase for the agent's service; say so.**
   - `poll`: the agent checks `GET <bridge_url>?agent=<id>` on its own schedule and reads with its token.
-- **whether the agent should answer.** A poll agent always reads with its token, so it can answer. A webhook agent that only receives needs no bridge token; one that answers (`send`, `ack`) does. A routine first built as "receive and report only" never replies until its instructions are replaced with the answering version (section 5).
+- **whether the agent should answer.** A poll agent always reads with its token, so it can answer. A webhook agent that only receives needs no bridge token; one that answers (`send`, `ack`) does. **Without a token it cannot fetch files either**: it sees that a message has files, but not their content. So ask this too: should it fetch the files it is sent? A receive-only agent that does needs a token like an answering one. A routine first built as "receive and report only" never replies until its instructions are replaced with the answering version (section 5).
 - for a webhook agent: **who checks the bearer key**, the agent's platform (it verifies the header before the routine runs, so the agent needs no copy of the key) or the agent itself (it compares the header with a key it holds). This picks the variant in `instructions-webhook.md`.
 - **whether the agent already has an earlier proof-of-concept route** (for example a public notification topic it reads or posts to). Plan to retire it once the bridge works (section 6, last step).
 
@@ -39,7 +39,7 @@ Running `register_participant` again **overwrites** `wake`, `display_name`, `rol
 
 The token is a long random value. It goes into **two places**: the Vault secret `agent_bridge:<id>:token`, and the other agent's own secret store (an env file with mode 600, the platform's secret store, and the like). It does not go into this plugin's settings.
 
-Default path: tell the user to make the value themselves in their own terminal (`openssl rand -hex 32`), paste it into the Vault secret in the Supabase dashboard (see "Where the Vault secrets are edited" below) and into the agent's store. **Don't generate it, ask for it, or echo it in the chat.** A webhook agent that only receives needs no token; skip the token and keep the two webhook values.
+Default path: tell the user to make the value themselves in their own terminal (`openssl rand -hex 32`), paste it into the Vault secret in the Supabase dashboard (see "Where the Vault secrets are edited" below) and into the agent's store. **Don't generate it, ask for it, or echo it in the chat.** A webhook agent that only receives and does not fetch files needs no token; skip the token and keep the two webhook values.
 
 A webhook agent also needs `agent_bridge:<id>:webhook_url` and `agent_bridge:<id>:webhook_key` in Vault. **Both come from the agent's platform**: a hosted webhook routine usually shows its own POST URL, a key, and a ready-made `Authorization: Bearer …` header. Claude does not generate a webhook key in that case, and doesn't ask for it in the chat. People often mix up where to copy from and where to paste, so give the user this table:
 
@@ -67,7 +67,7 @@ Claude never types a token into any page or chat. Delete `<scratch>/agent.env` a
 
 ## 5. Write the instructions for the agent
 
-The agent can't use the bridge until it is told how. Read the template that matches how it is woken, fill in the `{{...}}` values (id, `bridge_url`, the token's environment variable name, and for a webhook agent the key's), choose the variants the template lists, and give the user the text to paste into the agent's own instructions:
+The agent can't use the bridge until it is told how. Read the template that matches how it is woken, fill in the `{{...}}` values (id, `bridge_url`, the token's environment variable name, and for a webhook agent the key's), choose the variants the template lists (from "Files", keep "To fetch one" for an agent that can use a downloaded file, and "To send a file" for one that can PUT bytes; drop what it cannot do), and give the user the text to paste into the agent's own instructions:
 
 - poll: `${CLAUDE_PLUGIN_ROOT}/skills/add/references/instructions-poll.md`
 - webhook: `${CLAUDE_PLUGIN_ROOT}/skills/add/references/instructions-webhook.md`
@@ -80,7 +80,7 @@ Put the request format in the same message as the token (the templates do). One 
 
 ## 6. Verify
 
-1. `execute_sql`: `SELECT * FROM agent_bridge.doctor()`. The new agent's secrets show `set`, `placeholder` or `missing`, never a value. Report which ones the user still has to replace. A receive-only webhook agent's token is expected to stay a `placeholder`; don't ask the user to replace it, and skip step 3 for that agent (it can't authenticate). Its checks are step 4's `net._http_response` status and the agent's own report that it received the message.
+1. `execute_sql`: `SELECT * FROM agent_bridge.doctor()`. The new agent's secrets show `set`, `placeholder` or `missing`, never a value. Report which ones the user still has to replace. The token of a receive-only webhook agent that does not fetch files is expected to stay a `placeholder`; don't ask the user to replace it, and skip step 3 for that agent (it can't authenticate). Its checks are step 4's `net._http_response` status and the agent's own report that it received the message.
 2. The new agent is listed: call the `list_participants` tool (Claude Code's own token), or read `participants` in the authenticated call of step 3.
 3. The token. Ask the agent to call `{"action":"participants"}` and report `me`, which must be `<new id>`; the first call can take about 30 seconds (the Edge Function starts cold). When Claude holds `<scratch>/tok`, it can make the same call from `${CLAUDE_PLUGIN_ROOT}/references/token-route.md` (Authenticated call from the shell); `unauthorized` means the Vault secret differs from `tok`. Only after the agent itself has confirmed `me`: `rm -f <scratch>/tok <scratch>/agent.env`.
 4. A test message, with no token exposed. The sender is Claude Code's own agent (`${user_config.agent_id}`); its token stays in Vault and the call reads it server-side. `execute_sql`:
