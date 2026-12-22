@@ -110,8 +110,29 @@ receive FAKE_FILE_NAME='../../escape\..\up.png'
 row 'a name with a path in it is saved in the chosen folder' "$(ls "$W/in")" up.png
 receive FAKE_FILE_NAME=..
 row 'a name that is only dots cannot leave the folder' "$(yesno [ -f "$W/in/file" ])" yes
+receive FAKE_FILE_NAME=.envrc
+row 'a received file is never saved as a hidden file' "$(ls -A "$W/in")" envrc
+long=$(python3 -c 'print("a" * 251 + ".txt")')
+receive FAKE_FILE_NAME="$long"
+python3 "$CALL" download_file "$args" >/dev/null
+row 'a taken name of the longest length is shortened to fit its number' "$(ls "$W/in" | grep -c ' (1).txt$')" 1
 receive FAKE_STORAGE_TRUNCATE=1
 row 'a download cut short is an error and leaves no file' "$(yesno grep -q '^ERROR:' <<<"$out")/$(ls "$W/in" | wc -l | tr -d ' ')" yes/0
+python3 - "$PLUGIN/server" <<'PY'
+import os, sys
+sys.path.insert(0, sys.argv[1])
+sys.dont_write_bytecode = True
+import agent_bridge_mcp as m
+os.environ["AGENT_BRIDGE_URL"] = "https://bridge.example.test:443/functions/v1/agent-bridge"
+m._OPENER = type("Opener", (), {"open": lambda self, req, timeout: "opened"})()
+def reached(url):
+    try:
+        return m.open_signed(url, "x") == "opened"
+    except m.BridgeError:
+        return False
+print("  a bridge_url with the default port written out matches a URL without it -> %s (expect True)" % reached("https://bridge.example.test/storage/x"))
+print("  another port does not -> %s (expect False)" % reached("https://bridge.example.test:8443/storage/x"))
+PY
 # localhost is the same server, so an upload that ignored the check would work
 fake_with FAKE_STORAGE_HOST=localhost
 out=$(python3 "$CALL" send_message "$(send_args alpha "$PNG")")

@@ -37,14 +37,15 @@ LANGUAGE sql IMMUTABLE SET search_path = '' AS $$
   SELECT '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
 $$;
 
--- The bucket. An existing one is left as it is, but the bridge refuses to put files in a public one.
+-- The bucket. An existing one is left as it is, but it must be private and stop uploads at the size limit itself.
 INSERT INTO storage.buckets (id, name, public, file_size_limit)
 VALUES ('agent-bridge-files', 'agent-bridge-files', false, agent_bridge.max_file_bytes())
 ON CONFLICT (id) DO NOTHING;
 DO $$
 BEGIN
-  IF EXISTS (SELECT 1 FROM storage.buckets WHERE id = 'agent-bridge-files' AND public) THEN
-    RAISE EXCEPTION 'the Storage bucket agent-bridge-files already exists and is public; make it private or remove it first';
+  IF EXISTS (SELECT 1 FROM storage.buckets WHERE id = 'agent-bridge-files'
+             AND (public OR file_size_limit IS NULL OR file_size_limit > agent_bridge.max_file_bytes())) THEN
+    RAISE EXCEPTION 'the Storage bucket agent-bridge-files already exists and is public or allows files over 50 MB; make it private with a 50 MB limit, or remove it';
   END IF;
 END $$;
 

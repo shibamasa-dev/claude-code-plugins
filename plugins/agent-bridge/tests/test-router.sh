@@ -23,18 +23,20 @@ const db = {
   async filesDeleted(ids) { calls.push(["filesDeleted", ids]); expired = []; },
 };
 let expired = [];
+let pending;  // the clean-up the last request left in the background
 let removeFails = false;
+let removeGate;
 const storage = {
   async uploadUrl(path) { return "https://x.supabase.co/up/" + path; },
   async downloadUrl(path) { return "https://x.supabase.co/down/" + path; },
   async size(path) { return path === "gone" ? null : 115799; },
-  async remove(paths) { if (removeFails) throw new Error("storage is down"); calls.push(["remove", paths]); },
+  async remove(paths) { await removeGate; if (removeFails) throw new Error("storage is down"); calls.push(["remove", paths]); },
 };
 const U = "https://x.supabase.co/functions/v1/agent-bridge";
 const post = (body, token = "good") =>
   new Request(U, { method: "POST", headers: token ? { Authorization: "Bearer " + token } : {}, body });
 const show = async (name, req) => {
-  const r = await handle(req, db, storage);
+  const r = await handle(req, db, storage, (p) => { pending = p; });
   const j = await r.json();
   console.log(name, r.status, j.error || "-");
   return j;
@@ -74,9 +76,14 @@ expired = [{ id: "e1", object_path: "old1" }, { id: "e2", object_path: "old2" }]
 removeFails = true;
 calls.length = 0;
 await show("upload_dirty", post('{"action":"file_upload","name":"a.png","size":5}'));
+await pending;
 say("kept", String(calls.some((c) => c[0] === "filesDeleted")));
 removeFails = false;
-await show("upload_clean", post('{"action":"file_upload","name":"a.png","size":5}'));
+let open;
+removeGate = new Promise((r) => { open = r; });
+await show("upload_clean", post('{"action":"file_upload","name":"a.png","size":5}'));  // hangs here if it waits for remove()
+open();
+await pending;
 say("cleaned", calls.filter((c) => c[0] === "remove" || c[0] === "filesDeleted"));
 console.log("args_passed", JSON.stringify(api[3]) === '{"limit":5}' ? "yes" : "no");
 JS
@@ -107,3 +114,4 @@ row 'a send without files is one call, as before' "$(val plain_calls)" api
 row 'a failing clean-up does not fail the upload' "$(yesno [ "$(st upload_dirty)" = 200_- ])" yes
 row 'and the files stay listed as expired' "$(val kept)" false
 row 'the next upload removes exactly the recorded objects, then marks them' "$(yesno [ "$(val cleaned)" = '[["remove",["old1","old2"]],["filesDeleted",["e1","e2"]]]' ])" yes
+row 'the answer does not wait for the clean-up' "$(yesno [ "$(st upload_clean)" = 200_- ])" yes

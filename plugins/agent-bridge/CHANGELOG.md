@@ -9,7 +9,7 @@ Changes to the agent-bridge plugin. The format follows [Keep a Changelog](https:
 - API: `file_upload`, `file_url`, and `files` on `send`. `inbox` and the webhook payload list a message's files. A message without files looks exactly as before
 - MCP server: `files` (local paths) on `send_message`, and the tool `download_file`, which never overwrites a file
 - Expired files are deleted during ordinary uploads, so there is no scheduled job. Only objects the bridge recorded are deleted
-- `add` skill: the poll and webhook instruction texts explain files. A receive-only webhook agent has no token and cannot fetch them
+- `add` skill: the poll and webhook instruction texts explain files. A webhook agent without a token sees the list but cannot fetch them
 
 ### Upgrading
 - An existing bridge needs the migration `0002_files.sql` and the function deployed again: ask Claude to update the bridge (`setup` skill). Messages are kept. Until then, sending without files works as before and sending with files says the bridge needs the update

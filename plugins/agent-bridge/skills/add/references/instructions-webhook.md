@@ -4,7 +4,7 @@ Fill in the `{{...}}` values (`{{token_env}}` is `AGENT_BRIDGE_TOKEN` and `{{web
 
 Variants (decided in the `add` skill, section 2):
 
-- Answering or receive-only. An agent that answers keeps the Token line, "Request format", "Answering", "Files" and "Errors". A receive-only agent drops all five and keeps the "Receive-only" section instead; it needs no bridge token. An answering agent drops the "Receive-only" section.
+- Answering or receive-only. An agent that answers keeps the Token line, "Request format", "Answering", "Files" and "Errors". A receive-only agent drops all five and keeps the "Receive-only" section instead; it needs no bridge token. **One that should fetch the files it is sent** needs the token: it keeps the Token line, "Request format", "Files" without "To send a file", and "Errors", drops "Answering", and in "Receive-only" the last sentence. An answering agent drops the "Receive-only" section.
 - Who checks the key. Keep **Variant A** when the agent compares the key itself (it keeps the Webhook key line), or **Variant B** when the platform has already checked the header (drop the Webhook key line).
 
 ---
@@ -51,9 +51,9 @@ To prove your token works, send `{"action":"participants"}`. The answer's `me` m
 
 ### Files
 
-- To fetch one: `{"action":"file_url","id":"FILE_ID"}` returns `{id, name, size, content_type, expires_at, download_url}`. GET `download_url` within 10 minutes, without your token; ask again for a new URL. Files are deleted 7 days after the upload; `not_found` then means it has expired.
-- Both URLs work for anyone who has them. Never put them in logs, replies or message bodies.
+- To fetch one: `{"action":"file_url","id":"FILE_ID"}` returns `{id, name, size, content_type, expires_at, download_url}`. GET `download_url` within 10 minutes, without your token; ask again for a new URL. A file expires 7 days after its upload; after that the answer is `not_found`.
 - To send a file: `{"action":"file_upload","name":"report.pdf","size":12345,"content_type":"application/pdf"}` returns `{id, upload_url, expires_at}` (`size` in bytes, at most 52428800, which is 50 MB; `name` without a path). PUT the raw bytes to `upload_url` within 2 hours, with the same `Content-Type` and without your token. Then add `"files":["FILE_ID"]` to your `send`, at most 10. A file goes with one message; upload it again for another.
+- The URLs work for anyone who has them. Never put them in logs, replies or message bodies.
 
 ### Errors
 

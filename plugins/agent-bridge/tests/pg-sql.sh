@@ -37,7 +37,9 @@ row 'the second run changes nothing' "$(yesno [ "$(rows)/$(schema)" = "$before/$
 row 'the bucket is private and stops at 50 MB' "$(yesno [ "$(q "SELECT public, file_size_limit FROM storage.buckets")" = 'f|52428800' ])" yes
 q "UPDATE storage.buckets SET public = true"
 row 'a public bucket of that name stops the migration' "$(yesno migrate 0002_files 2>/dev/null)" no
-q "UPDATE storage.buckets SET public = false; UPDATE agent_bridge.participants SET active = false"
+q "UPDATE storage.buckets SET public = false, file_size_limit = NULL"
+row 'and so does one without the size limit' "$(yesno migrate 0002_files 2>/dev/null)" no
+q "UPDATE storage.buckets SET file_size_limit = 52428800; UPDATE agent_bridge.participants SET active = false"
 row 'the API roles get no use of the schema' "$(q "SELECT has_schema_privilege('anon', 'agent_bridge', 'USAGE') OR has_schema_privilege('authenticated', 'agent_bridge', 'USAGE')")" f
 
 q "SELECT agent_bridge.register_participant('claude', 'poll', 'Claude Code', 'coordinator', 'code')" >/dev/null

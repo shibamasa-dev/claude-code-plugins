@@ -71,4 +71,6 @@ const storage = {
   },
 };
 
-Deno.serve((req: Request) => handle(req, db, storage));
+declare const EdgeRuntime: { waitUntil(promise: Promise<unknown>): void };
+
+Deno.serve((req: Request) => handle(req, db, storage, (p: Promise<unknown>) => EdgeRuntime.waitUntil(p)));

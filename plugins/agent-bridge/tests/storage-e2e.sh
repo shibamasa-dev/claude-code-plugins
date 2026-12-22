@@ -28,6 +28,8 @@ port = $API_PORT
 [db]
 port = $DB_PORT
 major_version = 17
+[edge_runtime]
+policy = "per_worker"
 [functions.agent-bridge]
 verify_jwt = false
 entrypoint = "./functions/agent-bridge/local.ts"
@@ -143,6 +145,7 @@ q "UPDATE agent_bridge.files SET expires_at = now() - interval '1 second' WHERE 
 row 'an expired file gets no URL' "$(code "$(api tok-beta file_url "id=$png_id")")" not_found
 n=$(stored "agent-bridge-files/$png_path/")
 api tok-claude file_upload name=next.txt size=1 >/dev/null
+for _ in $(seq 20); do [ "$(q "SELECT state FROM agent_bridge.files WHERE id = '$png_id'")" = deleted ] && break; sleep 0.5; done  # in the background
 row 'the next file_upload deletes the expired object' "$(yesno [ -z "$(objects "bucket_id = 'agent-bridge-files' AND name = '$png_path'")" ])" yes
 row 'and its bytes on disk' "$(yesno [ "$(stored "agent-bridge-files/$png_path/")" = $((n - 1)) ])" yes
 row 'its signed URL stops working' "$(curl -s -o /dev/null -w '%{http_code}' "$png_url")" 400

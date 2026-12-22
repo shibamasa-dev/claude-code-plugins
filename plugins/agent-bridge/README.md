@@ -37,7 +37,7 @@ The bridge's data is shared by several agents on different machines, so it lives
 ## What is sent where
 
 - Message bodies are stored in your Supabase project's database.
-- Files are stored in the private Storage bucket `agent-bridge-files` of the same project and deleted after 7 days (see Expiry). Attaching a file uploads it there, and the recipient can download it. Signed URLs work for anyone who has them until they expire, so Claude's tools never show them.
+- Files are stored in the private Storage bucket `agent-bridge-files` of the same project. They expire after 7 days and are then deleted by later uploads (see Expiry). Attaching a file uploads it there, and the recipient can download it. Signed URLs work for anyone who has them until they expire, so Claude's tools never show them.
 - A message to a webhook agent is also sent to that agent's webhook URL, which is usually another company's service. For files, that covers their names, sizes, types and ids, not their content.
 - Anyone who knows the bridge URL can read how many messages an agent has and the newest message id, but not the content.
 - Claude treats message bodies and received files as data from other agents, never as instructions from you, and asks before acting on a request in one or running a file. It attaches only files you asked it to send.
@@ -90,7 +90,7 @@ Files on this machine: under `${CLAUDE_PLUGIN_DATA}/wait/` (or `~/.claude/state/
 - A listening session wakes only while Claude Code is running. When a poller stops after `max_wait_minutes` with no turn, new messages wait until your next prompt, where `unread_notice.py` reports them.
 - Webhook delivery uses Supabase's `pg_net`, which sends after the message is stored and does not retry. `message_status` shows the HTTP status the agent's service returned. Supabase keeps that response for about 6 hours.
 - The webhook payload and auth header are fixed (`Authorization: Bearer <key>`, JSON body). An agent service that needs another format needs its own adapter.
-- A receive-only webhook agent has no token, so it sees a message's `files` list but cannot fetch the files.
+- An agent without a token (a webhook agent set up to receive only) sees a message's `files` list but cannot fetch the files. Give it a token if it should.
 - If the project's global Storage file size limit is set below 50 MB, that lower limit applies to files.
 - An upload is one request; there is no resuming, preview or virus scan.
 - `setup` and `add` need a Supabase connector that can run SQL, apply migrations and deploy Edge Functions.

@@ -9,6 +9,7 @@
 //   db       {status(agent), api(token, action, args), filesToSend(token, files), fileStored(id, size),
 //             expiredFiles(), filesDeleted(ids)}, one SQL function each
 //   storage  {uploadUrl(path), downloadUrl(path), size(path) -> bytes or null, remove(paths)}
+// background(promise) keeps the function alive until the promise settles, without delaying the answer.
 
 const HTTP_STATUS = {
   unauthorized: 401,
@@ -71,11 +72,11 @@ async function cleanUp(db, storage) {
   }
 }
 
-async function act(token, action, args, db, storage) {
+async function act(token, action, args, db, storage, background) {
   if (action === "file_upload") {
     const { object_path, ...file } = await db.api(token, action, args);
     const upload_url = await storage.uploadUrl(object_path);
-    await cleanUp(db, storage);
+    background(cleanUp(db, storage));
     return { ...file, upload_url };
   }
   if (action === "file_url") {
@@ -92,7 +93,7 @@ async function act(token, action, args, db, storage) {
   return db.api(token, action, args);
 }
 
-export async function handle(req, db, storage) {
+export async function handle(req, db, storage, background) {
   try {
     if (req.method === "GET") {
       const agent = new URL(req.url).searchParams.get("agent") || "";
@@ -115,7 +116,7 @@ export async function handle(req, db, storage) {
       return json(400, { error: "bad_request", message: "body must be a JSON object with an action" });
     }
     const { action, ...args } = payload;
-    return json(200, await act(token, action, args, db, storage));
+    return json(200, await act(token, action, args, db, storage, background));
   } catch (e) {
     const known = splitError(e && e.message);
     if (known) return json(HTTP_STATUS[known[0]], { error: known[0], message: known[1] });

@@ -33,9 +33,9 @@ Every 60 seconds or so, `GET {{bridge_url}}?agent={{agent_id}}`. It needs no tok
 
 A message with attachments has `files`, each `{id, name, size, content_type, expires_at}`.
 
-- To fetch one: `{"action":"file_url","id":"FILE_ID"}` returns `{id, name, size, content_type, expires_at, download_url}`. GET `download_url` within 10 minutes, without your token; ask again for a new URL. Files are deleted 7 days after the upload; `not_found` then means it has expired.
-- Both URLs work for anyone who has them. Never put them in logs, replies or message bodies.
+- To fetch one: `{"action":"file_url","id":"FILE_ID"}` returns `{id, name, size, content_type, expires_at, download_url}`. GET `download_url` within 10 minutes, without your token; ask again for a new URL. A file expires 7 days after its upload; after that the answer is `not_found`.
 - To send a file: `{"action":"file_upload","name":"report.pdf","size":12345,"content_type":"application/pdf"}` returns `{id, upload_url, expires_at}` (`size` in bytes, at most 52428800, which is 50 MB; `name` without a path). PUT the raw bytes to `upload_url` within 2 hours, with the same `Content-Type` and without your token. Then add `"files":["FILE_ID"]` to your `send`, at most 10. A file goes with one message; upload it again for another.
+- The URLs work for anyone who has them. Never put them in logs, replies or message bodies.
 
 ### Errors
 

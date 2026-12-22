@@ -11,6 +11,7 @@ sent anywhere else. Standard library only.
 """
 from __future__ import annotations
 
+import errno
 import http.client
 import json
 import mimetypes
@@ -138,6 +139,8 @@ TOKEN_MISSING = (
     "plugin's settings only if that does not help"
 )
 
+NO_FILES_YET = "this bridge does not support files yet: update it with the setup skill"
+
 ACTIONS = {
     "send_message": "send",
     "check_inbox": "inbox",
@@ -204,9 +207,7 @@ def call_bridge(action: str, args: dict) -> dict:
             ) from None
         try:
             err = json.loads(e.read().decode("utf-8"))
-            hint = ""
-            if "unknown action file_" in str(err.get("message")):
-                hint = "; this bridge was built before file support, update it with the setup skill"
+            hint = f" ({NO_FILES_YET})" if "unknown action file_" in str(err.get("message")) else ""
             raise BridgeError(f"{err.get('error', 'http_' + str(e.code))}: {err.get('message', '')}{hint}") from None
         except (ValueError, AttributeError):
             raise BridgeError(f"http_{e.code}: the bridge answered with a non-JSON error") from None
@@ -214,12 +215,14 @@ def call_bridge(action: str, args: dict) -> dict:
         raise BridgeError(f"unreachable: could not reach the bridge ({e}); nothing was sent elsewhere") from None
 
 
-def open_signed(url: str, what: str, **request):
+def open_signed(url, what: str, **request):
     """Open a Storage URL the bridge signed, only when it is on the bridge's own host. Errors never show the URL:
     whoever has it can use it."""
     def origin(u):
         p = urllib.parse.urlsplit(u)
-        return p.scheme, p.hostname, p.port
+        return p.scheme, p.hostname, p.port or {"https": 443, "http": 80}.get(p.scheme)
+    if not url:  # the schema was updated, the function was not
+        raise BridgeError(f"{what}: {NO_FILES_YET}")
     try:
         same = origin(url) == origin(setting("AGENT_BRIDGE_URL"))
     except ValueError:
@@ -246,7 +249,7 @@ def upload(path: str) -> str:
         content_type = mimetypes.guess_type(name)[0] or "application/octet-stream"
         ticket = call_bridge("file_upload", {"name": name, "size": size, "content_type": content_type})
         # With Content-Length set, urllib sends the open file in blocks instead of reading it into memory
-        with open_signed(ticket["upload_url"], f"uploading {name}", data=f, method="PUT",
+        with open_signed(ticket.get("upload_url"), f"uploading {name}", data=f, method="PUT",
                          headers={"Content-Type": content_type, "Content-Length": str(size)}):
             return ticket["id"]
 
@@ -265,14 +268,19 @@ def send_message(args: dict) -> dict:
 
 
 def create_new(folder: str, name: str):
-    """Open a new file for writing in folder; a name already taken gets " (1)", " (2)", ... before its extension."""
+    """Open a new file for writing in folder; a name already taken gets " (1)", " (2)", ... before its extension, and
+    one too long for this file system is shortened."""
     stem, ext = os.path.splitext(name)
     n = 0
     while True:
         try:
-            return open(os.path.join(folder, f"{stem} ({n}){ext}" if n else name), "xb")
+            return open(os.path.join(folder, f"{stem} ({n}){ext}" if n else stem + ext), "xb")
         except FileExistsError:
             n += 1
+        except OSError as e:
+            if e.errno != errno.ENAMETOOLONG or len(stem) < 2:
+                raise
+            stem = stem[:-1]
 
 
 def download_file(args: dict) -> dict:
@@ -280,11 +288,10 @@ def download_file(args: dict) -> dict:
     if not os.path.isabs(folder) or not os.path.isdir(folder):
         raise BridgeError(f"not a folder, or not an absolute path: {folder}")
     info = call_bridge("file_url", {"id": args.get("id")})
-    # The name comes from another agent: keep the last path component only, without control characters
-    name = re.sub(r"[\x00-\x1f\x7f]", "", re.split(r"[/\\]", str(info["name"]))[-1])
-    if name in ("", ".", ".."):
-        name = "file"
-    with open_signed(info["download_url"], f"downloading {name}") as resp:
+    # The name comes from another agent: keep the last path component only, without control characters or leading
+    # dots (a hidden file such as .envrc could be picked up by a tool without the user noticing it)
+    name = re.sub(r"[\x00-\x1f\x7f]", "", re.split(r"[/\\]", str(info["name"]))[-1]).lstrip(".") or "file"
+    with open_signed(info.get("download_url"), f"downloading {name}") as resp:
         try:
             out = create_new(folder, name)
         except OSError as e:
