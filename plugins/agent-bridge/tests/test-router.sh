@@ -81,8 +81,11 @@ say("kept", String(calls.some((c) => c[0] === "filesDeleted")));
 removeFails = false;
 let open;
 removeGate = new Promise((r) => { open = r; });
-await show("upload_clean", post('{"action":"file_upload","name":"a.png","size":5}'));  // hangs here if it waits for remove()
+const answer = show("upload_clean", post('{"action":"file_upload","name":"a.png","size":5}'));
+const first = await Promise.race([answer.then(() => "yes"), new Promise((r) => setTimeout(r, 2000, "no"))]);
+say("answered_first", first);  // "no" when the answer waits for remove(), which is still held back
 open();
+await answer;
 await pending;
 say("cleaned", calls.filter((c) => c[0] === "remove" || c[0] === "filesDeleted"));
 console.log("args_passed", JSON.stringify(api[3]) === '{"limit":5}' ? "yes" : "no");
@@ -114,4 +117,4 @@ row 'a send without files is one call, as before' "$(val plain_calls)" api
 row 'a failing clean-up does not fail the upload' "$(yesno [ "$(st upload_dirty)" = 200_- ])" yes
 row 'and the files stay listed as expired' "$(val kept)" false
 row 'the next upload removes exactly the recorded objects, then marks them' "$(yesno [ "$(val cleaned)" = '[["remove",["old1","old2"]],["filesDeleted",["e1","e2"]]]' ])" yes
-row 'the answer does not wait for the clean-up' "$(yesno [ "$(st upload_clean)" = 200_- ])" yes
+row 'the answer does not wait for the clean-up' "$(val answered_first)" yes

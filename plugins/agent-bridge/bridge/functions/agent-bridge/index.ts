@@ -36,14 +36,16 @@ const db = {
 
 // The secret key: SUPABASE_SECRET_KEYS is a JSON object of named keys; a project that has only the legacy keys gets
 // SUPABASE_SERVICE_ROLE_KEY instead. https://supabase.com/docs/guides/functions/secrets
-const secretKeys = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") || "{}");
-const key = secretKeys.default ?? Object.values(secretKeys)[0] ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+function storageKey() {
+  const keys = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") || "{}");
+  return keys.default ?? Object.values(keys)[0] ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+}
 const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
 // Set only where SUPABASE_URL is an address inside Docker (a self-hosted or local stack)
 const publicUrl = Deno.env.get("SUPABASE_PUBLIC_URL") || supabaseUrl;
 // Made on use, so a problem with the key can only fail calls that involve files
 const bucket = () =>
-  createClient(supabaseUrl, key, { auth: { persistSession: false, autoRefreshToken: false } }).storage.from("agent-bridge-files");
+  createClient(supabaseUrl, storageKey(), { auth: { persistSession: false, autoRefreshToken: false } }).storage.from("agent-bridge-files");
 const DOWNLOAD_URL_SECONDS = 600;
 
 const storage = {

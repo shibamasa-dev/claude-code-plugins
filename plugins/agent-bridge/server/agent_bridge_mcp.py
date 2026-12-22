@@ -233,7 +233,7 @@ def open_signed(url, what: str, **request):
         return _OPENER.open(urllib.request.Request(url, **request), timeout=TRANSFER_TIMEOUT_S)
     except urllib.error.HTTPError as e:
         raise BridgeError(f"{what}: Storage answered HTTP {e.code}") from None
-    except (urllib.error.URLError, OSError, ValueError) as e:
+    except (urllib.error.URLError, OSError, ValueError, http.client.HTTPException) as e:
         raise BridgeError(f"{what}: could not reach Storage ({getattr(e, 'reason', type(e).__name__)})") from None
 
 

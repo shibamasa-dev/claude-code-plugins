@@ -66,7 +66,7 @@ Claude Code（このプラグイン）─┐                        ┌─> webh
 
 ## ツール
 
-同梱の MCP サーバー（`bridge`）が持つツールは `send_message`・`check_inbox`・`mark_read`・`list_participants`・`message_status`・`download_file` の 6 つ。どれもブリッジへの HTTPS 呼び出し 1 回で、ファイルがあればその転送が加わる。`send_message` は `files` に手元のパスを受け取り、`download_file` は選んだフォルダに、既存のファイルを上書きせずに保存する。手元には何もキャッシュしない。
+同梱の MCP サーバー（`bridge`）が持つツールは `send_message`・`check_inbox`・`mark_read`・`list_participants`・`message_status`・`download_file` の 6 つ。どれもブリッジへの HTTPS 呼び出し 1 回。ファイルがあるとその分が増える。`send_message` は `files` に手元のパスを受け取り、1 ファイルにつき呼び出しとアップロードが 1 回ずつ加わる。`download_file` はファイルをダウンロードし、選んだフォルダに、既存のファイルを上書きせずに保存する。手元には何もキャッシュしない。
 
 ## フック
 

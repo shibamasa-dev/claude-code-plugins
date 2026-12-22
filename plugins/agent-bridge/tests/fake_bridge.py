@@ -8,6 +8,7 @@ with the response keys in fixtures/contract.json. Participants (all poll type) a
 FAKE_BRIDGE_AGENTS, "id=token,id=token". FAKE_BRIDGE_DOWN=1 makes every request answer 503.
 It also stands in for Storage: PUT and GET /storage/<file id> hold the bytes in memory.
   FAKE_BRIDGE_NO_FILES=1       a bridge from before files: the two file actions are unknown
+  FAKE_BRIDGE_NO_URLS=1        the schema was updated but the function was not: file answers have no URL
   FAKE_STORAGE_HOST=<host>     the host the signed URLs name (default 127.0.0.1, the bridge's own)
   FAKE_STORAGE_TRUNCATE=1      downloads end after half of the bytes
   FAKE_FILE_NAME=<name>        the name file_url and inbox give for every file, whatever the sender said
@@ -57,6 +58,8 @@ def api(me, action, a, port):
         fid = str(uuid.uuid4())
         FILES[fid] = {"owner": me, "message": None, "bytes": None,
                       "info": {"name": a["name"], "size": a["size"], "content_type": a["content_type"], "expires_at": now()}}
+        if os.environ.get("FAKE_BRIDGE_NO_URLS") == "1":
+            return {"id": fid, "expires_at": now(), "object_path": "p"}
         return {"id": fid, "expires_at": now(), "upload_url": storage_url(fid, port)}
     if action == "file_url":
         f = FILES.get(a.get("id"))

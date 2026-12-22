@@ -52,7 +52,7 @@ The bridge's data is shared by several agents on different machines, so it lives
 
 ## Tools
 
-The bundled MCP server (`bridge`): `send_message`, `check_inbox`, `mark_read`, `list_participants`, `message_status`, `download_file`. Each is one HTTPS call to the bridge, plus the transfers for files: `send_message` takes local paths in `files`, and `download_file` saves a file into a folder you choose without overwriting anything. Nothing is cached locally.
+The bundled MCP server (`bridge`): `send_message`, `check_inbox`, `mark_read`, `list_participants`, `message_status`, `download_file`. Each is one HTTPS call to the bridge. Files add to that: `send_message` takes local paths in `files` and makes one more call and one upload per file, and `download_file` downloads the file and saves it into a folder you choose without overwriting anything. Nothing is cached locally.
 
 ## Hooks
 

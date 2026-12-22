@@ -131,6 +131,12 @@ def reached(url):
     except m.BridgeError:
         return False
 print("  a bridge_url with the default port written out matches a URL without it -> %s (expect True)" % reached("https://bridge.example.test/storage/x"))
+m._OPENER = m.urllib.request.build_opener(m._NoRedirect)
+try:
+    m.open_signed("https://bridge.example.test/a b?token=t0k", "x")
+except Exception as e:
+    print("  a URL that cannot be opened is an error without the URL -> %s (expect True)" % (isinstance(e, m.BridgeError) and "t0k" not in str(e)))
+m._OPENER = type("Opener", (), {"open": lambda self, req, timeout: "opened"})()
 print("  another port does not -> %s (expect False)" % reached("https://bridge.example.test:8443/storage/x"))
 PY
 # localhost is the same server, so an upload that ignored the check would work
@@ -141,5 +147,8 @@ row 'and the error does not show the URL' "$(yesno not grep -q '/storage/' <<<"$
 fake_with FAKE_BRIDGE_NO_FILES=1
 out=$(python3 "$CALL" send_message "$(send_args alpha "$PNG")")
 row 'a bridge from before files points to the setup skill' "$(yesno grep -q '^ERROR: bad_request.*setup' <<<"$out")" yes
+fake_with FAKE_BRIDGE_NO_URLS=1
+out=$(python3 "$CALL" send_message "$(send_args alpha "$PNG")")
+row 'and so does one whose function was not deployed again after the migration' "$(yesno grep -q '^ERROR:.*setup' <<<"$out")" yes
 stop_fake
 rm -rf "$W"

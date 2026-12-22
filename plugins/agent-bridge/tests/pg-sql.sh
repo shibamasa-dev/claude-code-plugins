@@ -153,6 +153,14 @@ out=$(api tok-claude send "$args")
 row 'send with a file answers with the same keys as without' "$(yesno keys_match send "$out")" yes
 row 'a file is sent once' "$(api_err tok-claude send "$args")" not_found
 inbox=$(api tok-beta inbox '{"thread":"files"}')
+# Two sends of one file at once: the first holds its transaction open while the second starts, in another thread
+race=$(upload tok-claude "$png"); stored "$race" 1
+one=$(send_with beta race-1 "\"$race\""); two=$(send_with beta race-2 "\"$race\"")
+psql "$URL" -X -q -v ON_ERROR_STOP=1 -c "BEGIN; SELECT agent_bridge.api('tok-claude', 'send', '$one'::jsonb); SELECT pg_sleep(3); COMMIT" >/dev/null & first=$!
+sleep 1
+row 'a send that races another for the same file is not_found' "$(api_err tok-claude send "$two")" not_found
+wait "$first"
+row 'and only the first message is stored' "$(q "SELECT string_agg(thread_id, ',') FROM agent_bridge.messages WHERE thread_id LIKE 'race-%'")" race-1
 row 'a message without files has the 0.2.3 keys only' "$(yesno keys_match inbox_message "$(jget "$inbox" 'json.dumps(d["messages"][0])')")" yes
 row 'a message with files adds the list' "$(yesno keys_match inbox_message_with_files "$(jget "$inbox" 'json.dumps(d["messages"][1])')")" yes
 f=$(jget "$inbox" 'json.dumps(d["messages"][1]["files"][0])')

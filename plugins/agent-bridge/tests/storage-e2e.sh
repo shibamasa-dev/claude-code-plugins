@@ -104,12 +104,12 @@ row 'the poll agent uploads the bytes with a plain PUT' "$(put "$pdf_put" "$FILE
 row 'another agent cannot attach that file' "$(code "$(send_pdf tok-gamma gamma)")" not_found
 row 'the refused sends stored no message' "$(yesno [ "$(messages)" = "$n" ])" yes
 row 'then the send goes through' "$(code "$(send_pdf tok-beta files)")" none
+row 'the object cannot be replaced through the upload URL after the send' \
+  "$(put "$pdf_put" "$FILES/screenshot.png" image/png 'x-upsert: true')" 400
 pdf=$(jget "$(inbox)" 'json.dumps(d["messages"][0]["files"][0])')
 row 'Claude Code sees the name, size and type' "$(yesno [ "$(jget "$pdf" '(d["name"], d["size"], d["content_type"])')" = "('$name', $size, 'application/pdf')" ])" yes
 mcp download_file "id=$pdf_id" "folder=$W/in" >/dev/null
 row 'and downloads the same bytes under that name' "$(yesno [ "$(sha "$W/in/$name")" = "$(sha "$FILES/document.pdf")" ])" yes
-row 'the object cannot be replaced through the upload URL after the send' \
-  "$(put "$pdf_put" "$FILES/screenshot.png" image/png 'x-upsert: true')" 400
 
 # Refusals
 row 'a third agent gets no URL for the file' "$(code "$(api tok-gamma file_url "id=$pdf_id")")" not_found
