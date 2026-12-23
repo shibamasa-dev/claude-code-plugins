@@ -108,7 +108,7 @@
         ]
       },
       {
-        "matcher": "^Artifact$",
+        "matcher": "^(Artifact|mcp__claude-artifacts__(publish_files|publish_version|edit_version|create_from_type|list_artifacts))$",
         "hooks": [
           {
             "type": "command",

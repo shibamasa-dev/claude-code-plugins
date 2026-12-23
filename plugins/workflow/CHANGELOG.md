@@ -2,6 +2,11 @@
 
 Changes to the workflow plugin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are plugin.json's `version`.
 
+## [0.23.2] - 2026-12-23
+
+### Fixed
+- artifact-ledger: Artifacts published through the `claude-artifacts` MCP server (`publish_files`, `publish_version`, `edit_version`, `create_from_type`) are recorded in `.artifacts/ledger.jsonl`, and `list_artifacts` syncs the update dates of ids already there. The hook ran for the built-in `Artifact` tool only (#256).
+
 ## [0.23.1] - 2026-12-22
 
 ### Changed

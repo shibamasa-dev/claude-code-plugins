@@ -1,0 +1,131 @@
+{
+ "publish_files_new": {
+  "tool_name": "mcp__claude-artifacts__publish_files",
+  "tool_input": {
+   "files": [
+    {
+     "as": "index.html",
+     "path": "__ROOT__/site/index.html"
+    }
+   ],
+   "title": "Sample page 0",
+   "icon": "chart"
+  },
+  "tool_response": [
+   {
+    "type": "text",
+    "text": "{\"contract\": \"0.0.0\", \"favicon\": \"\", \"folder_audience\": \"owner\", \"history\": [\"1700000000-0003\"], \"icon\": \"chart\", \"minContract\": \"0.0.0\", \"own_file_count\": 1, \"preferredContract\": \"0.2.103\", \"read\": \"owner\", \"seq\": 1, \"slug\": \"00000000-0000-4000-8000-000000000002\", \"title\": \"Sample page 2\", \"updated_at\": \"2026-01-02T03:04:05Z\", \"url\": \"https://claude.ai/artifact/SampleShortId000000002\", \"version\": \"1700000000-0003\", \"wake\": {\"reason\": \"no_address\", \"state\": \"not_armed\"}}"
+   },
+   {
+    "type": "text",
+    "text": "A plain-text note."
+   }
+  ]
+ },
+ "publish_files_update": {
+  "tool_name": "mcp__claude-artifacts__publish_files",
+  "tool_input": {
+   "slug": "00000000-0000-4000-8000-000000000001",
+   "base_version": "1700000000-0002",
+   "mode": "patch",
+   "label": "sample label",
+   "files": [
+    {
+     "as": "project/note-3.txt",
+     "path": "__ROOT__/site/project/note-3.txt"
+    },
+    {
+     "as": "project/note-5.txt",
+     "path": "__ROOT__/site/project/note-5.txt"
+    }
+   ]
+  },
+  "tool_response": [
+   {
+    "type": "text",
+    "text": "{\"authorship_notice\": \"sample authorship_notice\", \"appliedOver\": \"1700000000-0002\", \"contract\": \"0.2.47\", \"folder_audience\": \"owner\", \"history\": [\"1700000000-0007\", \"1700000000-0002\"], \"minContract\": \"0.0.0\", \"own_file_count\": 51, \"preferredContract\": \"0.2.103\", \"read\": \"owner\", \"seq\": 3, \"slug\": \"00000000-0000-4000-8000-000000000001\", \"updated_at\": \"2026-01-02T03:04:05Z\", \"url\": \"https://claude.ai/artifact/SampleShortId000000001\", \"version\": \"1700000000-0007\", \"wake\": {\"reason\": \"no_address\", \"state\": \"not_armed\"}}"
+   },
+   {
+    "type": "text",
+    "text": "A plain-text note."
+   }
+  ]
+ },
+ "edit_version": {
+  "tool_name": "mcp__claude-artifacts__edit_version",
+  "tool_input": {
+   "slug": "00000000-0000-4000-8000-000000000001",
+   "base_version": "1700000000-0002",
+   "path": "project/note.txt",
+   "label": "sample label",
+   "edits": [
+    {
+     "old_text": "sample old_text",
+     "new_text": "sample new_text"
+    }
+   ]
+  },
+  "tool_response": [
+   {
+    "type": "text",
+    "text": "{\"authorship_notice\": \"sample authorship_notice\", \"appliedOver\": \"1700000000-0002\", \"contract\": \"0.2.47\", \"folder_audience\": \"owner\", \"history\": [\"1700000000-0004\", \"1700000000-0002\"], \"local_copy\": \"sample local_copy\", \"minContract\": \"0.0.0\", \"own_file_count\": 51, \"preferredContract\": \"0.2.103\", \"read\": \"owner\", \"seq\": 5, \"slug\": \"00000000-0000-4000-8000-000000000001\", \"updated_at\": \"2026-01-02T03:04:05Z\", \"url\": \"https://claude.ai/artifact/SampleShortId000000001\", \"version\": \"1700000000-0004\", \"wake\": {\"reason\": \"no_address\", \"state\": \"not_armed\"}}"
+   },
+   {
+    "type": "text",
+    "text": "A plain-text note."
+   }
+  ]
+ },
+ "create_from_type": {
+  "tool_name": "mcp__claude-artifacts__create_from_type",
+  "tool_input": {
+   "slug": "00000000-0000-4000-8000-000000000001",
+   "title": "Sample page 1"
+  },
+  "tool_response": [
+   {
+    "type": "text",
+    "text": "{\"authorship_notice\": \"sample authorship_notice\", \"content\": {\"kept_in\": \"sample kept_in\"}, \"files\": [\"sample files\", \"sample files\"], \"instructions_truncated\": false, \"next\": \"sample next\", \"notice\": \"sample notice\", \"slug\": \"00000000-0000-4000-8000-000000000002\", \"title\": \"Sample page 2\", \"tool_spelling\": \"sample tool_spelling\", \"type\": {\"slug\": \"00000000-0000-4000-8000-000000000001\", \"target\": null, \"current\": \"1700000000-0003\"}, \"url\": \"https://claude.ai/artifact/SampleShortId000000002\", \"version\": \"1700000000-0004\", \"workbook_node_id\": \"sample workbook_node_id\"}"
+   },
+   {
+    "type": "text",
+    "text": "A plain-text note."
+   },
+   {
+    "type": "text",
+    "text": "A plain-text note."
+   }
+  ]
+ },
+ "list_artifacts": {
+  "tool_name": "mcp__claude-artifacts__list_artifacts",
+  "tool_input": {
+   "query": "sample query"
+  },
+  "tool_response": [
+   {
+    "type": "text",
+    "text": "A plain-text note."
+   },
+   {
+    "type": "text",
+    "text": "{\"artifacts\": [{\"slug\": \"00000000-0000-4000-8000-000000000001\", \"title\": \"Sample page 1\", \"version\": \"1700000000-0002\", \"rel\": \"mine\", \"updated_at\": \"2026-01-02T03:04:05Z\", \"url\": \"https://claude.ai/artifact/SampleShortId000000001\", \"link_fails_for\": \"sample link_fails_for\", \"type_slug\": \"00000000-0000-4000-8000-000000000003\", \"type_title\": \"Sample type\"}], \"note\": \"sample note\"}"
+   }
+  ]
+ },
+ "publish_files_error": {
+  "tool_name": "mcp__claude-artifacts__publish_files",
+  "tool_input": {
+   "slug": "00000000-0000-4000-8000-000000000001",
+   "base_version": "1700000000-0002",
+   "files": [
+    {
+     "as": "index.html",
+     "path": "__ROOT__/site/index.html"
+    }
+   ],
+   "label": "sample label"
+  },
+  "tool_response": "Error: sample error message"
+ }
+}

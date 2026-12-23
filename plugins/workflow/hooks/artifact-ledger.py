@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Record published Artifacts in each project's .artifacts/.
 
-Called from PostToolUse (matcher ^Artifact$).
+Called from PostToolUse for the built-in `Artifact` tool and for the publish_files, publish_version, edit_version,
+create_from_type and list_artifacts tools of the claude-artifacts MCP server (matcher in hooks.json).
 - publish  ... append one line to ledger.jsonl and rebuild index.html
-- list     ... append the response's updatedAt as sync lines, **only for ids already in the ledger**
+- list     ... append the response's update dates as sync lines, **only for ids already in the ledger**
               (list mixes all projects, so it never creates new rows)
 Whatever happens, stdout stays empty and it always exits 0. It never stops the tool.
 """
@@ -11,6 +12,36 @@ from __future__ import annotations  # `str | None` in annotations must not be ev
 
 import json, os, sys, subprocess, pathlib, tempfile, html
 from datetime import datetime
+
+
+MCP = "mcp__claude-artifacts__"
+MCP_PUBLISH = {MCP + n for n in ("publish_files", "publish_version", "edit_version", "create_from_type")}
+MCP_LIST = MCP + "list_artifacts"
+
+
+def mcp_result(resp, *keys) -> dict:
+    """The JSON object of an MCP result that has all of `keys`, or {}.
+
+    The result is a list of text blocks; plain-text notices can come before and after the JSON one.
+    A failed call has no such block.
+    """
+    for block in resp if isinstance(resp, list) else []:
+        try:
+            obj = json.loads(block["text"])
+        except Exception:
+            continue
+        if isinstance(obj, dict) and all(obj.get(k) is not None for k in keys):
+            return obj
+    return {}
+
+
+def served_index(files):
+    """The local path of the file served as index.html, else of the first file that has one."""
+    local = [f for f in files or [] if f.get("path")]
+    for f in local:
+        if f.get("as") == "index.html":
+            return f["path"]
+    return local[0]["path"] if local else None
 
 
 def project_root(cwd: str) -> str:
@@ -185,21 +216,36 @@ def atomic_write(path: pathlib.Path, text: str):
 
 def main():
     d = json.load(sys.stdin)
-    if d.get("tool_name") != "Artifact":
+    tool = d.get("tool_name")
+    if tool != "Artifact" and tool != MCP_LIST and tool not in MCP_PUBLISH:
         return
     root = pathlib.Path(project_root(d.get("cwd", "")))
     ledger = root / ".artifacts" / "ledger.jsonl"
     index = ledger.parent / "index.html"
+    ti = d.get("tool_input") or {}
     resp = d.get("tool_response")
-    new = []
+    published = None            # the fields of a publish line that depend on the tool
+    listed = []                 # (artifact id, list entry, update date)
 
-    if not isinstance(resp, dict):
+    if tool in MCP_PUBLISH:
+        r = mcp_result(resp, "slug", "url")
+        if r:
+            published = {
+                "artifact_id": r["slug"],       # never the input's: for create_from_type that is the type
+                "url": r["url"],
+                "title": r.get("title"),
+                "description": None,
+                "favicon": ti.get("icon") or r.get("icon"),
+                "updated": bool(ti.get("slug") and ti.get("base_version")),
+                "version": r.get("version"),
+                "src_path": rel_src(served_index(ti.get("files")), root),
+            }
+    elif tool == MCP_LIST:
+        listed = [(a.get("slug"), a, a.get("updated_at")) for a in mcp_result(resp, "artifacts").get("artifacts", [])]
+    elif not isinstance(resp, dict):
         pass
     elif resp.get("artifact_id") and resp.get("url"):         # publish
-        ti = d.get("tool_input") or {}
-        new.append({
-            "ts": datetime.now().astimezone().isoformat(timespec="seconds"),
-            "event": "publish",
+        published = {
             "artifact_id": resp["artifact_id"],
             "url": resp["url"],
             "title": resp.get("title"),
@@ -210,19 +256,23 @@ def main():
             "updated": resp.get("updated"),
             "version": resp.get("version"),
             "src_path": rel_src(resp.get("path") or ti.get("file_path"), root),
-            "session_id": d.get("session_id"),
-        })
-    elif isinstance(resp.get("artifacts"), list):             # list -> sync update dates of known ids only
+        }
+    elif isinstance(resp.get("artifacts"), list):             # list
+        listed = [((a.get("url") or "").rstrip("/").rsplit("/", 1)[-1], a, a.get("updatedAt")) for a in resp["artifacts"]]
+
+    new = []
+    if published:
+        new.append({"ts": datetime.now().astimezone().isoformat(timespec="seconds"), "event": "publish",
+                    **published, "session_id": d.get("session_id")})
+    elif listed:                                              # sync update dates of known ids only
         known = {r.get("artifact_id") for r in read_rows(ledger)}
-        for a in resp["artifacts"] if known else []:
-            url = a.get("url") or ""
-            aid = url.rstrip("/").rsplit("/", 1)[-1]
-            if aid in known and a.get("updatedAt"):
+        for aid, a, updated_at in listed:
+            if aid in known and updated_at:
                 new.append({
                     "ts": datetime.now().astimezone().isoformat(timespec="seconds"),
-                    "event": "sync", "artifact_id": aid, "url": url,
+                    "event": "sync", "artifact_id": aid, "url": a.get("url") or "",
                     "title": a.get("title"), "favicon": a.get("favicon"),
-                    "updated_at": a["updatedAt"],
+                    "updated_at": updated_at,
                 })
     if not new:
         # even with nothing appended, rebuild the index from the ledger if it is gone
