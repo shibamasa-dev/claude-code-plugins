@@ -2,6 +2,15 @@
 
 Changelog of the creative plugin (named docs up to 0.1.4). Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow `version` in plugin.json.
 
+## [0.9.0] - 2026-12-23
+
+### Added
+- motion-video looks at two or three published videos of the same kind in the browser before drafting (grammar only, nothing downloaded), notes what it took in `reference.md`, and compares its first rough pass with them (#254).
+- motion-video has a new subagent that knows nothing of the making critique the frames after the self-review passes and before the cut sheet goes to the human. It gets the brief, `brand.json` and the frames, each finding is checked against the frames, and findings and responses go in `critique.md`. Without a subagent the critique is reported as not done (#254).
+
+### Changed
+- motion-video builds a part another way when it still looks wrong after two fixes, instead of tuning it further; `self-review.md` no longer sends items to the human after 3 rounds. The hand-over names what is still weak and what could not be checked (#254).
+
 ## [0.8.1] - 2026-12-05
 
 ### Fixed
