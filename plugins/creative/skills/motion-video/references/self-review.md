@@ -32,7 +32,7 @@ The agent **actually looks at** the frames it produced **with Read** and scores 
 4. Show old and new scores side by side (e.g. `readability 5 → 8`).
 5. Repeat 2–4 until every item is 8 or higher. A part that still looks wrong after two fixes is built another way (another technique or structure) instead of being tuned a third time. Whatever is still under 8 after that goes to the human named as weak, with the score and reasons.
 
-A pass here is not the end: the agent that made the video scores its own work high. Next comes the critique by a fresh agent (SKILL.md step 4).
+A pass here is not the end: the agent that made the video scores its own work high. Next comes the critique by a fresh agent (SKILL.md step 4), also when items are still under 8.
 
 How to fix low genericness or pacing contrast:
 
