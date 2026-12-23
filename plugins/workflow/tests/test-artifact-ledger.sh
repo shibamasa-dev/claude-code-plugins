@@ -16,8 +16,19 @@
 #   tool_input.file_path, so the values below assume a local file path.
 # The tool_input field `icon` (current; the real publish used the deprecated `favicon`) comes from the Artifact
 # tool's own input schema. The ledger line in case 5 is hand-written in the shape older versions of the hook wrote.
+#
+# What the claude-artifacts MCP payloads (cases 7 to 11, fixtures/artifact-ledger-mcp.json) are made of:
+# - Real: tool_input and the result of one real call each, from session transcripts (publish_files new, update and
+#   failed; edit_version; create_from_type; list_artifacts): key structure, block order and value types. Titles,
+#   ids, URLs, paths, names, notes and other text are replaced; long arrays are cut to two items.
+# - Real: tool_response is what PostToolUse receives for an MCP tool, the bare list of text blocks (captured with
+#   `claude -p` 2.1.357 and a local stdio server). A call with isError runs PostToolUseFailure instead, so the hook
+#   does not get the failed fixture in a session; case 10 feeds it anyway.
+# - No real payload: publish_version (no call was found). Case 8 reuses the edit_version result for it.
 set -u
 HOOK="$(cd "$(dirname "$0")/.." && pwd)/hooks/artifact-ledger.py"
+HOOKS_JSON="${HOOK%/*}/hooks.json"
+FIX="$(cd "$(dirname "$0")" && pwd)/fixtures/artifact-ledger-mcp.json"
 # python3 from PATH, so each CI leg (stock macOS 3.9, setup-python 3.9, default) runs the hook under its own interpreter
 PY=python3
 T=$(mktemp -d "${TMPDIR:-/tmp}/ledger-fixture.XXXX") || exit 1
@@ -50,6 +61,16 @@ result() {
 # pub <id> <tool_input json> [<result path>]: a publish payload (the result path defaults to $T/<id>.html)
 pub() {
   envelope "$2" "$(result "$1" "${3:-$T/$1.html}")"
+}
+# mcp <fixture> [python statements that change the payload p]: the PostToolUse payload of that MCP call
+mcp() {
+  "$PY" - "$FIX" "$1" "$T" "${2:-}" <<'PY'
+import json, sys
+fix, name, root, change = sys.argv[1:]
+p = json.loads(open(fix, encoding="utf-8").read().replace("__ROOT__", root))[name]
+exec(change)
+print(json.dumps(dict(p, session_id="00000000-0000-4000-8000-00000000000a", cwd=root, hook_event_name="PostToolUse")))
+PY
 }
 # field <id> <key>: <key> of the last ledger row for artifact <id> ("(none)" when absent or null)
 field() {
@@ -149,3 +170,78 @@ rm -rf "$OUT"
 check "response path outside the project: file name only" "$(field p2 src_path)" report.html
 check "no src_path starts with /" "$(grep -c '"src_path": "/' "$LEDGER")" 0
 check "the temp directory name is nowhere in the ledger" "$(grep -c -F -e "$(basename "$T")" -e "$(basename "$OUT")" "$LEDGER")" 0
+
+A1=00000000-0000-4000-8000-000000000001
+A2=00000000-0000-4000-8000-000000000002
+
+echo "=== case 7: each publishing MCP tool appends one line under the response's id ==="
+# one <fixture> <artifact id> <updated>
+one() {
+  rm -rf "$T/.artifacts"
+  rc=$(run "$(mcp "$1")")
+  check "$1: exit" "$rc" 0
+  check "$1: stdout empty" "$(wc -c <"$T/out" | tr -d ' ')" 0
+  check "$1: ledger lines" "$(lines)" 1
+  check "$1: event" "$(field "$2" event)" publish
+  check "$1: updated" "$(field "$2" updated)" "$3"
+  check "$1: url" "$(field "$2" url)" "https://claude.ai/artifact/SampleShortId${2:27}"
+}
+one publish_files_new "$A2" False
+check "new: favicon from icon" "$(field "$A2" favicon)" chart
+check "new: src_path is the file served as index.html" "$(field "$A2" src_path)" site/index.html
+one publish_files_update "$A1" True
+check "update without a title" "$(field "$A1" title)" "(none)"
+check "update without index.html: first file" "$(field "$A1" src_path)" site/project/note-3.txt
+one edit_version "$A1" True
+check "edit: no src_path" "$(field "$A1" src_path)" "(none)"
+one create_from_type "$A2" False
+check "create: the type's id is not recorded" "$(grep -c "$A1" "$LEDGER")" 0
+
+echo "=== case 8: publish_version (no real payload) ==="
+rm -rf "$T/.artifacts"
+run "$(mcp edit_version 'p["tool_name"] = "mcp__claude-artifacts__publish_version"; p["tool_input"] = {"slug": p["tool_input"]["slug"], "base_version": "1", "content": "<!DOCTYPE html>"}')" >/dev/null
+check "ledger lines" "$(lines)" 1
+check "updated" "$(field "$A1" updated)" True
+
+echo "=== case 9: src_path of an MCP publish ==="
+rm -rf "$T/.artifacts"
+run "$(mcp publish_files_new 'p["tool_input"]["files"].insert(0, {"as": "a.css", "path": "'"$T"'/a.css"})')" >/dev/null
+check "index.html listed second still wins" "$(field "$A2" src_path)" site/index.html
+run "$(mcp publish_files_new 'p["tool_input"]["files"][0]["path"] = "/sample/elsewhere/report.html"')" >/dev/null
+check "outside the project: file name only" "$(field "$A2" src_path)" report.html
+
+echo "=== case 10: a failed MCP call appends nothing ==="
+rm -rf "$T/.artifacts"
+rc=$(run "$(mcp publish_files_error)")
+check "Error: string: exit" "$rc" 0
+check "Error: string: no ledger" "$([ -e "$LEDGER" ] && echo written || echo none)" none
+rc=$(run "$(mcp publish_files_new 'p["tool_response"] = p["tool_response"][1:]')")
+check "no JSON block: exit" "$rc" 0
+check "no JSON block: no ledger" "$([ -e "$LEDGER" ] && echo written || echo none)" none
+
+echo "=== case 11: list_artifacts syncs dates of ids already in the ledger only ==="
+rm -rf "$T/.artifacts"
+run "$(mcp list_artifacts)" >/dev/null
+check "empty ledger: nothing written" "$([ -e "$LEDGER" ] && echo written || echo none)" none
+run "$(mcp edit_version)" >/dev/null
+# an unknown id next to the known one, behind the leading notice block
+run "$(mcp list_artifacts 'b = p["tool_response"][1]; j = json.loads(b["text"]); j["artifacts"].append(dict(j["artifacts"][0], slug="unknown1")); b["text"] = json.dumps(j)')" >/dev/null
+check "ledger lines" "$(lines)" 2
+check "known id: sync line" "$(field "$A1" event)" sync
+check "known id: date from updated_at" "$(field "$A1" updated_at)" 2026-01-02T03:04:05Z
+check "unknown id: no row" "$(grep -c unknown1 "$LEDGER")" 0
+
+echo "=== case 12: the hooks.json matcher ==="
+# matched <tool name>: yes when the PostToolUse entry that runs artifact-ledger.py matches it
+matched() {
+  "$PY" - "$HOOKS_JSON" "$1" <<'PY'
+import json, re, sys
+ms = [e["matcher"] for e in json.load(open(sys.argv[1]))["hooks"]["PostToolUse"]
+      if any("artifact-ledger.py" in h["command"] for h in e["hooks"])]
+print("yes" if any(re.search(m, sys.argv[2]) for m in ms) else "no")
+PY
+}
+for t in Artifact mcp__claude-artifacts__{publish_files,publish_version,edit_version,create_from_type,list_artifacts}; do
+  check "$t" "$(matched "$t")" yes
+done
+check "mcp__claude-artifacts__list_files" "$(matched mcp__claude-artifacts__list_files)" no
