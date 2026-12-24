@@ -135,7 +135,7 @@ Run the installed check skills in this order:
 | Argument, line by line on the full text | `critical-thinking` (`logic`) from the natural-japanese plugin | report "layer not checked" and give the install commands in the next row (the same plugin) |
 | Sentence polishing, last | for Japanese, `natural-japanese` from the same plugin | report "layer not checked" and give the install commands: `/plugin marketplace add coji/natural-japanese`, then `/plugin install natural-japanese@natural-japanese` |
 
-Run `doc-review` on every page for outside readers that this work changed, not only the one the outline is for: an installation guide updated along with the operating manual, a page that is already out and got three new lines. Those are the pages nobody rereads. A page changed along the way needs no outline of its own for this.
+Run `doc-review` on every page for outside readers that this work changed, not only the one the outline is for: an installation guide updated along with the operating manual, a page that is already out and got three new lines. Those are the pages nobody rereads. A page changed along the way needs no outline of its own for this; the sentence row covers it too, since doc-review leaves that layer to doc-flow here.
 
 Hand each review to a new subagent when the Agent tool is available: the one who wrote a passage sees why it is there, not whether the reader needs it. A review has run when its report exists, in doc-review's form; loading the skill or running its scan is not a review.
 
