@@ -5,7 +5,7 @@ Changes to the writing plugin. The format follows [Keep a Changelog](https://kee
 ## [0.14.0] - 2026-12-24
 
 ### Added
-- A user-guide type, `references/user-guide.md`, for installation guides and operating manuals: what sends one back, the chapters in the order the reader works, what counts as a prerequisite, and what stays however rarely it is needed (warnings, what to do when a step fails). `doccheck.py` accepts `type: user-guide`, and doc-review has a column for it in the weight table
+- A user-guide type, `references/user-guide.md`, for installation guides and operating manuals: what sends one back, the chapters in the order the reader works, what counts as a prerequisite, and what stays however rarely it is needed (warnings, what to do when a step fails). `doccheck.py` accepts `type: user-guide`. It is for writing: doc-review still reviews a manual as "other", because with this reference it proposed more cuts the owner did not want and found no more of the real ones. Whether it makes a manual better to write was not measured
 
 ### Changed
 - doc-flow step 9 runs doc-review on every page for outside readers the work changed, not only the one the outline is for, each in a new subagent when there is one. A review counts as run when its report exists

@@ -101,7 +101,7 @@
 ## 制限
 
 - `doc-review` は、頼まれなくても文書を出す前に動くように作ってあるが、それは Claude にスキルの説明文が見えていることが前提。スキルをたくさん入れていると、Claude Code は[あまり使わないスキルの説明文を落とし](https://code.claude.com/docs/en/skills#skill-descriptions-are-cut-short)、名前だけを一覧に載せる。そのときは自分でレビューを頼むか、設定の `skillListingBudgetFraction` を上げる。思い出させるフックは無い。社外の読み手に出す文書と、ほかに公開するページやファイルを、フックでは見分けられないため
-- 文書の種類は、調査レポート（`references/research-report.md`）・提案書（`references/proposal.md`）・手引き（`references/user-guide.md`。導入手順書と操作の手引き）・ブログ記事（`references/blog-article.md`）・スライド（`references/slides.md`）。骨子の `type` で選ぶ。SNS の短い投稿（X・短い告知）は対象外。ほかの種類や型は `other (<名前>)` と書き、取り込まれるまでは種類や型ごとの手引きが無い
+- 文書の種類は、調査レポート（`references/research-report.md`）・提案書（`references/proposal.md`）・手引き（`references/user-guide.md`。導入手順書と操作の手引き。書くときだけ使い、`doc-review` は種類別の reference を使わずにレビューする）・ブログ記事（`references/blog-article.md`）・スライド（`references/slides.md`）。骨子の `type` で選ぶ。SNS の短い投稿（X・短い告知）は対象外。ほかの種類や型は `other (<名前>)` と書き、取り込まれるまでは種類や型ごとの手引きが無い
 - gap log が同じ教訓として数えるのは、全角半角・大文字小文字・空白をそろえ、文末の句点を除いて一致するものだけ（ほかの記号は区別する）。言い方の違う教訓は、Claude が記録を読んで見比べる。文書は問いの行だけで見分けるので、問いを変えて承認し直した文書は 2 回数える
 - `doccheck.py` が読むのは Markdown。HTML に組み立てる文書は、元の Markdown を検査する
 - `scan.py` が読むのは Markdown かテキスト。日本語と英語の文書向けの形を探す。図は、文書が HTML か SVG のファイルとして差し込んでいるものだけを読む。呼び名が読み手の言葉か、言い切りに出どころがあるか、2 枚の図の違いが見えるかは判断の仕事で、層ごとの問いで見る

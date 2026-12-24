@@ -9,7 +9,7 @@ review_after: 2027-06-14
 
 When a document is called hard to read, the cause usually sits above the sentences: what the reader is to decide is not at the top, one axis of decision is spread over every chapter, one thing has two names, two similar figures do not show how they differ. No sentence check finds these. This skill reads those layers from the top and leaves the sentences to a sentence skill, except three word-level checks no sentence skill covers (step 5).
 
-It keeps no rules of its own about how a document is written. The rules are doc-flow's references, the same ones the writer used: the type references (`research-report.md`, `proposal.md`, `user-guide.md`, `blog-article.md`, `slides.md`), `elements.md` and `argument-shapes.md`, in `${CLAUDE_PLUGIN_ROOT}/skills/doc-flow/references/`. This skill adds the order of the review, the questions per layer (`references/layers.md`), the report, and the one type doc-flow does not write (`references/contract.md`). A finding names the rule it rests on.
+It keeps no rules of its own about how a document is written. The rules are doc-flow's references, the same ones the writer used: the type references (`research-report.md`, `proposal.md`, `blog-article.md`, `slides.md`), `elements.md` and `argument-shapes.md`, in `${CLAUDE_PLUGIN_ROOT}/skills/doc-flow/references/`. This skill adds the order of the review, the questions per layer (`references/layers.md`), the report, and the one type doc-flow does not write (`references/contract.md`). A finding names the rule it rests on.
 
 Run the scripts as
 
@@ -27,11 +27,10 @@ Fix the upper layers first. A new structure rewrites the paragraphs, and new par
 1. **Decide the type.** Say in one sentence who reads the document and what they do after reading; when you cannot, ask the writer, and when nobody can answer, infer it from the document and say in the report that it is inferred. When doc-flow wrote it, its outline (`.context/writing/<document name>/outline.md`, or `<document name>.outline.md` next to it) gives the type, the reader and what they do after reading; use them. Decide the shape too (`argument-shapes.md`), from the outline or the kind of request, not from the layout the document has: a reply to a consultation is `consult` even when it is laid out as a comparison of options the writer brought in; only options the reader named make it `compare`. When neither the outline nor the request is at hand, ask the writer what was asked; when nobody can answer, say in the report that the shape is inferred, and put findings that depend on it (where the recommendation sits) under questions for the writer. Then read:
    - a research report, a progress report or a client report: doc-flow's `research-report.md`
    - a proposal, a cost or architecture explainer: `proposal.md`
-   - an installation guide, an operating manual: `user-guide.md`
    - a blog article: `blog-article.md`
    - a slide deck: `slides.md`, and for a client proposal deck `proposal.md` too
    - a contract, terms or a policy: `references/contract.md`, first, because some usual rules turn into errors there
-   - anything else: no type file; use the "other" column of the weight table in `references/layers.md`
+   - anything else, an installation guide or operating manual included (doc-flow's `user-guide.md` is for writing one): no type file; use the "other" column of the weight table in `references/layers.md`
 
    Read `elements.md`, the project's `writing-guide.md` (the nearest one up from the document's folder) and the user's guide (`~/.claude/writing/writing-guide.md`) when they exist, as well. When they disagree, the project's guide wins over the user's guide, and the user's guide over the references.
 2. **Run the scan.** `scan.py` prints findings (candidates to fix) and info (places to look). Decide for each finding: fix, or keep with the reason. It sees option labels, references by item number and figures without icons; nothing else. Zero findings is not a pass. It tells only contract from not-contract: the type from step 1 decides the rest. For a contract, check only that it was detected as one. It reads Markdown or text: for a deck or another file without a Markdown source (`.pptx`, `.docx`, PDF), run it on the text extracted from the file, and when no text can be extracted, say under "Not looked at" that the scan did not run.
