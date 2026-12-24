@@ -20,7 +20,7 @@ bash ${CLAUDE_PLUGIN_ROOT}/skills/doc-review/scripts/render.sh <page.html> <out.
 
 ## Order
 
-Unasked, this skill is for documents that someone other than the writer reads to decide something or to do their work, inside the company or outside. A README, a spec, an issue, a PR, instructions for agents and notes to self are reviewed when someone asks. Where a document falls between the two, judge by what its reader does with it.
+Unasked, this skill is for documents that someone other than the writer reads to decide something or to do their work, inside the company or outside. A README, a spec, an issue, a PR, instructions for agents and notes to self are reviewed when someone asks. For a kind not named here, judge by what its reader does with it.
 
 When the work changed more than one such page, review each of them, one report per page.
 

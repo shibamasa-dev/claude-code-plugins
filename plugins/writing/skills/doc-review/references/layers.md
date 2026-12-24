@@ -44,7 +44,7 @@ Rules: the type reference's Outline and Body (the lead; the proposal's "what we 
 
 **For each thing included, does the reader act differently because of it?**
 
-- Results, not the inside story: how the work went, how a decision turned, internal quality work. "For reference", "in addition" and "also" paragraphs that change nothing are cut. So is a chapter lead that announces what the chapter will do instead of doing it ("This chapter explains ..."); a blog article's one sentence after the reader's problem (layer 1) is not a finding.
+- Results, not the inside story: how the work went, how a decision turned, internal quality work, unless this reader works from it. "For reference", "in addition" and "also" paragraphs that change nothing are cut. So is a chapter lead that announces what the chapter will do instead of doing it ("This chapter explains ..."); a blog article's one sentence after the reader's problem (layer 1) is not a finding.
 - A section that the document's own stated scope excludes (a phase plan or schedule in a spec that says it describes only the current configuration): ask the writer to move it to the document it belongs to, or to widen the stated scope.
 - A pointer to a page on another matter, there only because both came up at the same time: cut it, and send the other page on its own. A pointer to a page the reader needs for this document's question is not a finding.
 - A caveat that makes up for a wrong word: fix the word.
