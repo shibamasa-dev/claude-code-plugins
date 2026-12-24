@@ -708,8 +708,8 @@ class Gaps(Base):
         return self.write("outline.md", text.replace(old, "- %s: %s" % (kind, value)))
 
     def test_every_shipped_type_and_shape_is_accepted(self):
-        # the five shapes of argument-shapes.md and the three document types of references/
-        for kind, values in (("type", ("research-report", "proposal", "blog-article")),
+        # the five shapes of argument-shapes.md and the five document types of references/
+        for kind, values in (("type", ("research-report", "proposal", "user-guide", "blog-article", "slides")),
                              ("shape", ("consult", "compare", "problem-target", "argue", "inform"))):
             for value in values:
                 with self.subTest(value):

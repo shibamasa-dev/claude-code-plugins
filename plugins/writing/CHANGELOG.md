@@ -2,6 +2,15 @@
 
 Changes to the writing plugin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the `version` in plugin.json.
 
+## [0.14.0] - 2026-12-24
+
+### Added
+- A user-guide type, `references/user-guide.md`, for installation guides and operating manuals: what sends one back, the chapters in the order the reader works, what counts as a prerequisite, and what stays however rarely it is needed (warnings, what to do when a step fails). `doccheck.py` accepts `type: user-guide`, and doc-review has a column for it in the weight table
+
+### Changed
+- doc-flow step 9 runs doc-review on every page for outside readers the work changed, not only the one the outline is for, each in a new subagent when there is one. A review counts as run when its report exists
+- The descriptions of both skills name manuals; doc-review's opens with when to run it and names a page already out that is being edited
+
 ## [0.13.1] - 2026-12-22
 
 ### Changed

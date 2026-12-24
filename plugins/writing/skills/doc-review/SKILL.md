@@ -1,6 +1,6 @@
 ---
 name: doc-review
-description: Reviews a document for outside readers (a client report, progress report, proposal, cost or architecture explainer, contract, blog article, slide deck) and its figures, above the sentence - reader and purpose, what is in it, facts and sources, structure, names, tables and figures, layout, agreement with the last version, stance toward the reader - with questions per layer and a scan script, against the same references doc-flow writes with. Start it before reading the file when asked to review a document or check it before it goes out, or when one was sent back as hard to read, and before sending any document for outside readers, even unasked. A document that passed sentence checks is not passed. Hands the sentence layer to natural-japanese. Use for "review this document", or in Japanese 「レビューして」「出す前に見て」「客先に出して大丈夫か」「読みにくい」「頭に入ってこない」「図が分かりにくい」「何を決めればいいか分からない」. Not for code review, Markdown formatting of a README or spec only, or the visual design of slides.
+description: Run it before any document goes to an outside reader, even unasked, and again on each page changed when one already out is edited: a client or progress report, proposal, cost or architecture explainer, installation guide, operating manual, contract, blog article, slide deck. Reviews the document and its figures above the sentence (reader and purpose, what is in it, facts and sources, structure, names, figures, layout, agreement with the last version, stance) against the references doc-flow writes with. Start it before reading the file when asked to review a document, or when one was sent back as hard to read. Passing sentence checks is not passing. Hands the sentence layer to natural-japanese. Use for "review this document", or in Japanese 「レビューして」「出す前に見て」「客先に出して大丈夫か」「読みにくい」「頭に入ってこない」「図が分かりにくい」「何を決めればいいか分からない」. Not for code review, Markdown formatting of a README or spec only, or the visual design of slides.
 last_reviewed: 2026-12-14
 review_after: 2027-06-14
 ---
@@ -9,7 +9,7 @@ review_after: 2027-06-14
 
 When a document is called hard to read, the cause usually sits above the sentences: what the reader is to decide is not at the top, one axis of decision is spread over every chapter, one thing has two names, two similar figures do not show how they differ. No sentence check finds these. This skill reads those layers from the top and leaves the sentences to a sentence skill, except three word-level checks no sentence skill covers (step 5).
 
-It keeps no rules of its own about how a document is written. The rules are doc-flow's references, the same ones the writer used: the type references (`research-report.md`, `proposal.md`, `blog-article.md`, `slides.md`), `elements.md` and `argument-shapes.md`, in `${CLAUDE_PLUGIN_ROOT}/skills/doc-flow/references/`. This skill adds the order of the review, the questions per layer (`references/layers.md`), the report, and the one type doc-flow does not write (`references/contract.md`). A finding names the rule it rests on.
+It keeps no rules of its own about how a document is written. The rules are doc-flow's references, the same ones the writer used: the type references (`research-report.md`, `proposal.md`, `user-guide.md`, `blog-article.md`, `slides.md`), `elements.md` and `argument-shapes.md`, in `${CLAUDE_PLUGIN_ROOT}/skills/doc-flow/references/`. This skill adds the order of the review, the questions per layer (`references/layers.md`), the report, and the one type doc-flow does not write (`references/contract.md`). A finding names the rule it rests on.
 
 Run the scripts as
 
@@ -20,11 +20,14 @@ bash ${CLAUDE_PLUGIN_ROOT}/skills/doc-review/scripts/render.sh <page.html> <out.
 
 ## Order
 
+When the work changed more than one page for outside readers, review each of them, one report per page.
+
 Fix the upper layers first. A new structure rewrites the paragraphs, and new paragraphs rewrite the sentences; polishing from the bottom throws the polish away.
 
 1. **Decide the type.** Say in one sentence who reads the document and what they do after reading; when you cannot, ask the writer, and when nobody can answer, infer it from the document and say in the report that it is inferred. When doc-flow wrote it, its outline (`.context/writing/<document name>/outline.md`, or `<document name>.outline.md` next to it) gives the type, the reader and what they do after reading; use them. Decide the shape too (`argument-shapes.md`), from the outline or the kind of request, not from the layout the document has: a reply to a consultation is `consult` even when it is laid out as a comparison of options the writer brought in; only options the reader named make it `compare`. When neither the outline nor the request is at hand, ask the writer what was asked; when nobody can answer, say in the report that the shape is inferred, and put findings that depend on it (where the recommendation sits) under questions for the writer. Then read:
    - a research report, a progress report or a client report: doc-flow's `research-report.md`
    - a proposal, a cost or architecture explainer: `proposal.md`
+   - an installation guide, an operating manual: `user-guide.md`
    - a blog article: `blog-article.md`
    - a slide deck: `slides.md`, and for a client proposal deck `proposal.md` too
    - a contract, terms or a policy: `references/contract.md`, first, because some usual rules turn into errors there

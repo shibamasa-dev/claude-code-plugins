@@ -2,25 +2,25 @@
 
 Eleven layers above the sentence, read from the top. Each layer has a question, what to look at, and where the rule lives. The rules are doc-flow's references, shared with the writer: a finding cites the rule it rests on, so the writer and the reviewer read the same text. This file adds only what a reviewer asks and checks.
 
-Paths: `elements.md`, `argument-shapes.md` and the type references (`research-report.md`, `proposal.md`, `blog-article.md`, `slides.md`) are in `skills/doc-flow/references/` of this plugin. `contract.md` is in this skill's `references/`.
+Paths: `elements.md`, `argument-shapes.md` and the type references (`research-report.md`, `proposal.md`, `user-guide.md`, `blog-article.md`, `slides.md`) are in `skills/doc-flow/references/` of this plugin. `contract.md` is in this skill's `references/`.
 
 Layers marked (scan) are where `scan.py` prints something. Its output points at places to look; the answer comes from the question.
 
 ## Weight per type
 
-| Layer | research report | proposal | contract | blog article | other |
-|---|---|---|---|---|---|
-| 1 Reader and purpose | heavy | heavy | look | look | look |
-| 2 What is in it | heavy | look | skip | look | look |
-| 3 Facts and sources | heavy | heavy | skip (legal review is another job) | light: numbers and quotes only | look |
-| 4 Structure | look | heavy | inverted | look | look |
-| 5 Paragraphs | look | look | skip | look | look |
-| 6 Names | heavy | heavy | inverted | look | look |
-| 7 How it is shown | heavy | look | skip | light | look |
-| 8 Figures and tables | look | heavy | when it has figures | look | look |
-| 9 Layout | look | look | look | look | look |
-| 10 Agreement with other documents | heavy | when there is an earlier version | heavy (master agreement, schedules, specs) | skip | when there is an earlier version |
-| 11 Stance | heavy | heavy | skip | light | look |
+| Layer | research report | proposal | user guide | contract | blog article | other |
+|---|---|---|---|---|---|---|
+| 1 Reader and purpose | heavy | heavy | heavy | look | look | look |
+| 2 What is in it | heavy | look | look | skip | look | look |
+| 3 Facts and sources | heavy | heavy | heavy: does each step match the product | skip (legal review is another job) | light: numbers and quotes only | look |
+| 4 Structure | look | heavy | heavy | inverted | look | look |
+| 5 Paragraphs | look | look | look | skip | look | look |
+| 6 Names | heavy | heavy | heavy | inverted | look | look |
+| 7 How it is shown | heavy | look | look | skip | light | look |
+| 8 Figures and tables | look | heavy | heavy | when it has figures | look | look |
+| 9 Layout | look | look | look | look | look | look |
+| 10 Agreement with other documents | heavy | when there is an earlier version | heavy (the guides next to it) | heavy (master agreement, schedules, specs) | skip | when there is an earlier version |
+| 11 Stance | heavy | heavy | look | skip | light | look |
 
 "Inverted" means the usual rule would cause an error: read `contract.md` before that layer. "Skip" is reported as "skipped for this type". A slide deck takes the proposal column when it is a client proposal deck and the "other" column otherwise.
 
