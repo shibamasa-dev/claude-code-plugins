@@ -1,6 +1,6 @@
 ---
 name: doc-review
-description: Run it before any document goes to an outside reader, even unasked, and again on each page changed when one already out is edited: a client or progress report, proposal, cost or architecture explainer, installation guide, operating manual, contract, blog article, slide deck. Reviews the document and its figures above the sentence (reader and purpose, what is in it, facts and sources, structure, names, figures, layout, agreement with the last version, stance) against the references doc-flow writes with. Start it before reading the file when asked to review a document, or when one was sent back as hard to read. Passing sentence checks is not passing. Hands the sentence layer to natural-japanese. Use for "review this document", or in Japanese 「レビューして」「出す前に見て」「客先に出して大丈夫か」「読みにくい」「頭に入ってこない」「図が分かりにくい」「何を決めればいいか分からない」. Not for code review, Markdown formatting of a README or spec only, or the visual design of slides.
+description: Run it, even unasked, before a document goes to anyone else who will decide or work from it, inside the company or outside, and on each page changed when one already out is edited - a report, proposal, explainer, manual, installation guide, contract, article, slide deck. Only when asked - a README, spec, issue, PR, agent instructions (CLAUDE.md, a skill), notes to self. Reviews the document and its figures above the sentence (reader and purpose, what is in it, facts and sources, structure, names, figures, layout, agreement with the last version, stance) against the references doc-flow writes with. Start it before reading the file when asked to review a document, or when one was sent back as hard to read. Passing sentence checks is not passing. Hands the sentence layer to natural-japanese. Use for "review this document", or in Japanese 「レビューして」「出す前に見て」「客先に出して大丈夫か」「読みにくい」「頭に入ってこない」「図が分かりにくい」「何を決めればいいか分からない」. Not for code review, Markdown formatting of a README or spec only, or the visual design of slides.
 last_reviewed: 2026-12-14
 review_after: 2027-06-14
 ---
@@ -20,7 +20,9 @@ bash ${CLAUDE_PLUGIN_ROOT}/skills/doc-review/scripts/render.sh <page.html> <out.
 
 ## Order
 
-When the work changed more than one page for outside readers, review each of them, one report per page.
+Unasked, this skill is for documents that someone other than the writer reads to decide something or to do their work, inside the company or outside. A README, a spec, an issue, a PR, instructions for agents and notes to self are reviewed when someone asks. Where a document falls between the two, judge by what its reader does with it.
+
+When the work changed more than one such page, review each of them, one report per page.
 
 Fix the upper layers first. A new structure rewrites the paragraphs, and new paragraphs rewrite the sentences; polishing from the bottom throws the polish away.
 

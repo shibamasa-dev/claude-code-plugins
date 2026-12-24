@@ -174,6 +174,6 @@ Rules: `research-report.md` Periodic reports. When the outline, the file name or
 - Requests (do something) mixed with questions (tell us something).
 - Questions the writer could answer by looking it up; requests for something the writer has not checked yet.
 - In a report (a research report, a reply to a consultation, `inform`), a chapter of questions to the reader: turn each into a stated condition and what follows from each case. Only a fact the reader alone can give, and the next step needs, is asked, once, where requests go. A periodic report's table of questions and a proposal's "What we ask of you" are such places, not findings.
-- Internal words, internal circumstances, or what must not leave (another client's name, internal ratings).
+- What this reader must not see (another client's name, ratings of people or companies). For a reader outside the company, internal words and internal circumstances as well; a reader inside it may know the words and need the circumstances.
 
 Rules: `proposal.md` What we ask of you, `argument-shapes.md` consult, inform and Readers with no standard of their own, `research-report.md` Periodic reports, `elements.md` Screenshots and clippings (what must not leave).

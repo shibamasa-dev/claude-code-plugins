@@ -8,9 +8,11 @@ Changes to the writing plugin. The format follows [Keep a Changelog](https://kee
 - A user-guide type, `references/user-guide.md`, for installation guides and operating manuals: what sends one back, the chapters in the order the reader works, what counts as a prerequisite, and what stays however rarely it is needed (warnings, what to do when a step fails). `doccheck.py` accepts `type: user-guide`. It is for writing: doc-review still reviews a manual as "other", because with this reference it proposed more cuts the owner did not want and found no more of the real ones. Whether it makes a manual better to write was not measured
 
 ### Changed
-- doc-flow step 9 runs doc-review on every page for outside readers the work changed, not only the one the outline is for, each in a new subagent when there is one. A review counts as run when its report exists
+- doc-review runs unasked on any document that someone other than its writer decides or works from, inside the company too, not only for outside readers. A README, a spec, an issue, a PR, instructions for agents and notes to self are reviewed only when asked. How well the review works on internal documents was not measured
+- Three passages that assumed an outside reader now say so: internal words and circumstances (`layers.md`, Stance), internal URLs in an image and pages the reader cannot open (`elements.md`)
+- doc-flow step 9 runs doc-review on every such page the work changed, not only the one the outline is for, each in a new subagent when there is one. A review counts as run when its report exists
 - doc-flow step 7: when a short `inform` document skips the argument read, the report says the body was not compared with the outline's argument, instead of naming a check that does not run for that shape
-- The descriptions of both skills name manuals; doc-review's opens with when to run it and names a page already out that is being edited
+- The descriptions of both skills name manuals and parse as strict YAML; doc-review's opens with when to run it and names a page already out that is being edited
 
 ## [0.13.1] - 2026-12-22
 

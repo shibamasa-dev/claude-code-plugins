@@ -96,7 +96,7 @@ Not for: two or three numbers. Put them in a sentence or a small table.
 - Marks on a screenshot serve the steps in the text: a number beside each control that is the step's number in the text, a box around the control the reader acts on, a callout of a few words only for what the text does not say there. The text still names each control. One mark style across the document. Crop to the part of the screen the steps need, so the labels read at the page's width; when marks crowd it, split it into crops.
 - A before/after pair shows a change the reader must see on the screen: the same crop at the same size, labeled, with the difference marked in both halves. When the difference is a value or a word, a sentence says it.
 - Marks go on a copy; the original stays the clipping, with its source and date, and is not retouched. The document embeds the marked copy under the name its plan uses. How to mark (style, contrast against the screenshot, checking it in light and dark): the `diagram` plugin's `one-page-diagram` skill, `references/screenshots.md`.
-- Before sending, look at every image at full size for what must not leave: another client's name, personal data, tokens or keys, internal URLs, other people's messages, notifications in the corner. Blur or crop them; do not rely on a small size to hide them.
+- Before sending, look at every image at full size for what this reader must not see: another client's name, personal data, tokens or keys, internal URLs when the reader is outside, other people's messages, notifications in the corner. Blur or crop them; do not rely on a small size to hide them.
 
 Not for: a page the reader can open themselves, when the text only needs to point at it. Link it.
 
@@ -125,7 +125,7 @@ Not for: quoting where a summary with the source would do.
 - A pointer to another document is there because this document's reader needs that page for this question. Having been asked in the same meeting is not such a reason: a report that opens with "(Your question about the approval workflow is on another page.)" turns the reader to another matter before it has begun its own. Send the other page on its own.
 - When the document goes out as paper or PDF, the URL is written out next to the link text, because the reader cannot click it.
 - A page that changes (a price, a status, a document under revision) carries the date it was read.
-Not for: a page the outside reader cannot open (an internal tool, a private repository). Say what is there instead.
+Not for: a page the reader cannot open (for an outside reader, an internal tool or a private repository). Say what is there instead.
 
 ## Terms and abbreviations
 
