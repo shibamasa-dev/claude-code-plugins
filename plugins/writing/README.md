@@ -2,7 +2,7 @@
 
 English | [日本語](README.ja.md)
 
-Skills for writing documents for outside readers.
+Skills for writing documents for outside readers, and for reviewing any document others decide or work from.
 
 ## Install
 
@@ -15,8 +15,8 @@ Skills for writing documents for outside readers.
 
 | Skill | Use it for |
 |---|---|
-| `doc-flow` | Writing a document someone outside the team will read: a research report or a proposal for a client, a long-form public article (a tech blog post, an essay, a how-to; not social posts), or a slide deck (a conference talk, a decision deck, a client proposal deck, training). It owns the order of the work and the gates, and leaves sentence and layout checks to the check skills you have installed |
-| `doc-review` | Reviewing a finished document for outside readers (a client or progress report, a proposal, a cost or architecture explainer, a contract, a blog article, a slide deck) and its figures, above the sentence, against the same references `doc-flow` writes with. doc-flow's step 9 calls it; use it on its own for a document written by hand, by someone else or before doc-flow |
+| `doc-flow` | Writing a document someone outside the team will read: a research report or a proposal for a client, a user guide (an installation guide, an operating manual), a long-form public article (a tech blog post, an essay, a how-to; not social posts), or a slide deck (a conference talk, a decision deck, a client proposal deck, training). It owns the order of the work and the gates, and leaves sentence and layout checks to the check skills you have installed |
+| `doc-review` | Reviewing a finished document that someone other than its writer will decide or work from, inside the company or outside (a report, a proposal, a cost or architecture explainer, an installation guide or operating manual, a contract, a blog article, a slide deck) and its figures, above the sentence, against the same references `doc-flow` writes with. doc-flow's step 9 calls it; use it on its own for a document written by hand, by someone else, by another skill or before doc-flow, and for a page already out that is being edited. It starts unasked for these; for a README, a spec, an issue, a PR, instructions for agents or notes to self, only when you ask |
 
 `doc-flow` runs ten steps:
 
@@ -28,7 +28,7 @@ Skills for writing documents for outside readers.
 6. **Structural check** with `doccheck.py`
 7. **Argument read**: a fresh subagent on another model gets the skeleton, one or two chapters in full and the reader's assumptions, but not the conclusion. A mismatch is diagnosed as the body's writing or the outline's argument. The reader also says what conditions, certainty and request the body gives the conclusion; a body that states it more strongly than the approved outline is reported. A `size: short` document may skip this step, and the report says so
 8. **Look at it as the reader will**: open the deliverable the way the reader receives it (the built HTML, the PDF, the CMS preview) and look at every figure, table and screenshot; when it cannot be opened, it is reported as not visually checked
-9. **Check skills**: above the sentence, then the argument line by line, then sentence polishing; after the report, the cases that keep coming back are offered for promotion
+9. **Check skills**: above the sentence, on every page the work changed that others decide or work from, inside the company or outside (each in a new subagent when there is one); then the argument line by line, then sentence polishing; after the report, the cases that keep coming back are offered for promotion
 10. **Send-back**: each lesson becomes a guide line with its scope, the reader's words kept apart; then back to the step the reason points to
 
 ### Rules per element
@@ -100,7 +100,9 @@ No settings and no hooks.
 
 ## Limitations
 
-- Document types: research reports (`references/research-report.md`), proposals (`references/proposal.md`), blog articles (`references/blog-article.md`) and slide decks (`references/slides.md`), picked by the outline's `type`. Social posts (X, short announcements) are not covered. Any other type or shape is written as `other (<name>)` and gets no type- or shape-specific guidance until it is promoted
+- `doc-review` is meant to start before a document goes out without being asked, and that depends on Claude seeing its description. With many skills installed, Claude Code [drops the descriptions of the skills you use least](https://code.claude.com/docs/en/skills#skill-descriptions-are-cut-short) and lists only their names; then ask for the review yourself, or raise `skillListingBudgetFraction` in your settings. The plugin has no hook that reminds you: it cannot tell which of the pages and files you publish others decide or work from
+- The checks come from documents for outside readers. How well the review works on documents for readers inside the company was not measured
+- Document types: research reports (`references/research-report.md`), proposals (`references/proposal.md`), user guides (`references/user-guide.md`: installation guides and operating manuals; used for writing only, `doc-review` reviews them without a type reference), blog articles (`references/blog-article.md`) and slide decks (`references/slides.md`), picked by the outline's `type`. Social posts (X, short announcements) are not covered. Any other type or shape is written as `other (<name>)` and gets no type- or shape-specific guidance until it is promoted
 - The gap log counts only identical lessons (after normalizing width, case and spacing and dropping a closing period; other symbols count); lessons worded differently are compared by Claude when it reads the log. A document is recognized by its question line only, so one whose question changes before it is approved again is counted twice
 - `doccheck.py` reads Markdown. A document built into HTML is checked from its Markdown source
 - `scan.py` reads Markdown or text. Its patterns are for Japanese and English documents; a figure is read only when the document includes it as an HTML or SVG file. Whether a name is the reader's word, whether a statement has a source and whether two figures can be told apart are judgment, asked by the layer questions

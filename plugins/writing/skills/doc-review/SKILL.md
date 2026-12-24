@@ -1,6 +1,6 @@
 ---
 name: doc-review
-description: Reviews a document for outside readers (a client report, progress report, proposal, cost or architecture explainer, contract, blog article, slide deck) and its figures, above the sentence - reader and purpose, what is in it, facts and sources, structure, names, tables and figures, layout, agreement with the last version, stance toward the reader - with questions per layer and a scan script, against the same references doc-flow writes with. Start it before reading the file when asked to review a document or check it before it goes out, or when one was sent back as hard to read, and before sending any document for outside readers, even unasked. A document that passed sentence checks is not passed. Hands the sentence layer to natural-japanese. Use for "review this document", or in Japanese 「レビューして」「出す前に見て」「客先に出して大丈夫か」「読みにくい」「頭に入ってこない」「図が分かりにくい」「何を決めればいいか分からない」. Not for code review, Markdown formatting of a README or spec only, or the visual design of slides.
+description: Run it, even unasked, before a document goes to anyone else who will decide or work from it, inside the company or outside, and on each page changed when one already out is edited - a report, proposal, explainer, manual, installation guide, contract, article, slide deck. Only when asked - a README, spec, issue, PR, agent instructions (CLAUDE.md, a skill), notes to self. Reviews the document and its figures above the sentence (reader and purpose, what is in it, facts and sources, structure, names, figures, layout, agreement with the last version, stance) against the references doc-flow writes with. Start it before reading the file when asked to review a document, or when one was sent back as hard to read. Passing sentence checks is not passing. Hands the sentence layer to natural-japanese. Use for "review this document", or in Japanese 「レビューして」「出す前に見て」「客先に出して大丈夫か」「読みにくい」「頭に入ってこない」「図が分かりにくい」「何を決めればいいか分からない」. Not for code review, Markdown formatting of a README or spec only, or the visual design of slides.
 last_reviewed: 2026-12-14
 review_after: 2027-06-14
 ---
@@ -20,6 +20,10 @@ bash ${CLAUDE_PLUGIN_ROOT}/skills/doc-review/scripts/render.sh <page.html> <out.
 
 ## Order
 
+Unasked, this skill is for documents that someone other than the writer reads to decide something or to do their work, inside the company or outside. A README, a spec, an issue, a PR, instructions for agents and notes to self are reviewed when someone asks. For a kind not named here, judge by what its reader does with it.
+
+When the work changed more than one such page, review each of them, one report per page.
+
 Fix the upper layers first. A new structure rewrites the paragraphs, and new paragraphs rewrite the sentences; polishing from the bottom throws the polish away.
 
 1. **Decide the type.** Say in one sentence who reads the document and what they do after reading; when you cannot, ask the writer, and when nobody can answer, infer it from the document and say in the report that it is inferred. When doc-flow wrote it, its outline (`.context/writing/<document name>/outline.md`, or `<document name>.outline.md` next to it) gives the type, the reader and what they do after reading; use them. Decide the shape too (`argument-shapes.md`), from the outline or the kind of request, not from the layout the document has: a reply to a consultation is `consult` even when it is laid out as a comparison of options the writer brought in; only options the reader named make it `compare`. When neither the outline nor the request is at hand, ask the writer what was asked; when nobody can answer, say in the report that the shape is inferred, and put findings that depend on it (where the recommendation sits) under questions for the writer. Then read:
@@ -28,7 +32,7 @@ Fix the upper layers first. A new structure rewrites the paragraphs, and new par
    - a blog article: `blog-article.md`
    - a slide deck: `slides.md`, and for a client proposal deck `proposal.md` too
    - a contract, terms or a policy: `references/contract.md`, first, because some usual rules turn into errors there
-   - anything else: no type file; use the "other" column of the weight table in `references/layers.md`
+   - anything else, an installation guide or operating manual included (doc-flow's `user-guide.md` is for writing one): no type file; use the "other" column of the weight table in `references/layers.md`
 
    Read `elements.md`, the project's `writing-guide.md` (the nearest one up from the document's folder) and the user's guide (`~/.claude/writing/writing-guide.md`) when they exist, as well. When they disagree, the project's guide wins over the user's guide, and the user's guide over the references.
 2. **Run the scan.** `scan.py` prints findings (candidates to fix) and info (places to look). Decide for each finding: fix, or keep with the reason. It sees option labels, references by item number and figures without icons; nothing else. Zero findings is not a pass. It tells only contract from not-contract: the type from step 1 decides the rest. For a contract, check only that it was detected as one. It reads Markdown or text: for a deck or another file without a Markdown source (`.pptx`, `.docx`, PDF), run it on the text extracted from the file, and when no text can be extracted, say under "Not looked at" that the scan did not run.

@@ -53,7 +53,7 @@ Claude Code 用のプラグインマーケットプレイス。日々の開発�
 | [codex-bridge](plugins/codex-bridge/README.ja.md) | ログイン済みの Codex CLI を 2 通りに使う MCP サーバー。`codex_ask` は Codex のスレッドで GPT に聞き、Claude が続きを頼める。`codex_call_tool` は OpenAI 自身のコネクタのツール（動画のフレームを返し、Claude が目で見られる Video Understanding など）を GPT のターンなしで実行する |
 | [print](plugins/print/README.ja.md) | 手元のファイル（PDF・画像・テキスト・HTML・Markdown）を CUPS の `lp` で印刷する。既定は白黒・両面長辺とじ・A4・普通紙で、ページ番号つき。プリンタが受け付けるオプションを `lpoptions -l` から選び、受け付けない設定は報告し、送る前にページ数・紙の枚数・設定を示す |
 | [personal-knowledge](plugins/personal-knowledge/README.ja.md) | 個人のデータを手元のマシンに貯めるスキル群。`get-chrome-history` は前回以降に増えた Chrome の閲覧履歴を読み、サービスごとにまとめて興味の傾向を示す。覚えたドメインはプラグインのデータディレクトリにある自分用の `knowledge.json` に入る。`relationship-ledger` は知り合いや会った人の台帳（名刺、どこで会ったか、SNS アカウント、出典付きのメモ、状態のラベル）を非公開で持つ。既定は SQLite で、Postgres・Supabase にも置ける。`kb-context` は手元の Markdown のメモのフォルダをキーワードで、Gemini の API キーがあれば意味でも検索し、見直しの時期が来たメモを挙げる |
-| [writing](plugins/writing/README.ja.md) | 社外の読み手に出す文書を書く。`doc-flow` は調査レポート・提案書・ブログ記事・スライドの手順と関門を受け持つ。問い・読み手・暫定の結論の骨子を承認してから書き、材料で結論が変われば関門に戻る。図と出典の切り抜きは章の主張ごとに先に決め、構造をスクリプトで検査し、文の検査の前に新しい読み手に論旨を読ませ、差し戻しから得た教訓は適用範囲つきで guide の 1 行にする。`doc-review` は仕上がった文書を、同じ reference に照らして文より上の層でレビューする。検査は、入っている検査スキルを呼び、同じことを自分では持たない |
+| [writing](plugins/writing/README.ja.md) | 社外の読み手に出す文書を書く。ほかの人が判断や作業に使う文書をレビューする。`doc-flow` は調査レポート・提案書・手引き（導入手順書・操作の手引き）・ブログ記事・スライドの手順と関門を受け持つ。問い・読み手・暫定の結論の骨子を承認してから書き、材料で結論が変われば関門に戻る。図と出典の切り抜きは章の主張ごとに先に決め、構造をスクリプトで検査し、文の検査の前に新しい読み手に論旨を読ませ、差し戻しから得た教訓は適用範囲つきで guide の 1 行にする。`doc-review` は仕上がった文書を（社内向けも社外向けも）、同じ reference に照らして文より上の層でレビューする。検査は、入っている検査スキルを呼び、同じことを自分では持たない |
 
 スキル・フックの一覧と設定は、各プラグインの README にある。
 
