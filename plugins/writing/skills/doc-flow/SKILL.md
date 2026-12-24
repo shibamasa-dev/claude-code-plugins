@@ -104,7 +104,7 @@ When the type's reference has a Check section (a blog article's preflight list, 
 CLAUDE_PLUGIN_DATA='${CLAUDE_PLUGIN_DATA}' python3 ${CLAUDE_PLUGIN_ROOT}/skills/doc-flow/scripts/doccheck.py skeleton <document.md> --outline <outline.md> --full <N> [--full <N>]
 ```
 
-A `size: short` document may skip this step when its type's reference allows it; the report says it was skipped and why, and that the body was compared with the outline only through `conclusion-strength`.
+A `size: short` document may skip this step when its type's reference allows it; the report says it was skipped and why, and that the body was compared with the outline only through `conclusion-strength`; for `inform`, which gets no such line, that the body was not compared with the outline's argument.
 
 The skeleton holds the title, the reader, the after-reading action, every heading with its first paragraph, the figures, and the full text of the chapters named with `--full` (one or two, the ones carrying the most weight). Add the reader's block from the guide. Give this to a new subagent (not a fork), on a Claude model other than the one writing when the Agent tool takes a model (for example `sonnet` when the writer is Opus). Give it nothing else: not the outline's conclusion, not the material. An outside model (Gemini, Codex) reads it only when the user agrees to send the text out.
 

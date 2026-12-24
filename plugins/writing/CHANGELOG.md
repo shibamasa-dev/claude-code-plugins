@@ -9,6 +9,7 @@ Changes to the writing plugin. The format follows [Keep a Changelog](https://kee
 
 ### Changed
 - doc-flow step 9 runs doc-review on every page for outside readers the work changed, not only the one the outline is for, each in a new subagent when there is one. A review counts as run when its report exists
+- doc-flow step 7: when a short `inform` document skips the argument read, the report says the body was not compared with the outline's argument, instead of naming a check that does not run for that shape
 - The descriptions of both skills name manuals; doc-review's opens with when to run it and names a page already out that is being edited
 
 ## [0.13.1] - 2026-12-22
