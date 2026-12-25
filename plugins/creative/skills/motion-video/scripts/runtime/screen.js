@@ -126,7 +126,7 @@ export function stage(ctx, { w, h, pad = 8, area, maxZoom = 3 }) {
   const padPx = pad * ctx.L.u;
   const a = area || { x: padPx, y: padPx, w: ctx.W - 2 * padPx, h: ctx.H - 2 * padPx };
   const box = fit(w, h, a, 'contain');
-  return { sw: w, sh: h, box, base: box.w / w, pad: padPx, W: ctx.W, H: ctx.H, maxZoom, cx: box.x + box.w / 2, cy: box.y + box.h / 2 };
+  return { sw: w, sh: h, box, area: a, base: box.w / w, W: ctx.W, H: ctx.H, maxZoom, cx: box.x + box.w / 2, cy: box.y + box.h / 2 };
 }
 
 // ── Camera ────────────────────────────────────────────────────
@@ -184,15 +184,16 @@ function rectTarget(r, st, fill) {
   return { cx: r.x + r.w / 2, cy: r.y + r.h / 2, lz: Math.log(clamp(z, 1, st.maxZoom)) };
 }
 
-// Keep the window edge at most `pad` px inside the canvas when zoomed in; centred while the window is smaller than the canvas
+// Keep the window edge from coming inside the stage area when zoomed in; centred in the area while the window is smaller than it
 export function clampView(v, st) {
   const k = st.base * v.zoom;
-  const one = (c, C, size, S) => {
-    const lo = (C - st.pad) / k;
-    const hi = size - (S - st.pad - C) / k;
+  const one = (c, C, size, from, len) => {
+    const lo = (C - from) / k;
+    const hi = size - (from + len - C) / k;
     return lo <= hi ? clamp(c, lo, hi) : (lo + hi) / 2;
   };
-  return { cx: one(v.cx, st.cx, st.sw, st.W), cy: one(v.cy, st.cy, st.sh, st.H), zoom: v.zoom };
+  const a = st.area;
+  return { cx: one(v.cx, st.cx, st.sw, a.x, a.w), cy: one(v.cy, st.cy, st.sh, a.y, a.h), zoom: v.zoom };
 }
 
 // Camera keys from shots (in output time; see mapShots). focus → move to its rect, overview → pull back to the whole window.

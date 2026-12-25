@@ -68,6 +68,11 @@ row('a move interrupted half way still ends on the last key', v(back.at(2.5, st)
 row('the centre is clamped so a zoomed window still covers the canvas', v(S.camera([{ t: 0, cx: 0, cy: 0, zoom: 2 }]).at(0, st)), '320,180,2');
 row('zoom stops at the stage maxZoom (3)', n(S.camera([{ t: 0, rect: { x: 600, y: 300, w: 10, h: 10 } }]).at(0, st).zoom), '3');
 row('a spring move settles on its target', v(S.camera([{ t: 0, view: 'overview' }, { t: 1, rect: quarter, ease: 'spring', fill: 1 }]).at(9, st)), '320,180,2');
+// A 9:16 frame that keeps the bottom 30% for captions: the window belongs to the upper area, not to the canvas
+const top = S.stage({ W: 1080, H: 1920, L: { u: 10.8 } }, { w: 1280, h: 720, area: { x: 0, y: 0, w: 1080, h: 1344 } });
+const drawn = (key, x, y) => { const p = S.viewTransform(top, S.camera([key]).at(0, top)).toCanvas(x, y); return `${n(p.x)},${n(p.y)}`; };
+row('overview keeps the recording centred in an off-centre area', drawn({ t: 0, view: 'overview' }, 640, 360), '540,672');
+row('zoomed to the far corner, the window edge stops at the area edge', drawn({ t: 0, cx: 1280, cy: 720, zoom: 3 }, 1280, 720), '1080,1344');
 const path = S.cursorTrack([{ t: 0, x: 100, y: 100 }, { t: 10, x: 1100, y: 600 }], { smooth: 0 });
 row('a follow key centres on the track (zoom 2; inside the clamp at 5 s)', v(S.camera([{ t: 0, follow: path, zoom: 2 }]).at(5, st)), '600,350,2');
 row('follow is clamped at the window edge like any zoom (0 s -> 320,180)', v(S.camera([{ t: 0, follow: path, zoom: 2 }]).at(0, st)), '320,180,2');

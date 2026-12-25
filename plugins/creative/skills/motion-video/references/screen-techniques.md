@@ -104,7 +104,7 @@ if (tm.speedAt(t) > 1) ctx.text(`×${tm.speedAt(t)}`, ctx.L.safe.x, ctx.L.safe.y
 
 - When: the action happens in a small part of the window (a button, a field, a menu). Almost every product demo.
 - Values: `dur` (seconds per move; 0.6–1.0), `lead` (start the move this many seconds before the shot so it lands as the action starts; 0.1–0.3), `ease` (`inOut` calm / `out` snappy start / `linear` / `spring` with `preset`), `fill` (share of the frame the rect fills; 0.7–0.9), `S.stage(…, { maxZoom })` (default 3; above that the recording's pixels show).
-- Keys: `{ t, view: 'overview' }`, `{ t, rect }`, `{ t, cx, cy, zoom }`, `{ t, follow: track, zoom }`. Moves add up, so a new key during a move blends in. Zoom moves on a log scale (zooming 1→2 feels as fast as 2→4). The centre is clamped so a zoomed window never shows more than `pad` of background.
+- Keys: `{ t, view: 'overview' }`, `{ t, rect }`, `{ t, cx, cy, zoom }`, `{ t, follow: track, zoom }`. Moves add up, so a new key during a move blends in. Zoom moves on a log scale (zooming 1→2 feels as fast as 2→4). The centre is clamped so a zoomed window leaves no background inside `area` (by default the canvas minus `pad`).
 
 ```js
 const cam = S.camera(S.keysFromShots(sh, { dur: 0.8, lead: 0.15, fill: 0.8 }), { ease: 'inOut' });
