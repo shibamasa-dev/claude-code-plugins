@@ -16,7 +16,7 @@ Put the recording and its event log in the project:
 <project>/screen/shots.json      (optional: a draft of where to look)
 ```
 
-They are inside the project, so they are part of the approval hash. Register the recording in `meta.clips` and import the JSON with `import events from './screen/events.json' with { type: 'json' }`.
+They are inside the project, so they are part of the approval hash. `final` also copies them into `out/deliver/source/` as they are, with the typed key combos and app names, cut parts included: share the mp4 alone when the recipient must not see them. Register the recording in `meta.clips` and import the JSON with `import events from './screen/events.json' with { type: 'json' }`.
 
 `events.json` (what happened, from the recorder):
 
@@ -58,12 +58,16 @@ const sh = S.mapShots(shots.shots, tm);          // shots in output time, on the
 const cam = S.camera(S.keysFromShots(sh, { dur: 0.8, lead: 0.15 }));
 const cur = S.cursorTrack(ev.cursor, { smooth: 0.06 }); // only for a recording without the cursor (3.5)
 const REDRAW_CURSOR = false;                               // off by default: the recording already shows the real cursor
-const CUT = [/* per shot: message, screen, sound, transition (the scene contract) */];
+const SHOW_KEYS = false;                                   // off by default (3.10)
+const CUT = [/* per shot: message, screen, motion, sound, transition (the scene contract) */];
 
 export const meta = {
   duration: tm.duration, fps: FPS, aspects: ['16:9', '9:16'],
   clips: { rec: { src: 'screen/recording.mp4', fps: 30, maxWidth: 1920 } },
-  scenes: sh.map((s, i) => ({ id: `s${i + 1}`, start: s.start, end: s.end, ...CUT[i], screen: `${CUT[i].screen} (${s.note})` })),
+  scenes: sh.map((s) => {                        // number by the source shot: a dropped shot must not renumber the rest (FB is tied to ids)
+    const n = shots.shots.findIndex((x) => x.start === s.srcStart);
+    return { id: `s${n + 1}`, start: s.start, end: s.end, ...CUT[n], screen: `${CUT[n].screen} (${s.note})` };
+  }),
 };
 
 function frame(c, t) {                           // one whole frame; c is ctx (or an offscreen copy during a transition)
@@ -78,7 +82,7 @@ function frame(c, t) {                           // one whole frame; c is ctx (o
 
 export function render(ctx, t) {
   frame(ctx, t);
-  S.keyOverlay(ctx, ev.keys, t);                 // overlays last, on top of any transition
+  if (SHOW_KEYS) S.keyOverlay(ctx, ev.keys, t);  // overlays last, on top of any transition
 }
 ```
 
@@ -103,7 +107,7 @@ if (tm.speedAt(t) > 1) ctx.text(`×${tm.speedAt(t)}`, ctx.L.safe.x, ctx.L.safe.y
 ### 3.2 Camera: zoom to the action — `camera` / `keysFromShots`
 
 - When: the action happens in a small part of the window (a button, a field, a menu). Almost every product demo.
-- Values: `dur` (seconds per move; 0.6–1.0), `lead` (start the move this many seconds before the shot so it lands as the action starts; 0.1–0.3), `ease` (`inOut` calm / `out` snappy start / `linear` / `spring` with `preset`), `fill` (share of the frame the rect fills; 0.7–0.9), `S.stage(…, { maxZoom })` (default 3; above that the recording's pixels show).
+- Values: `dur` (seconds per move; 0.6–1.0), `lead` (start the move this many seconds before the shot; 0.1–0.3. It lands `dur − lead` after the shot starts, so `lead` = `dur` lands as the action starts), `ease` (`inOut` calm / `out` snappy start / `linear` / `spring` with `preset`), `fill` (share of the frame the rect fills; 0.7–0.9), `S.stage(…, { maxZoom })` (default 3; above that the recording's pixels show).
 - Keys: `{ t, view: 'overview' }`, `{ t, rect }`, `{ t, cx, cy, zoom }`, `{ t, follow: track, zoom }`. Moves add up, so a new key during a move blends in. Zoom moves on a log scale (zooming 1→2 feels as fast as 2→4). The centre is clamped so a zoomed window leaves no background inside `area` (by default the canvas minus `pad`).
 
 ```js
@@ -227,7 +231,7 @@ FB such as "zoom in later here" or "too fast" changes `lead`, `dur`, `speed` or 
 
 ## 6. Limits
 
-- Every extracted clip frame stays in memory (authoring.md 8). A long, high-resolution recording does not fit: trim the recording to the parts you use (`cuts`), lower `meta.clips.*.fps` (24–30 is enough for UI) and set `maxWidth`. Zooming past `maxWidth / output width` shows soft pixels; keep `maxZoom` near that ratio.
+- Every extracted clip frame stays in memory (authoring.md 8). A long, high-resolution recording does not fit: trim the recording file itself to the parts you use (`cuts` only shorten the video: every frame of the file is still loaded; keep the event times in step), lower `meta.clips.*.fps` (24–30 is enough for UI) and set `maxWidth`. Zooming past `maxWidth / output width` shows soft pixels; keep `maxZoom` near that ratio.
 - At ×N each output frame advances N / fps seconds of the recording, so clip frames are skipped (×4 at 60 fps on a 30 fps clip shows every second clip frame). Above about ×8 UI motion looks choppy; prefer a cut.
 - The cursor can only be redrawn cleanly on a recording without one (3.5). When redrawing, it comes from samples; if the recorder dropped samples (a jump of several hundred points between two samples), the redrawn cursor glides across that gap.
 

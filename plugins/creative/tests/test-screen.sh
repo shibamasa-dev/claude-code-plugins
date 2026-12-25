@@ -82,6 +82,27 @@ const ks = S.keysFromShots([
 ], { dur: 0.8, lead: 0.2, via: 'overview' });
 row('keys from shots: overview, focus, then pull back and in between two focus shots', ks.map((k) => `${n(k.t)}${k.view ? 'o' : 'r'}`).join(','), '0o,1.8r,3.8o,4.2r');
 
+// Edges found in review
+const edge = S.mapEvents({ duration: 10, cursor: [], clicks: [{ t: 5, x: 1, y: 1 }, { t: 6, x: 2, y: 2 }], keys: [] }, cut);
+row('a cut removes the event at its start and keeps the one at its end', edge.clicks.map((c) => c.srcT).join(','), '6');
+const short = S.keysFromShots([
+  { start: 0, end: 2, kind: 'overview' }, { start: 2, end: 4, kind: 'focus', rect: quarter },
+  { start: 4, end: 4.2, kind: 'focus', rect: quarter }, { start: 4.2, end: 8, kind: 'overview' },
+], { dur: 0.8, via: 'overview' });
+row('a focus shot shorter than the pull-back still ends on the overview that follows', v(S.camera(short).at(7, st)), '640,360,1');
+const fastIn = [{ t: 0, cx: 640, cy: 360, zoom: 3 }, { t: 1, view: 'overview', dur: 1, ease: 'linear' }, { t: 1.1, cx: 640, cy: 360, zoom: 3, dur: 0.1, ease: 'linear' }];
+row('overlapping moves stay at or below maxZoom', n(S.camera(fastIn).at(1.2, st).zoom), '3');
+const fastOut = [{ t: 0, view: 'overview' }, { t: 1, cx: 640, cy: 360, zoom: 3, dur: 1, ease: 'linear' }, { t: 1.1, view: 'overview', dur: 0.1, ease: 'linear' }];
+row('overlapping moves stay at or above zoom 1', n(S.camera(fastOut).at(1.2, st).zoom), '1');
+globalThis.OffscreenCanvas = class { constructor() { const g = new Proxy({}, { get: (o, k) => o[k] ?? (() => {}), set: (o, k, x) => { o[k] = x; return true; } }); this.getContext = () => g; } };
+let outerSide;
+let innerSide;
+S.transitionAt({ W: 4, H: 4, g: new OffscreenCanvas().getContext() }, 1, 1, 0.5, 'crossfade', (c) => {
+  outerSide = c.g;
+  S.transitionAt(c, 1, 1, 0.5, 'crossfade', (d) => { innerSide = d.g; }, () => {});
+}, () => {});
+row('a transition inside a transition draws on its own canvases', innerSide === outerSide ? 'shared' : 'separate', 'separate');
+
 // Cursor and timing helpers
 const tr = S.cursorTrack([{ t: 0, x: 0, y: 0 }, { t: 1, x: 100, y: 0 }, { t: 2, x: 200, y: 0 }, { t: 3, x: 300, y: 0 }], { smooth: 0 });
 row('the spline through evenly spaced points on a line stays on it (1.5 s -> x 150)', n(tr.at(1.5).x), '150');

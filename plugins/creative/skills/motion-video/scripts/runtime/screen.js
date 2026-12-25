@@ -87,7 +87,7 @@ export function timeMap({ duration, idle = [], cuts = [], ranges = [], speed = 4
 // The identity map (no fast-forward), for code that always goes through a map
 export const identityMap = (duration, fps = 60) => timeMap({ duration, fps });
 
-const inCut = (tm, src) => tm.pieces.some((p) => p.speed === Infinity && src > p.s0 + EPS && src < p.s1 - EPS);
+const inCut = (tm, src) => tm.pieces.some((p) => p.speed === Infinity && src > p.s0 - EPS && src < p.s1 - EPS);
 
 // events.json with every time moved to output time. Samples inside a cut are dropped. Each item keeps its source time as srcT
 export function mapEvents(ev, tm) {
@@ -173,7 +173,7 @@ export function camera(keys, opts = {}) {
         v.cy += (b.cy - a.cy) * w;
         v.lz += (b.lz - a.lz) * w;
       }
-      const zoom = Math.exp(v.lz);
+      const zoom = o.clamp ? clamp(Math.exp(v.lz), 1, st.maxZoom) : Math.exp(v.lz); // overlapping moves can add up past the limits
       return o.clamp ? clampView({ cx: v.cx, cy: v.cy, zoom }, st) : { cx: v.cx, cy: v.cy, zoom };
     },
   };
@@ -201,13 +201,15 @@ export function clampView(v, st) {
 export function keysFromShots(shots, { dur = 0.8, lead = 0, via = null, ease: e, fill } = {}) {
   const keys = [];
   let prev = null;
-  for (const s of shots) {
+  for (const [i, s] of shots.entries()) {
     const t = Math.max(0, s.start - lead);
     const extra = { ...(e ? { ease: e } : {}), ...(fill ? { fill } : {}) };
     if (s.kind === 'focus' && s.rect) {
       if (via === 'overview' && prev?.kind === 'focus') {
-        keys.push({ t, view: 'overview', dur: dur / 2, ...extra });
-        keys.push({ t: t + dur / 2, rect: s.rect, dur: dur / 2, ...extra });
+        // Both halves start before the next shot's key, or the later key would win over it
+        const half = Math.min(dur, i + 1 < shots.length ? Math.max(0, shots[i + 1].start - lead) - t : dur) / 2;
+        keys.push({ t, view: 'overview', dur: half, ...extra });
+        keys.push({ t: t + half, rect: s.rect, dur: half, ...extra });
       } else keys.push({ t, rect: s.rect, dur, ...extra });
     } else keys.push({ t, view: 'overview', dur, ...extra });
     prev = s;
@@ -475,8 +477,9 @@ export function transitionAt(ctx, t, at, dur, kind, drawA, drawB, opts = {}) {
   if (t >= b) return drawB(ctx, Math.max(t, at));
   const p = progress(t, a, b);
   const { g, W, H } = ctx;
-  const A = offscreen(ctx, 0);
-  const B = offscreen(ctx, 1);
+  const A = offscreen(ctx, 2 * depth);
+  const B = offscreen(ctx, 2 * depth + 1);
+  depth++;
   // Each side gets the clean state the harness gives the main canvas, and nothing it leaves set leaks out
   A.c.g.save();
   drawA(A.c, Math.min(t, at - 1e-6));
@@ -484,6 +487,7 @@ export function transitionAt(ctx, t, at, dur, kind, drawA, drawB, opts = {}) {
   B.c.g.save();
   drawB(B.c, Math.max(t, at));
   B.c.g.restore();
+  depth--;
   g.save();
   if (kind === 'crossfade') {
     g.drawImage(A.canvas, 0, 0);
@@ -518,6 +522,7 @@ export function transitionAt(ctx, t, at, dur, kind, drawA, drawB, opts = {}) {
 
 // Offscreen canvases for transitions, one per slot and size. Cleared and reset before each use, so nothing carries over between frames
 const buffers = new Map();
+let depth = 0; // a side may run a transition of its own
 function offscreen(ctx, slot) {
   const key = `${slot}:${ctx.W}x${ctx.H}`;
   let canvas = buffers.get(key);
