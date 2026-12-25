@@ -2,6 +2,117 @@
 
 Changes to the writing plugin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the `version` in plugin.json.
 
+## [0.14.0] - 2026-12-24
+
+### Added
+- A user-guide type, `references/user-guide.md`, for installation guides and operating manuals: what sends one back, the chapters in the order the reader works, what counts as a prerequisite, and what stays however rarely it is needed (warnings, what to do when a step fails). `doccheck.py` accepts `type: user-guide`. It is for writing: doc-review still reviews a manual as "other", because with this reference it proposed more cuts the owner did not want and found no more of the real ones. Whether it makes a manual better to write was not measured
+
+### Changed
+- doc-review runs unasked on any document that someone other than its writer decides or works from, inside the company too, not only for outside readers. A README, a spec, an issue, a PR, instructions for agents and notes to self are reviewed only when asked. How well the review works on internal documents was not measured
+- Passages that assumed an outside reader now say so: internal words and circumstances (`layers.md`, Stance), internal quality work (`layers.md`, What is in it; `research-report.md`), internal URLs in an image and pages the reader cannot open (`elements.md`)
+- doc-flow step 9: the sentence check is not run on a contract, and for a language other than Japanese it uses a sentence skill that is installed
+- doc-flow step 9 runs doc-review on every such page the work changed, not only the one the outline is for, each in a new subagent when there is one. A review counts as run when its report exists
+- doc-flow step 7: when a short `inform` document skips the argument read, the report says the body was not compared with the outline's argument, instead of naming a check that does not run for that shape
+- The descriptions of both skills name manuals and parse as strict YAML; doc-review's opens with when to run it and names a page already out that is being edited
+
+## [0.13.1] - 2026-12-22
+
+### Changed
+- doc-flow: the fallback for screenshot marks asks whether the installed `diagram` plugin has the reference, not which version it is.
+
+## [0.13.0] - 2026-12-15
+
+### Added
+- `elements.md` Screenshots and clippings: embeds of a live slide or page (when one serves the reader better than a clipping, what stays in the text for when the frame does not show, checking that the site and the place of delivery allow it), and excerpts of sources set off from the writer's own figures the same way throughout a document. The outline's `## Clippings` list takes embeds, by their caption or the frame's URL
+- `elements.md` Links: a pointer to another document is there because the reader needs that page for this question, not because both questions came up in the same meeting
+- `elements.md` Citations and quotes: facts about the reader's own organization go no further than what was confirmed; `material.md` notes what each rests on
+- doc-review looks for them: layer 2 (a pointer to another matter), layer 3 (facts about the reader), layer 8 (embeds, and excerpts told from own figures)
+
+## [0.12.0] - 2026-12-14
+
+### Added
+- `elements.md` Screenshots and clippings: marks on a screenshot (numbers that are the step numbers of the text, a box on the control, a short callout), one mark style per document, before/after pairs with the same crop and size, and marks on a copy while the original stays the clipping. doc-flow step 4 points to the `diagram` plugin's `references/screenshots.md`; without that plugin it marks to `elements.md` and says so in the final report
+- `elements.md`: a chapter opens by doing what it is there for, not by announcing it (the blog article's one sentence after the reader's problem stays allowed); a process with several steps and more than one actor or a branch, where the reader needs the order, gets a flow figure in every type
+- doc-review layer 2: a chapter lead that only announces, and a section the document's own stated scope excludes; layer 8: a multi-actor or branching process told only in text, and marked screenshots
+
+### Changed
+- Sources: a source named in the sentence counts as attributed; the page, section or table is asked for only when the number decides something (`elements.md` Citations and quotes, doc-review layer 3)
+- Case narratives and a chronological story stay prose in every type, not only blog articles; an overview table of cases only where the reader compares them on the same attributes (`elements.md` Tables, doc-review layer 7). Layer 7 no longer counts a before/after pair of screenshots as the whole drawn twice
+- doc-review weight table: layer 8 is read for every blog article, not only one that has figures, so a how-to with no figure is still asked for its first-screen figure and its flow figure. doc-flow step 4 also covers a `diagram` older than 0.3.0, which lacks the screenshots reference
+
+## [0.11.0] - 2026-12-14
+
+### Added
+- A slide type, `references/slides.md`, with kinds by purpose: a conference talk (may build to the conclusion; each slide reads on its own when the deck is shared), an internal decision deck (conclusion and the ask first), a client proposal deck (follows `proposal.md`) and training (steps and exercises). Chapters are the deck's sections, not single slides; the build goes to an installed slide-building skill, or the outline and slide text are delivered. doc-flow lists it as a type (`type: slides`), and doc-review reads it
+- `elements.md` Sentences, for every type: who acts decides the voice (a person's deliberate action in the active voice, what the system does on its own in the passive); a word business documents rarely use gives way to the plain word, unless it is a term of the reader's field; a word that leaves the reader to guess (「適切に」, 「様々な」) gives way to what to do and how, and "important" comes with its reason. doc-flow step 5 always reads it; doc-review checks the voice in layer 5 and the words in layer 6
+- `elements.md`: a chart may carry a claim line and a measured-what line above it; a figure's one-line caption says what to read from it when that is not obvious; emphasis only on what the reader should look at; partial or preliminary data drawn differently and labeled; the weak points of a number stated next to it; sources precise to the page or table, and a carrying claim backed by two independent sources where they agree; the main statement set apart from its supporting detail
+- Type references (research report, proposal, blog article, slides): parallel items in the same frame, overview names kept in their chapters and summary, and a question at the end of a chapter that the next one answers, where the link is not obvious
+
+### Changed
+- doc-review: layer 3 asks about numbers that read stronger than they are and sources a reader cannot find the number in; layer 4 about parallel items in different frames (a closing question is allowed, never required); layer 5 about who acts; layer 6 about overview names that change, words a business document rarely uses (a term of the reader's field stays) and words that make the reader guess what to do; layer 8 about a figure whose point the reader would miss. Each is raised only when its absence costs the reader something. These word-level checks stay in doc-review because the sentence-layer plugin does not cover them
+- doc-review: the two word checks do not apply to a contract (`contract.md` lists them under What not to flag); for a deck or another file without a Markdown source, `scan.py` runs on the extracted text, or the report says the scan did not run
+
+## [0.10.1] - 2026-12-14
+
+### Changed
+- Blog articles: once the reader's problem or situation is stated (after a teaser or not), one sentence saying what the article covers or what the reader will get is allowed. An article that opens with that announcement, or spends more than that one sentence on it, is still a finding. `blog-article.md` (Body and Check) and `doc-review` layer 1 say the same
+
+## [0.10.0] - 2026-12-14
+
+### Changed
+- Text-only kinds: each type's reference lists the kinds that are normally read as text (a written reply to a consultation, a short note or a periodic report built on tables; a decision memo, a policy proposal or position paper; an essay, a trial-and-error log told as a story), and the outline template, step 1 and the path for checking a finished document say to propose `figures: none (<reason>)` for them, so the user decides it at the gate. `figures-zero` still fails a document whose outline decided neither way. `proposal.md` gets the policy proposal or position paper as a kind
+- Blog articles: a teaser opening (the result, a number, a scene, a question) is allowed when the reader's problem follows within two paragraphs after it; a table only where the reader compares or scans items with the same attributes, while a chronological story and case narratives stay prose; a figure within the first screen only for a how-to, a release explainer or a tool introduction. `doc-review` layers 1, 7 and 8 follow these
+- Shape from the request: `argument-shapes.md` and `doc-review` (step 1 and layer 1) take the shape from the outline or the kind of request, not from the layout a draft has, so a reply to a consultation is `consult` (`compare` only when the reader named the options) and a layout of another shape is a finding. `consult` writes what the answer depends on as conditions, not as a chapter of questions to the reader, and layer 11 asks for that in reports (a periodic report's table of questions and a proposal's requests excepted)
+- Names: `elements.md` Terms says a name claims no more than the thing is and related names say how they relate; `doc-review` layer 6 asks the writer about a name bigger than its thing and lists how related names relate
+
+## [0.9.0] - 2026-12-12
+
+### Added
+- `size: short` in the outline, for a document of about two pages or less. Each type's reference has a Short documents section: such a document may skip step 7, the argument read; the gate, the structural check, the look at the rendered page and the check skills still run. The line is left out when the document asks for a decision that cannot be undone or was sent back before for its argument; that is the writer's judgment at the gate, not something `check` can tell. The final report names the steps skipped. A short outline needs a `conclusion anchor` (unless the shape is `inform`), so `check` can still compare the body's conclusion with the outline's when step 7 is skipped. The line takes part in the approval only when present, so outlines approved by 0.8.0 keep their approval
+- Re-approval by diff: when the material changes the conclusion, the outline gets a line under the new Conclusion changes section (old conclusion, new conclusion, the evidence in `material.md`), and the gate shows that line with any `would change if` or chapter claim that changes along with it. A changed question, reader or scope still shows the whole outline
+- Step 7 compares the body with the approved outline: the fresh reader also gives the conclusion's conditions, its certainty and what the body asks the reader to do, and a body that states the conclusion more strongly than the outline is a finding
+- `doccheck.py check` reports `conclusion-strength` when the first prose paragraph with the conclusion anchor, in the first chapter where it appears (code and headings left out), drops a hedge the outline's conclusion has or adds a word of certainty it lacks (Japanese and English word lists, so a hedge word anywhere in that paragraph counts; later paragraphs are not read; a soft line break inside the anchor still matches), and when the anchor is only in a heading, so nothing was compared
+
+## [0.8.0] - 2026-12-12
+
+### Added
+- `doc-review`, a second skill: reviews a finished document for outside readers and its figures above the sentence. It keeps no writing rules of its own; it reads doc-flow's type references, `elements.md` and `argument-shapes.md`, and adds the order of the review, a question per layer for eleven layers weighted per type (`references/layers.md`), the report (at most about seven things to fix before sending, the rest apart, questions for the writer, what was not looked at) and notes for contracts, the one type doc-flow does not write (`references/contract.md`). The sentence layer goes to `natural-japanese`; when it is missing the report says "sentence layer not checked" with the install commands
+- `doc-review/scripts/scan.py`: findings for option labels from more than one series, references by item number and figures with no icon; info on chapters with labels and amounts, references by chapter number, words that depend on the number of options and figures with much the same text. Japanese and English patterns; a contract (three or more article headings) gets no label or reference findings. Code blocks (backtick or tilde fences, closed by the same character at least as long) and HTML comments, multi-line ones too, are not part of the document; a figure is counted only where the reader sees it
+- `doc-review/scripts/render.sh`: renders an HTML page, or a part of it, to an image with headless Chrome or Chromium, to look at figures at full size. A part keeps the viewport of the whole render (a 6th argument when it was not 4000 px tall), so parts sized in vh stay in place. It fails when the browser made no image, rather than leaving an older image at the output path; `CHROME` names a browser outside the usual places
+- `elements.md`: refer to another section by what it says, not by a bare number (a contract excepted); a component diagram that names services or products shows their official icons
+- `research-report.md`: Periodic reports, for a progress or status report read against the last one
+- Tests for `scan.py` on synthetic specimens (an invented carrier and product)
+
+### Changed
+- doc-flow step 9 calls `doc-review` for the layer above the sentence; that layer is no longer reported as not checked. Step 8 points at `render.sh`. A request for a review only goes to `doc-review`
+
+## [0.7.0] - 2026-12-12
+
+### Added
+- A user-level guide, `~/.claude/writing/writing-guide.md`, for what the user promotes for all of their projects. Steps 1, 4 and 5 read it after the project's guide (in steps 4 and 5, its Notation and layout section and its `elements` lessons); the project's guide wins when they disagree. It is created from `templates/writing-guide.md` the first time something is promoted to it, and uninstalling the plugin leaves it
+- `templates/writing-guide.md`: a Types and shapes section, a `### other (<name>)` block per type or shape kept in a guide
+- `doccheck.py gaps` prints `promoted before: <date> to <scope>` under a candidate that was promoted before and kept coming back
+
+### Changed
+- Promotion is offered at the end of the work, after step 9's report, or when the user asks to review the gap log; no longer at step 1. The user picks the scope for each candidate: this project (its `writing-guide.md`), all of the user's projects (the user's guide) or every user (a PR to this repository, with names removed and the diff read for anything else that identifies the user or a client). When nobody can answer, the candidates go in the report and nothing is promoted
+- The count surfaces candidates and does not decide: `doccheck.py gaps` prints `candidate` lines where it printed `promote`. Repeats from one client may stay in that project; one serious case may be promoted with no candidate line
+- `doccheck.py gap done` requires `--to <project|user|public>` and records it in the entry as `promoted_to`
+
+## [0.6.0] - 2026-12-12
+
+### Added
+- `references/elements.md`: the form of each element wherever it appears, for every document type: headings, paragraphs and emphasis, lists, tables, figures, data charts, screenshots and clippings, code and commands, citations and quotes, links, terms and abbreviations, open items, document metadata, figure and table numbers, and numbers, units and dates. Each element has its rules and when not to use it. Steps 4 and 5 read it. When the guide, the type's reference and `elements.md` disagree, the guide wins, then the type's reference
+- SKILL.md step 8, "Look at it as the reader will": open the deliverable the way the reader receives it (the built HTML, the PDF, the CMS preview) and look at every figure, table and screenshot at full size; when it cannot be opened, report "not visually checked". The check skills move to step 9 and the send-back to step 10
+- Steps 4 and 5 also read the guide's Notation and layout section and its lessons scoped to `elements`. Step 4 hands a chart of data to a chart skill when one is installed; otherwise the chart is made from the data with a plotting library, or the numbers go in a table and the report says so. A chart is never drawn by hand
+- `doccheck.py check` reports, only when there is a finding: `heading-skip` (a heading level skipped), `open-items` (`TODO`, `TBD`, `FIXME`, `XXX` or `要確認` outside code and comments) and `xref-undefined` / `xref-duplicate` (a figure or table number referred to with no caption, or given by two captions; a caption is a `<figcaption>` or `<caption>`, or a line next to the image, table or code block that starts with the label, the number and a colon or a period; alt text is not a caption)
+- `templates/writing-guide.md`: a Notation and layout section for the values a project chooses (dates, numbers, units, figure labels, the open-item marker, cover or article metadata, emoji, terms). Lessons may be scoped to `elements`
+- `gap add --scope elements` logs a lesson about the form of one element; Promote puts it into `elements.md`
+
+### Changed
+- Rules about the form of an element moved out of the type references into `elements.md`, with a pointer left where they were: the sentences before a screenshot and alt text not counting as them (`proposal.md`, `blog-article.md`), one-line figure captions and one or two items per table cell (`proposal.md`), tables for what the reader compares (`research-report.md`), a clipping's source and date (SKILL.md step 4, `research-report.md`, `blog-article.md`), a paragraph's one point, a number's source and an error message as printed (`blog-article.md`). How much of an element a type has, and where, stays in the type
+- `elements` is not a document type: `type: elements` fails `outline`
+- `references/proposal.md`: the chapter table is the default set for a new proposal, not a fixed order. The chapters follow the chosen shape's order, and chapters may be added. Proposal kinds, picked first like a blog article's: a new proposal, a re-proposal after a rejection (opens with what changed and why), an answer to a given table of contents (the client's chapters and order win, each given the role of the default chapter it stands for) and a one- or two-page decision memo
+
 ## [0.5.0] - 2026-12-12
 
 ### Added

@@ -69,7 +69,7 @@ SQLite では接続ごとに `img_norm(text)`（NFKC のあと小文字化）を
 
 | 何か | 置き場 |
 |---|---|
-| motion-video のプロジェクト（`brief.md`・`music-brief.md`・`verify.md`・`video.js`・`out/`） | 指定したフォルダ、無ければ作業ディレクトリの `motion-video/<slug>/` |
+| motion-video のプロジェクト（`brief.md`・`music-brief.md`・`verify.md`・`reference.md`・`critique.md`・`video.js`・`out/`） | 指定したフォルダ、無ければ作業ディレクトリの `motion-video/<slug>/` |
 | motion-video の作業用の PNG 連番と音声 | `os.tmpdir()/motion-video/`。自動では消えないので、動画ができたら消す |
 | 生成した画像 | 成果物のフォルダ（例: `assets/`）。経路には絶対パスで保存先を渡す |
 | 画像の履歴のデータベース | プラグインのデータディレクトリの `image-history/history.sqlite3`。`sqlite_path`・`database_url` で移せる |

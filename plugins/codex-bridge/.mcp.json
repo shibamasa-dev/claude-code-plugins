@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "codex": {
+      "command": "python3",
+      "args": ["${CLAUDE_PLUGIN_ROOT}/server/bridge.py"],
+      "env": {
+        "CODEX_BRIDGE_CODEX_PATH": "${user_config.codex_path}",
+        "CODEX_BRIDGE_MODEL": "${user_config.model}",
+        "CODEX_BRIDGE_EXCLUDE_CONNECTORS": "${user_config.exclude_connectors}"
+      }
+    }
+  }
+}

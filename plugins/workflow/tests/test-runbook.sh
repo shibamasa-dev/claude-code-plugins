@@ -169,10 +169,10 @@ row 'both sessions are listed in sessions' "$(yn "$(fm "$D1/runbook.md" sessions
 row 'the body (headings) stays intact' "$(yn "$(grep -c '^## ' "$D1/runbook.md")" 7)" ok
 # yearly is last_used+400; once stays created+60
 DY="$RUNBOOK_ROOT/${TODAY}_gif-ok"
-sed -i '' 's/^recurrence: once$/recurrence: yearly/' "$DY/runbook.md"
+sed -i.bak 's/^recurrence: once$/recurrence: yearly/' "$DY/runbook.md" && rm -f "$DY/runbook.md.bak"  # -i.bak works with both BSD and GNU sed
 python3 "$H" use "$DY" --session $S3 >/dev/null
 row 'yearly keep_until is last_used+400' "$(yn "$(fm "$DY/runbook.md" keep_until)" "$(plus "$TODAY" 400)")" ok
-row 'a folder outside root cannot be used' "$(python3 "$H" use "$TMPDIR" --session $S3 >/dev/null 2>&1 && echo ok || echo refuse)" refuse
+row 'a folder outside root cannot be used' "$(python3 "$H" use "${TMPDIR:-/tmp}" --session $S3 >/dev/null 2>&1 && echo ok || echo refuse)" refuse
 
 echo '=== criterion 6: sweep ==='
 mk() { mkdir -p "$RUNBOOK_ROOT/$1"; printf -- '---\ntitle: "%s"\ncreated: 2026-06-01\nlast_used: 2026-06-01\nuses: 1\nrecurrence: once\nkeep_until: %s\nstatus: %s\nsessions: [x]\ngif: null\n---\n\n# t\n' "$1" "$2" "$3" > "$RUNBOOK_ROOT/$1/runbook.md"; }
@@ -181,7 +181,8 @@ mk 2026-06-02_expired-promoted 2026-07-31 promoted
 mk 2026-06-03_fresh-draft 2099-01-01 draft
 mkdir -p "$RUNBOOK_ROOT/2026-06-04_broken"; echo '# no frontmatter' > "$RUNBOOK_ROOT/2026-06-04_broken/runbook.md"
 echo 'notes' > "$RUNBOOK_ROOT/notes.txt"
-: > "$RUNBOOK_ROOT/_inbox/old-session.jsonl"; touch -t "$(date -v-20d +%Y%m%d%H%M)" "$RUNBOOK_ROOT/_inbox/old-session.jsonl"
+: > "$RUNBOOK_ROOT/_inbox/old-session.jsonl"
+python3 -c 'import os,sys,time; t=time.time()-20*86400; os.utime(sys.argv[1],(t,t))' "$RUNBOOK_ROOT/_inbox/old-session.jsonl"  # mtime 20 days ago (date -v / -d differ between BSD and GNU)
 : > "$RUNBOOK_ROOT/_inbox/recent-session.jsonl"
 exists() { [ -e "$RUNBOOK_ROOT/$1" ] && echo kept || echo gone; }
 OUT=$(python3 "$H" sweep)
@@ -209,7 +210,7 @@ row 'promote deletes the runbook folder' "$(exists "${TODAY}_請求書ダウン�
 row 'the skill stays' "$( [ -f "$SK/SKILL.md" ] && echo kept || echo gone)" kept
 
 echo '=== criterion 8: SessionStart sweeps once a day ==='
-date -v-1d +%F > "$RUNBOOK_ROOT/.last_sweep"
+plus "$TODAY" -1 > "$RUNBOOK_ROOT/.last_sweep"
 mk 2026-06-05_expired-a 2026-07-31 draft
 OUT=$(echo '{"session_id":"s","hook_event_name":"SessionStart","source":"startup"}' | python3 "$H" hook-session-start)
 row 'last sweep yesterday: the first session today sweeps' "$(exists 2026-06-05_expired-a)" gone

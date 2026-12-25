@@ -2,6 +2,28 @@
 
 Changes to the workflow plugin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are plugin.json's `version`.
 
+## [0.23.2] - 2026-12-23
+
+### Fixed
+- artifact-ledger: Artifacts published through the `claude-artifacts` MCP server (`publish_files`, `publish_version`, `edit_version`, `create_from_type`) are recorded in `.artifacts/ledger.jsonl`, and `list_artifacts` syncs the update dates of ids already there. The hook ran for the built-in `Artifact` tool only (#256).
+
+## [0.23.1] - 2026-12-22
+
+### Changed
+- knowledge-freshness: the advice after the list is one sentence instead of five lines, and the hook stays silent after a compaction: the list is a reminder, and once per start or resume is enough.
+- issue-ops: the note on what MCP can't do names all three gaps (Status lanes, issue dependencies, field definitions). It said Status lanes were the only one, against the sections above it.
+
+## [0.23.0] - 2026-12-21
+
+### Added
+- issue-goals hook: right after an issue is created (connector `issue_write` create or `gh issue create`) without a parent, shows Claude the repository's open top-level issues with sub-issues (children done/total) and the issues created in the last 30 days with no parent, up to 10 of each (only issues by the owner, members and collaborators, since titles reach Claude's context), and asks it to attach the issue to a goal, propose a goal for a series of 3 or more, or leave it standalone. One `gh api graphql` call; a created URL counts only when it is in the repository the create named and GitHub returns the issue; silent when the issue has a parent, when the write or `gh` fails, or when there is nothing to list. Never blocks, keeps no state (#249).
+- issue-ops: the issue hierarchy section names the hook (#249).
+
+## [0.22.0] - 2026-12-17
+
+### Added
+- dev-flow: when a diff adds an outside call (HTTP, a database, a queue, a cloud API, a credential or certificate) or a new error path, the PR body now says which log line would let someone find the cause if it fails, and whether it carries enough to find it without logging user content. "None" is an accepted answer for the reviewer to judge. Diffs with neither are not asked (#230).
+
 ## [0.21.0] - 2026-12-08
 
 ### Added

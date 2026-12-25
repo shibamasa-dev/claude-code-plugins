@@ -20,6 +20,8 @@ Skills for drawing diagrams as code.
 
 The two skills share one question to decide between them: does an existing notation already fix what a box and an arrow mean? If it does, `typed-diagram`; if not, `one-page-diagram`.
 
+Screenshots for a how-to go through `one-page-diagram`'s `references/screenshots.md`, which both skills route to: numbered markers that match the steps in the text, a box on the control the reader acts on, a short callout, and before/after pairs with the same crop and size and the difference marked. Marks go on a copy in one style across the document; the original stays the clipping with its source and date.
+
 When a reply or document makes two or more points about the same SVG figure, both skills can step the reader through them on that one figure with `scripts/stepper/stepper.mjs`: Back and Next move the emphasis (a thicker outline on the current point's elements, the rest faded, an optional badge) while the layout and every color stay as drawn. The point list stays readable without JavaScript, and the skill writes every point in the reply text too. Where HTML cannot be shown, the points are numbered on one figure instead.
 
 Both render the diagram and look at it before delivering, in light and dark, and say so when they could not.

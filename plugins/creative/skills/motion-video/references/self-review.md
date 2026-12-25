@@ -6,7 +6,7 @@ The agent **actually looks at** the frames it produced **with Read** and scores 
 
 | Timing | What to look at | After fixing |
 |---|---|---|
-| After the storyboard, before showing a human | The cuts in `out/storyboard/cutsheet.html` (first frame / last frame in `<aspect>/cuts/`), contact.png / strip.png / phone.png / seam.png and the representative frames in `out/storyboard/<aspect>/`, and if there is sound, spectrogram.png and audio.json in `out/storyboard/audio/` | Rebuild the storyboard at the same stage |
+| After the storyboard, before the fresh critique (SKILL.md step 4) and before showing a human | The cuts in `out/storyboard/cutsheet.html` (first frame / last frame in `<aspect>/cuts/`), contact.png / strip.png / phone.png / seam.png and the representative frames in `out/storyboard/<aspect>/`, and if there is sound, spectrogram.png and audio.json in `out/storyboard/audio/` | Rebuild the storyboard at the same stage |
 | After the final render | poster.png / contact.png in `out/deliver/<aspect>/` | Fixing means changing the source, so **rebuild from the storyboard and get the human's OK again** (approval is tied to the source hash) |
 
 ## 9 items (each 1–10)
@@ -30,7 +30,9 @@ The agent **actually looks at** the frames it produced **with Read** and scores 
 3. Fix them. To check, re-render only those seconds:
    `node <skill>/scripts/render.mjs stills <project> --from 4.0 --to 4.5` (lined up in `out/stills/<aspect>/sheet.png`)
 4. Show old and new scores side by side (e.g. `readability 5 → 8`).
-5. Repeat 2–4 until every item is 8 or higher. Items that do not improve after 3 rounds go to the human as-is for a decision (with the score and reasons).
+5. Repeat 2–4 until every item is 8 or higher. A part that still looks wrong after two fixes is built another way (another technique or structure) instead of being tuned a third time. Whatever is still under 8 after that goes to the human named as weak, with the score and reasons.
+
+A pass here is not the end: the agent that made the video scores its own work high. Next comes the critique by a fresh agent (SKILL.md step 4), also when items are still under 8.
 
 How to fix low genericness or pacing contrast:
 
@@ -45,5 +47,7 @@ Cut sheet: out/storyboard/cutsheet.html (v2)
 Storyboard: out/storyboard/storyboard.md
 Self-review: hook 8 / readability 8 / motion 9 / change 8 / composition 8 / brand 9 / audio 8 / genericness 8 / pacing contrast 8
 Fixed 3: 4.20s text crushed (5→8), …
+Critique (fresh agent): 5 findings, 3 fixed, 2 did not hold against the frames (critique.md)
+Still weak / not checked: …
 If OK, I'll do the final render.
 ```

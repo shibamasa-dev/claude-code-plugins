@@ -28,16 +28,17 @@ Follow `${CLAUDE_PLUGIN_ROOT}/references/connector.md`.
 
 **Before changing anything, tell the user exactly what will be created and get a yes:**
 
-- the `pg_net` extension (if missing) and a schema `agent_bridge` with tables `participants`, `threads`, `messages`, `schema_migrations`, triggers and functions. Nothing goes into `public`; the Data API roles get no access
+- the `pg_net` extension (if missing) and a schema `agent_bridge` with tables `participants`, `threads`, `messages`, `files`, `schema_migrations`, triggers and functions. Nothing goes into `public`; the Data API roles get no access
 - an Edge Function `agent-bridge` with **JWT verification off**. It checks a per-agent token itself. Its unauthenticated `GET ?agent=<id>` returns only a count and the newest message id for that agent, so anyone who knows the URL can see how many messages an agent has, never their content
+- a private Storage bucket `agent-bridge-files` (50 MB a file) for files attached to messages. The function signs upload and download URLs with the secret key Supabase gives every Edge Function, so there is no key to copy and no agent sees it. Files expire after 7 days: from then on nobody can fetch them, and later uploads delete them from Storage, up to 20 per upload (on a quiet bridge an expired file stays stored until the next upload). The bridge deletes only the objects it recorded. They count toward the project's Storage size and egress
 - each call to the function and each webhook delivery counts toward the project's usage; the function holds at most one database connection per instance
 - which project it is: if it is the user's production project (the connector or the Supabase CLI says so), say that in this message
 
 Then:
 
 1. Check what is applied: `execute_sql`: `SELECT version FROM agent_bridge.schema_migrations ORDER BY version`. An error saying the schema does not exist means nothing is applied.
-2. For each file in `${CLAUDE_PLUGIN_ROOT}/bridge/migrations/` (in name order) whose name (without `.sql`) is not in that list, read it and run `apply_migration` with name `agent_bridge_<file name without .sql>` and the file's text as the query. The files are idempotent, so re-running one is harmless.
-3. Deploy the function: read `${CLAUDE_PLUGIN_ROOT}/bridge/functions/agent-bridge/index.ts` and `router.mjs`, then `deploy_edge_function` with name `agent-bridge`, entrypoint `index.ts`, `verify_jwt: false`, and both files under their own names. Deploying again replaces the function.
+2. For each file in `${CLAUDE_PLUGIN_ROOT}/bridge/migrations/` (in name order) whose name (without `.sql`) is not in that list, read it and run `apply_migration` with name `agent_bridge_<file name without .sql>` and the file's text as the query. The files are idempotent, but a later one can replace a function from an earlier one, so after re-running a file, re-run every later one too.
+3. Deploy the function: read `${CLAUDE_PLUGIN_ROOT}/bridge/functions/agent-bridge/index.ts` and `router.mjs`, then `deploy_edge_function` with name `agent-bridge`, entrypoint `index.ts`, `verify_jwt: false`, and both files under their own names. Deploying again replaces the function. **For an update, do it after the migrations**, so the new function finds the new schema.
 4. The URL is `https://<project-ref>.supabase.co/functions/v1/agent-bridge` (the project ref is the project id). Save it as `bridge_url`.
 5. Register Claude Code itself as a participant with the `add` skill's registration step (`wake = poll`, `agent_id` the user chose in the ask step (not the saved default, which step 6 has not saved yet), `capabilities` from the connected-services answer). Tell the user that connecting other agents is the `add` skill.
 6. Save every setting the user chose (`bridge_url`, `agent_id`, `listen`, `poll_seconds`), including a value that equals the default: a `listen` already saved as `true` stays on unless `"false"` is written, and the same goes for `poll_seconds` back to `"60"`. Use `claude plugin configure <plugin id> --values-stdin`. Two details of that command:
@@ -73,4 +74,5 @@ Tell the user:
 
 - **Reload running sessions.** After saving or changing options, run `/reload-plugins` in every Claude Code session that is already running; new sessions pick the options up when they start. Without it, a running session keeps the old values: its bridge tools answer `agent-bridge is not configured` while its hooks may already see the new settings, and a changed `listen` does not start the poller until the next reload and the Stop after it. A running session also keeps the plugin version it loaded, so reload after a plugin update too.
 - **Where the tables are.** Everything lives in the `agent_bridge` schema, not `public`, so the dashboard's Table Editor does not show it by default. Pick the schema `agent_bridge` there, or open `https://supabase.com/dashboard/project/<project-ref>/editor?schema=agent_bridge` (the project ref is the project id).
+- **After an update from a version before 0.3.0** (files): the other agents' instructions don't mention files yet. Offer to write the new text with the `add` skill, section 5; they keep working without it.
 - **Wake-up and cost.** Repeat the `listen` answer in one line and that it can be changed later with the command in step 6 plus `/reload-plugins`.

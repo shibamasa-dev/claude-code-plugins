@@ -19,8 +19,7 @@ Design promises:
     and it exits 0
   - **Files without last_reviewed are also listed, as "freshness not set"**. A missing setting is harder to spot
     than an expired one (it would never warn)
-  - The initial value is a mechanical bootstrap from the last-edited date, not "the day someone re-read and
-    confirmed it", so the WARN text says so (otherwise it would be mistaken for "confirmed")
+  - **Silent after a compaction** (source `compact`): the list is a reminder, so once per start or resume is enough
 """
 import datetime
 import json
@@ -62,6 +61,11 @@ def display(path):
 
 
 def main() -> None:
+    try:
+        if json.load(sys.stdin).get("source") == "compact":
+            return
+    except (ValueError, AttributeError):
+        pass  # no readable input: list the files as usual
     today = datetime.date.today()
     expired, unset = [], []
 
@@ -107,13 +111,8 @@ def main() -> None:
             lines.append(f"  - (and {len(unset) - MAX_LIST} more)")
     lines += [
         "",
-        "This is a warning, not a stop. **No need to fix it right now.**",
-        "But if you rely on any of these files in this session, read them with suspicion: "
-        "check that what they say still matches reality.",
-        "Once you have re-read one and confirmed it is correct, set `last_reviewed` to today "
-        "and move `review_after` further out.",
-        "(The initial `last_reviewed` is a mechanical bootstrap from the last-edited date, "
-        "not a day someone re-read and confirmed it.)",
+        "Before relying on one of these, check it against reality; after confirming, update "
+        "`last_reviewed` and `review_after`.",
     ]
 
     print(json.dumps({

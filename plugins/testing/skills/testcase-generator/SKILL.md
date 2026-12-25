@@ -202,7 +202,7 @@ printf '{"tool_name":"Write","tool_input":{"file_path":"<path to the artifact>"}
 
 ## Set up the project-specific layer (first time only)
 
-If you use `codebase-doctor` from the repo-setup plugin, set this up when its Check 6b reports "the specific layer is missing", or when you notice there are no specific perspectives once design starts. **The single source for the location is the "Project-specific perspectives" section of `references/perspectives-common.md`** (this file does not redefine the paths).
+If you use `codebase-doctor` from the repo-setup plugin, set this up when its Check 6b reports "the specific layer is missing" or its Check 6 reports no test policy, or when you notice there are no specific perspectives once design starts. **The single source for the location is the "Project-specific perspectives" section of `references/perspectives-common.md`** (this file does not redefine the paths).
 
 ### What to put there
 
@@ -211,10 +211,11 @@ If you use `codebase-doctor` from the repo-setup plugin, set this up when its Ch
 | `perspectives.md` | **Where this product actually broke**. "This screen tends to break here", "this calculation goes wrong under this condition" | Always |
 | `ui-terms.md` | Mapping between internal names ⇔ names shown on screen | Only for projects with a screen |
 | `playbook.md` | Preconditions for running the tests (credentials, initial data, required permissions) and which order pays off | When tests exist or you move on to execution |
+| `test-policy.md` | The project's test policy, drafted from its design document before tests are written: what each layer of tests covers (unit, integration through the real entry point, end to end) in this stack's words, the things that must never happen (the design's must rules), and that tests are written from those rules, not from the code. Unlike the files above it has a source to draft from, so draft it from the design with the user; where the design says nothing, leave the section empty | From the design phase on |
 
 ### ⚠️ Do not fill the contents by guessing
 
-**Put only empty sections and an explanation of how to write them.** The perspectives come from people who watched this product break.
+**For `perspectives.md`, `ui-terms.md` and `playbook.md`, put only empty sections and an explanation of how to write them.** The perspectives come from people who watched this product break. `test-policy.md` is the exception: it is drafted from the design document, and only what the design does not say stays empty.
 
 Filling them by guessing produces something **filled in form but empty in substance**, and it looks "set up". `codebase-doctor` only checks presence, so once filled it reports PASS. Do not create, from this side, a state where the pass mark does not guarantee the content.
 
@@ -230,7 +231,7 @@ review_after: <date placed + 180 days>
 
 # Test perspectives specific to <product name>
 
-Read the common perspectives (`${CLAUDE_PLUGIN_ROOT}/skills/testcase-generator/references/perspectives-common.md`)
+Read the common perspectives (`references/perspectives-common.md` of the testing plugin's `testcase-generator` skill)
 first, then layer this on top. Do not repeat anything the common layer has.
 
 ## Where it tends to break
@@ -245,7 +246,7 @@ first, then layer this on top. Do not repeat anything the common layer has.
 
 `ui-terms.md` and `playbook.md` take the same shape (frontmatter + empty sections + an explanation of how to write them).
 
-Once placed, **tell the user what you placed and that the contents are empty.** Placing them silently makes people think it is set up.
+Once placed, **tell the user what you placed and that the contents are empty.** Placing them silently makes people think it is set up. For `test-policy.md`, tell them which sections were drafted from the design and which are empty because the design says nothing.
 
 ## What this skill does not do
 

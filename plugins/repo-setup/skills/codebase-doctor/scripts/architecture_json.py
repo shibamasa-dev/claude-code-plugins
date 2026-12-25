@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
 """Writes .claude/architecture.json from where the design artifacts actually are.
 
-Locations only, relative to the repo root; a key is left out when nothing is found, and a package list never goes
-in (the workspace definition already states it):
+Locations only, relative to --root, the project root (the repo root, or one project's folder in a repo that holds
+several; the file goes to <root>/.claude/architecture.json). A key is left out when nothing is found, and a package
+list never goes in (the workspace definition already states it):
   map          the architecture map: the declared one while it still exists, else the markdown file with both a
-               "## Components" and a "## Boundaries" heading (the map template's), fewest directories first
+               components heading and a boundaries heading (level 2, starting with a word in COMPONENTS and
+               BOUNDARIES: the map template's English headings or their Japanese equivalents), fewest directories
+               first
   ledgers      every capabilities.yaml / capabilities.yml, sorted
   checkScript  the copy of repo-setup's check-architecture template, found by its version stamp line
 
@@ -25,6 +28,10 @@ from pathlib import Path
 STAMP = re.compile(r"repo-setup check-architecture template version: (\d+)")
 TEMPLATE = Path(__file__).resolve().parents[3] / "templates" / "check-architecture.py"
 SKIP_DIRS = {".git", "node_modules", "vendor", "dist", "build", "target", ".venv", "__pycache__"}
+# Words a map's two headings start with. templates/check-architecture.py keeps the same COMPONENTS list (it is
+# copied into projects and cannot import this file); change both together.
+COMPONENTS = ("components", "コンポーネント", "構成要素")
+BOUNDARIES = ("boundaries", "境界")
 
 
 def files(root):
@@ -55,10 +62,11 @@ def stamp(path):
 
 def is_map(path):
     try:
-        heads = {line.strip().lower() for line in path.read_text(encoding="utf-8", errors="replace").splitlines()}
+        lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
     except OSError:
         return False
-    return "## components" in heads and "## boundaries" in heads
+    heads = [line.strip()[3:].strip().lower() for line in lines if line.strip().startswith("## ")]
+    return any(h.startswith(COMPONENTS) for h in heads) and any(h.startswith(BOUNDARIES) for h in heads)
 
 
 def generate(root, old):
@@ -82,7 +90,7 @@ def generate(root, old):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--root", default=".", help="repo root (default: the current directory)")
+    ap.add_argument("--root", default=".", help="project root (default: the current directory)")
     ap.add_argument("--dry-run", action="store_true", help="print the declaration without writing it")
     args = ap.parse_args()
     root = Path(args.root).resolve()
@@ -96,7 +104,7 @@ def main():
         if not isinstance(old, dict):
             old = {}
     decl, scripts = generate(root, old)
-    text = json.dumps(decl, indent=2) + "\n"
+    text = json.dumps(decl, indent=2, ensure_ascii=False) + "\n"
     before = target.read_text(encoding="utf-8") if target.is_file() else None
     if text == before:
         print("unchanged")

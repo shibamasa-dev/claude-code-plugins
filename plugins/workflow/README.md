@@ -39,10 +39,11 @@ If you used the former `review` plugin, uninstall it and move its settings to th
 | handoff | Session start | Injects the "next entry point" left by the previous session. Write an entry with `CLAUDE_PLUGIN_DATA='${CLAUDE_PLUGIN_DATA}' python3 "${CLAUDE_PLUGIN_ROOT}/hooks/handoff.py" write --entry <owner>/<repo>#<n> --state "..." --next "..."` and clear one with `... consume --entry <entry>`; the injected text prints the exact command |
 | issue-writeback | Session start, prompt submit, stop, session end, after issue operations | Reminds you if decisions were not written back to an issue you read |
 | runbook | After browser or computer-use actions, on stop, at session start | Records browser and screen-operation steps; on the first one, says to start a GIF recording (Chrome) or note key steps (tools that cannot record); stops if you forgot to write the runbook |
+| issue-goals | After an issue is created (connector `issue_write` create or `gh issue create`) | If the new issue has no parent, shows Claude the repository's open top-level issues with sub-issues (children done/total) and the issues created in the last 30 days with no parent, up to 10 of each (only issues by the owner, members and collaborators, since titles reach Claude's context), and asks it to attach the issue to a goal, propose a goal for a series of 3 or more, or leave it standalone. Never blocks; silent when `gh` fails |
 | orchestrator-report | After creating or updating a PR, or writing to an issue (connector or `gh`) | If exactly one running session in the repository written to (its folder's `origin`; worktrees included) has a title starting with `🎯` and it is not this session, tells Claude to send it a one-line report with SendMessage. Once per PR / issue per session; skipped in cloud and Claude Projects sessions |
-| knowledge-freshness | Session start | Reports knowledge files past their review date in one line |
+| knowledge-freshness | Session start (not after a compaction) | Lists knowledge files past their review date, or with none set |
 | now-context | Prompt submit | Adds one line with the current date and time, `[now] 2026-11-24 (Tue) 14:05 JST`, so Claude knows the hour without running `date`. The time zone is `timezone` (empty: the system time zone); the day name is always English. Never blocks |
-| artifact-ledger | After Artifact | Records published Artifacts in the project's `.artifacts/` (see [Artifact ledger](#artifact-ledger)) |
+| artifact-ledger | After Artifact, and after publishing or listing through the `claude-artifacts` MCP server | Records published Artifacts in the project's `.artifacts/` (see [Artifact ledger](#artifact-ledger)) |
 | dev-flow-gate | Before creating a PR | Blocks if the body lacks `Closes #N` / `Refs #N` (`Refs: none (verbal request)` for requests without an issue) or the `Arch-Review:` field |
 | | After creating a PR | Tells Claude the next stage (wait for reviews and CI) |
 | | Before ending a turn | Blocks once per PR if waiting (a PR event subscription or a Monitor) has not started for a PR created in this session |
@@ -196,10 +197,10 @@ Organization values (GitHub org, default repo, Issue Fields, project board) aren
 
 The artifact-ledger hook keeps two files in `.artifacts/` at the project root:
 
-- `ledger.jsonl` is the source of truth and is tracked by git. Each publish appends one line (artifact id, URL, title, description, icon, version, repo-relative source path, session id). Lines are only appended, never rewritten. The icon is the publish's `icon` (or the deprecated `favicon` when only that is passed); it is stored under the key `favicon`, and `index.html` shows it in the first column.
+- `ledger.jsonl` is the source of truth and is tracked by git. Each publish (the built-in `Artifact` tool, or `publish_files`, `publish_version`, `edit_version` and `create_from_type` of the `claude-artifacts` MCP server) appends one line (artifact id, URL, title, description, icon, version, repo-relative source path, session id). Lines are only appended, never rewritten. The icon is the publish's `icon` (or the deprecated `favicon` when only that is passed); it is stored under the key `favicon`, and `index.html` shows it in the first column. An MCP publish records no description, and its source path is the file served as `index.html`, else the first one, when the call takes files.
 - `index.html` is generated from the ledger (a table of titles, first publish and last update). It is not meant to be tracked: the hook does not edit `.gitignore`, so add `.artifacts/index.html` there. It is rebuilt after each append, and rebuilt from the ledger when it is missing.
 - In a worktree the ledger lives under the parent repository's root, so deleting the worktree does not delete it.
-- A `list` call never adds artifacts: it appends the response's `updatedAt` only for ids already in the ledger, because the list mixes every project.
+- A `list` or `list_artifacts` call never adds artifacts: it appends the response's update date only for ids already in the ledger, because the list mixes every project.
 
 The hook prints nothing and always exits 0.
 

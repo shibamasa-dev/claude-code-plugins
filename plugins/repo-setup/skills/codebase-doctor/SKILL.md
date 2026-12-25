@@ -1,8 +1,8 @@
 ---
 name: codebase-doctor
 description: Use when auditing a codebase for essential application features, when setting up a newly created repository (in an empty one it asks the purpose, proposes a stack and records the decision in CLAUDE.md), when onboarding to an existing codebase, when quality issues arise in vibe-coded projects, or when reviewing project setup at a phase boundary. Checks both implementation quality and agent working environment (CLAUDE.md, permissions, project-scoped skills, hooks). Idempotent — safe to run repeatedly. Triggers on "/codebase-doctor", "check codebase quality", "audit this codebase", "what's missing in this project", 「プロジェクト設定を見直して」「テストフェーズに入るので設定を見直したい」「リポジトリを作ったので初期設定して」「このプロジェクトに必要なスキルを入れたい」.
-last_reviewed: 2026-12-08
-review_after: 2027-06-08
+last_reviewed: 2026-12-17
+review_after: 2027-06-17
 ---
 
 # Codebase Doctor
@@ -30,14 +30,16 @@ digraph doctor {
 
 ### Step 1: Detect Stack, Guidelines & Phase
 
+**Project root.** Every step works on one project root; "the repository", "the root" and paths such as `.claude/architecture.json` mean that folder. It is the repo root, unless the user names a project folder. When the user names none and the repo holds several projects of its own (manifests at depth 1–2 that no workspace definition at the root lists), ask which project to audit; a run that cannot ask audits the repo root and says in the report that the repo holds several projects. These stay at the repo root: `.context/` and `.git/info/exclude` (Step 4), CI config, and `.claude/verification.json` (the workflow plugin reads its `prChecks` only there). A project's CI is the workflows that run something in its folder (a working directory in it, or a command that names it); a path filter alone only decides when a workflow starts, so it does not count. The others belong to other projects.
+
 **1a. Detect stack** from manifest files (the Detection table in `references/check-patterns.md`):
 - Language(s) and framework(s) (package.json, go.mod, Cargo.toml, pyproject.toml, etc.)
 - Project type: CLI, web API, library, desktop app, etc.
 - Components: database, external APIs, message queues, etc.
 
-Use Glob and Read on manifest files. Do NOT ask the user — detect automatically. **One exception: project start** — see 1a-start.
+Use Glob and Read on manifest files. Detect the stack from these files instead of asking the user. **Two exceptions**: which project, when the repo holds several (Project root above), and project start (1a-start).
 
-Look for manifests anywhere in the repository (a monorepo's `apps/web/package.json` or `packages/api/go.mod` counts), ignoring `node_modules/`, `.git/`, `vendor/` and build output (`dist/`, `build/`, `target/`). Then pick the mode from the repo's tracked files (`git ls-files`):
+Look for manifests anywhere under the project root (a monorepo's `apps/web/package.json` or `packages/api/go.mod` counts), ignoring `node_modules/`, `.git/`, `vendor/` and build output (`dist/`, `build/`, `target/`). Then pick the mode from the project root's tracked files (`git ls-files` run in that folder lists only its files):
 
 | Repo state | Mode |
 |---|---|
@@ -82,23 +84,23 @@ Look for manifests anywhere in the repository (a monorepo's `apps/web/package.js
 
 **The Decided setup section** — its template, where it goes, how later runs shrink it, and what happens to edits inside it — is defined in `references/decided-setup.md`. Read it before writing the section and on every run where CLAUDE.md has one.
 
-**1b. Read AI agent guidelines** (AGENTS.md, CLAUDE.md, or equivalent) if present. A Decided setup section counts as the stack while no manifest states it. This provides project-specific conventions (tech stack, commands, logging rules, coding standards) that inform all subsequent checks. For example, if AGENTS.md specifies "use slog for logging", the Logging check should verify slog usage specifically — not just any logging library.
+**1b. Read AI agent guidelines** (AGENTS.md, CLAUDE.md, or equivalent) if present: the project root's, and the repo root's when that is a different folder. A Decided setup section counts as the stack while no manifest states it. This provides project-specific conventions (tech stack, commands, logging rules, coding standards) that inform all subsequent checks. For example, if AGENTS.md specifies "use slog for logging", the Logging check should verify slog usage specifically — not just any logging library.
 
-**1c. Determine the phase.** The phase decides which checks get weight. Take an explicit statement from the user over inference ("we're entering the test phase" → `test`). With no statement, infer from the repository:
+**1c. Determine the phase.** The phase decides which checks get weight. Take an explicit statement from the user over inference ("we're entering the test phase" → `test`); a phase stated in a CLAUDE.md applies to the project whose root holds that file. With no statement, infer from the project root alone: its history is `git log -- <project root>`, and its tests, manifests and deploy config are the ones under it, its CI as in Project root above:
 
 | Phase | Signals | Weighted checks | Layers |
 |-------|---------|-----------------|--------|
 | `setup` | few commits, no tests, no CI, no CLAUDE.md, or no manifest yet | 1, 12, 13, 16 — guidelines, permissions, stack-matched skills, toolchain | 6 |
-| `design` | an application repo past `setup` (guidelines, manifest and CI in place) with little application source yet, or the user says the design is starting | 1, 13, 16, 18 — guidelines, design skills, toolchain, architecture | 1, 2, 4 |
+| `design` | an application repo past `setup` (guidelines, manifest and CI in place) with little application source yet, or the user says the design is starting | 1, 6, 13, 16, 18 — guidelines, test policy, design skills, toolchain, architecture | 1, 2, 4 |
 | `build` | source growing, tests thin or absent, no deploy config | 2-5, 13, 14, 16, 17, 18 — implementation basics, skills, automation, toolchain, real-app verification, architecture drift | 2, 3 |
-| `test` | tests exist or user says testing is starting; CI config present | 6, 6b, 9, 10, 12, 13, 16, 17 — testing, test-design knowledge, validation, test-command permissions, testing skills, CI wiring, real-app verification | 3, 4, 6 |
-| `release` | deploy config, tags/releases, production branch | 4, 11, 12, 15 — config, security, permissions, remote execution | 5 |
+| `test` | tests exist or user says testing is starting; CI config present | 6, 6b, 9, 10, 12, 13, 16, 17, 17b — testing, test-design knowledge, validation, test-command permissions, testing skills, CI wiring, real-app verification, trouble table | 3, 4, 6 |
+| `release` | deploy config, tags/releases, production branch | 4, 11, 12, 15, 17b — config, security, permissions, remote execution, trouble table | 5 |
 
 `design` exits when Check 18 passes; its done criteria are in `${CLAUDE_PLUGIN_ROOT}/references/design-criteria.md`.
 
 Layers are the verification layers the phase needs at least, defined in `references/verification-layers.md`.
 
-State the detected phase in the report. Checks outside the weighted set still run, but fixes for them are proposed at lower priority.
+State the detected phase in the report. Checks outside the weighted set still run, but fixes for them are proposed at lower priority. In `setup`, rate checks 2–6 `[SKIP]` with the reason "phase `setup`; 6 is checked from `design` on, 2–5 from `build` on". In `design`, instead: rate checks 2–5 `[SKIP]` with the reason "prototype code; checked from `build` on", and report each other check outside the weighted set as one line with its rating and no fix proposal.
 
 ### Step 2: Select Applicable Checks
 
@@ -106,7 +108,7 @@ Based on detected stack, select from the check catalog below. Skip checks that d
 
 **Check execution order**: Run Check 1 (AI Agent Guidelines) first — its findings calibrate subsequent checks. Settle Check 6 (Testing) before finalizing any other rating, because a Testing `[FAIL]` adds the `[*]` suffix to every other check (see Check dependencies below). Other checks can run in any order.
 
-**Idempotency (MANDATORY)**: this skill runs repeatedly over a project's life. Never propose what already exists. Read the current state first — installed skills, existing permission entries, existing hooks — and diff against what the phase needs. Report an already-satisfied item as `[PASS]` and propose nothing for it. Never overwrite a hand-written CLAUDE.md, permission list, or hook; propose additions only. One exception: in CLAUDE.md this skill writes and removes only the block it added — its `codebase-doctor:decided-setup` markers, what lies between them, and the one separating blank line it wrote — and never changes any other byte (see `references/decided-setup.md`).
+**Idempotency**: this skill runs repeatedly over a project's life. Never propose what already exists. Read the current state first — installed skills, existing permission entries, existing hooks — and diff against what the phase needs. Report an already-satisfied item as `[PASS]` and propose nothing for it. Never overwrite a hand-written CLAUDE.md, permission list, or hook; propose additions only. One exception: in CLAUDE.md this skill writes and removes only the block it added — its `codebase-doctor:decided-setup` markers, what lies between them, and the one separating blank line it wrote — and never changes any other byte (see `references/decided-setup.md`).
 
 ### Step 3: Run Checks
 
@@ -114,7 +116,7 @@ For each selected check, search the codebase for evidence of implementation. Use
 
 If the detected language has no predefined patterns in `check-patterns.md`, infer patterns from the language's ecosystem (common libraries, idioms). Note `[inferred]` in the report for transparency.
 
-**Check dependencies (MANDATORY)**: If Testing is `[FAIL]` (tests don't compile/run), you MUST add `[*]` suffix to every other check's rating in both terminal output and report (e.g., `[PASS*]`). This signals that the check result could not be verified by tests. Add a footnote: `[*] Testing is FAIL — result not verified by tests.` This is important because static pattern matching alone cannot guarantee correctness.
+**Check dependencies**: If Testing is `[FAIL]` (from `build` on: tests are missing or don't compile/run), add the `[*]` suffix to every other check's rating in both terminal output and report (e.g., `[PASS*]`). This signals that the check result could not be verified by tests. Add a footnote: `[*] Testing is FAIL — result not verified by tests.` This is important because static pattern matching alone cannot guarantee correctness.
 
 Rate each check:
 
@@ -123,13 +125,13 @@ Rate each check:
 | `[PASS]` | Library/pattern found AND used consistently across the codebase |
 | `[WARN]` | Found but inconsistent (e.g., logging in some files, print in others) or config exists but no validation |
 | `[FAIL]` | No evidence found, or anti-pattern detected (e.g., empty catch blocks) |
-| `[SKIP]` | Not applicable to this project type |
+| `[SKIP]` | Not applicable to this project type, or held back in `design` (Step 1c) |
 
 ### Step 4: Report
 
 Output both:
 1. **Terminal**: Summary table with ratings
-2. **File**: `.context/repo-setup/doctor/YYYYMMDDHHmmss_doctor_report.md` (timestamp at generation time). Later runs read it again, so it lives in the repo but stays out of git: before writing it, add `.context/` to `.git/info/exclude` (not to the tracked `.gitignore`) with
+2. **File**: `.context/repo-setup/doctor/YYYYMMDDHHmmss_doctor_report.md` at the repo root (timestamp at generation time); for a project root in a subfolder, `.context/repo-setup/doctor/<project path>/YYYYMMDDHHmmss_doctor_report.md`. Later runs read it again, so it lives in the repo but stays out of git: before writing it, add `.context/` to `.git/info/exclude` (not to the tracked `.gitignore`) with
    ```bash
    f=$(git rev-parse --git-path info/exclude) && mkdir -p "$(dirname "$f")" && { grep -qxF '.context/' "$f" 2>/dev/null || { [ -s "$f" ] && [ -n "$(tail -c1 "$f")" ] && echo >> "$f"; echo '.context/' >> "$f"; }; }
    ```
@@ -140,6 +142,7 @@ Both carry the layer section (form in `references/verification-layers.md`).
 Terminal format:
 ```
 === Codebase Doctor Report ===
+Project: . (the repo root)
 Stack: Go / CLI+Server / SQLite
 Phase: test (user-stated)
 
@@ -162,7 +165,7 @@ Scoring: `PASS=1, WARN=0.5, FAIL=0, SKIP=excluded from total`. Score = sum / (to
 Report file structure (`.context/repo-setup/doctor/YYYYMMDDHHmmss_doctor_report.md`):
 ```markdown
 # Codebase Doctor Report
-**Date**: YYYY-MM-DD HH:mm:ss | **Stack**: ... | **Phase**: ... | **Score**: X/Y
+**Date**: YYYY-MM-DD HH:mm:ss | **Project**: ... | **Stack**: ... | **Phase**: ... | **Score**: X/Y
 
 ## Summary
 (terminal format table above)
@@ -186,14 +189,14 @@ List of proposals for user to approve/reject.
 
 ### Step 5: Propose Fixes
 
-For each `[FAIL]` and `[WARN]` item, propose a concrete fix:
+For each `[FAIL]` and `[WARN]` item, propose a concrete fix (in `design`, only for the weighted checks; Step 1c):
 - What to implement (brief description)
 - Where to implement (specific files/locations)
 - Example code snippet (language-appropriate, minimal)
 
-### Step 6: User Review (MANDATORY)
+### Step 6: User Review
 
-**NEVER auto-apply fixes.** Always:
+Apply a fix only after the user approves it:
 1. Present all proposals as a list
 2. Ask the user which fixes to apply
 3. Only implement approved fixes
@@ -237,10 +240,38 @@ For each `[FAIL]` and `[WARN]` item, propose a concrete fix:
 - **Signals**: signal.Notify, process.on('SIGTERM'), atexit, shutdown hooks
 
 #### 6. Testing [L3]
+What this check asks grows with the phase: in `setup` it is `[SKIP]` (Step 1c), in `design` it asks only for the test policy, and from `build` on it asks for running tests and checks them against the policy.
+
 - Test files exist
 - Test runner configured (scripts, CI config, or Makefile)
 - Reasonable coverage (not zero)
 - **Signals**: test file patterns, test commands in scripts
+
+**The test policy** is the project's own statement of how it tests, drafted from the design document before tests are written, so that tests come from the design's rules rather than from the code. It has three parts:
+
+1. What each layer of tests covers (unit, integration through the real entry point, end to end), in this stack's words: its test runner, its entry points, its folders
+2. The things that must never happen, taken from the design's must rules
+3. That tests are written from those rules, not from the code
+
+**Where the policy lives is not defined here**: it is in the same layout 6b reads (section 7 of the `testcase-generator` skill's `references/perspectives-common.md`, testing plugin). **Presence only for the file itself — never rate the quality of its content.** Without the testing plugin, report the policy parts as "not checked: the testing plugin, which defines where the test policy lives, is not installed", and rate the rest. If the layout names no test-policy file (an older testing plugin), report "test policy: not checked (the installed testing plugin does not define where the test policy lives; update it)" rather than "missing".
+
+The policy is drafted from the design document, so it is asked for only where the project has one (a design map or design document, the one Check 18 reads) or already has a policy. Without either, report "test policy: not checked (no design document to draft it from)" and rate the rest of Check 6 as before.
+
+From `build` on, when the policy exists, two more questions, both reported by path:
+
+- **Test files that fit no layer.** Each test file added after the policy's first commit (`git log --diff-filter=A`) should fit one of the layers the policy describes; list each one that fits none. Test files older than the policy are not judged.
+- **Entry points without a test.** Each entry point the architecture names (the design map or design document: the routes, commands or handlers a user or another system calls, such as where the representative flow starts) should have at least one test that drives it through that entry point, not only the functions behind it. List each one with none. When the architecture names no entry point, say "entry points: not checked (the architecture names none)".
+
+Rating:
+
+- **In `design`**: `[PASS]` the policy exists, `[WARN]` it does not, `[SKIP]` without the testing plugin, or without both a design document and a policy. No `[FAIL]` here: no policy yet is the normal state of the phase, not a broken suite, so it does not star the other checks
+- **From `build` on**: `[FAIL]` no tests, no runner, or the tests don't run; `[WARN]` the tests run but the policy is missing where it is asked for, a test file fits no layer, or an entry point has no test; `[PASS]` everything that was checked holds (name what was not checked)
+- **Fix**: for a missing policy, propose drafting it from the design document, with the three parts filled from this project: its layers in its own words, the things that must never happen written out one by one from the design's must rules (the reader judges the list by reading it, so not just their count), and the from-the-rules sentence, and hand the writing to `testcase-generator` (testing plugin); without the testing plugin, say the policy's location comes from it and how to install it. For an unfit test file, the user decides whether it moves into a layer or the policy gains one. For an entry point without a test, propose an integration test through it. The doctor writes neither the policy nor tests
+
+**At the test milestone.** In `test`, Fix Proposals also carry two recommendations, whatever Check 6's rating, and they go through the same user review:
+
+- **The rule-to-test check** (`rule-test-check`, testing plugin): whether the tests notice when a rule of the design is broken. Passing tests and coverage do not show that. Name its cost from that skill's "Cost, before a full run" section (read it, don't quote from memory), and that scoping to one module or to `must` rules cuts most of it. It needs a design document; without one, say it does not apply yet. When the testing plugin is not installed, say so plainly: "rule-to-test check: not available, the testing plugin is not installed (`/plugin install testing@shibamasa-plugins`)". Never recommend it as if it could run, and never count it as passed
+- **The module map** (`module-map`, this plugin): test strength per file, refreshed after each merge. Name its cost from the measured table in the "Module map" section of `${CLAUDE_PLUGIN_ROOT}/README.md`. It reads TypeScript only and needs a design map; when either is missing, say which and that it does not apply yet
 
 #### 6b. Test-design knowledge layer [L7]
 
@@ -332,7 +363,7 @@ These look at how well the project is set up **for agent work**, not at the appl
 - **PASS**: routine commands for this phase run without a prompt
 - **WARN**: settings exist but this phase's commands are missing (e.g. entering `test` with no test-runner entry)
 - **FAIL**: no settings file, or every command prompts
-- **Existing `deny` entries are deliberate restrictions (MANDATORY)**: never propose removing or overriding one. If the phase needs a command that a `deny` blocks, propose a narrower pattern-scoped `allow` and state what the `deny` is protecting against. Example: a project scaffolded from a template may deny whole-suite test runs on purpose (to stop an agent from looping on the full suite) while allowing pattern-scoped runs — entering `test` phase must not undo that
+- **Existing `deny` entries are deliberate restrictions**: never propose removing or overriding one. If the phase needs a command that a `deny` blocks, propose a narrower pattern-scoped `allow` and state what the `deny` is protecting against. Example: a project scaffolded from a template may deny whole-suite test runs on purpose (to stop an agent from looping on the full suite) while allowing pattern-scoped runs — entering `test` phase must not undo that
 - **Fix**: delegate to the `update-config` skill. For entries derived from actual usage, `fewer-permission-prompts` reads the transcripts
 
 #### 13. Project-scoped Skills [L7]
@@ -407,16 +438,26 @@ Whether the project has its own skill that drives the real app the way users do 
 - **Do not put the phase into the PASS/WARN/FAIL decision.** As with 6b, the phase only sets how loudly to report
 - **Fix**: propose running the `verification-skill-builder` skill (this plugin). It first decides whether the project is big enough to need one, so a small CLI may end with "not needed" — report that outcome as is. This check does not write the skill itself
 
+#### 17b. Trouble table [L5]
+Whether the project keeps a table of the troubles it expects: for each, how it is noticed, which log narrows the cause, and the date it was last caused on purpose and the log was seen to point to the cause. It answers "could we tell why it went down?" before a release. **Only presence — never read the contents** (same rule as 6b and 17): an empty table, one with no dates or one in an odd shape passes.
+
+- **Location**: not defined here. `verification-skill-builder` (this plugin) owns where the table lives and its template, in its `references/trouble-table.md`; read it and use what it says
+- **SKIP**: the phase is not `test` or `release`, or the repository has nothing that runs (a library, docs-only, config-only)
+- **PASS**: the table file exists at that location
+- **FAIL**: it does not; the finding names the path where it goes
+- **Fix**: propose running `verification-skill-builder`, which creates the table from its template and gives the project's verification skill a step per row that causes the trouble and checks the log. The doctor writes no table and suggests no rows
+
 #### 18. Architecture [L1]
 Whether an application repo's design holds: in `design`, that its pieces exist; from `build` on, that the code has not drifted from them. What holds, the rating and the finding form are in `references/architecture-check.md`; read it before rating.
 
-- **Locations**: in `design`, and in later phases when `.claude/architecture.json` exists, run `python3 ${CLAUDE_PLUGIN_ROOT}/skills/codebase-doctor/scripts/architecture_json.py --root <repo>`. Report what it changed and whether the copied check script is older than the template
+- **Locations**: in `design`, and in later phases when `.claude/architecture.json` exists, run `python3 ${CLAUDE_PLUGIN_ROOT}/skills/codebase-doctor/scripts/architecture_json.py --root <project root>`. Report what it changed and whether the copied check script is older than the template
+- **Map against rules**: where the map and a dependency-cruiser config both exist, run `python3 ${CLAUDE_PLUGIN_ROOT}/skills/codebase-doctor/scripts/boundaries.py --root <folder of the config> --map <map>` and report each line it prints (what the kinds mean is in `references/architecture-check.md`). It runs the project's own dependency-cruiser on its config, so in a repository you do not trust, ask the user before running it. Without dependency-cruiser, say "map against rules: not checked (no dependency-cruiser config)"
 - **SKIP** only when the phase is `setup` or the repo is not an application (docs, config, a plugin or skill collection). A later-phase app with no `.claude/architecture.json` is rated, not skipped
 - **Fix**: each finding names the design-flow step that fixes it; the check script comes from `${CLAUDE_PLUGIN_ROOT}/templates/check-architecture.py`
 
 ## Boundaries with other skills
 
-This skill **audits and proposes; it does not build**. It writes two things on its own initiative: the Decided setup section, only after the user adopts the proposal, and `.claude/architecture.json` (Check 18: created in `design`, kept current later only where it exists), which records where files are and no decision, so a run that cannot ask writes it too. When a fix needs building, hand it to the skill that owns it. Run this one first when the question is "what is missing", then delegate each fix.
+This skill **audits and proposes; it does not build**. Besides its report and the `.context/` exclude line (Step 4), it writes two things on its own initiative: the Decided setup section, only after the user adopts the proposal, and `.claude/architecture.json` (Check 18: created in `design`, kept current later only where it exists), which records where files are and no decision, so a run that cannot ask writes it too. When a fix needs building, hand it to the skill that owns it. Run this one first when the question is "what is missing", then delegate each fix.
 
 | To actually do this | Use | Why not this skill |
 |---|---|---|
@@ -432,8 +473,11 @@ This skill **audits and proposes; it does not build**. It writes two things on i
 | Enforce where docs and scripts live | `repo-structure-guard` hook (guards plugin) | this skill does not check layout |
 | Set up a cloud execution environment | `remote-setup` | Check 15 is SKIP by default |
 | Build a project's real-app verification skill | `verification-skill-builder` | Check 17 detects absence only |
+| Create the trouble table and cause each trouble in a verification run | `verification-skill-builder` | Check 17b detects absence only; that skill owns the location and the template |
+| Write the project's test policy | `testcase-generator` (testing plugin) | Check 6 detects absence and proposes the three parts; that skill owns the location |
+| Check whether the tests notice a broken design rule | `rule-test-check` (testing plugin) | Check 6 recommends it at the test milestone |
 | Produce the design (map, ledger, contracts, decision issues) | `design-flow` (this plugin) | Check 18 finds the unmet step and names it |
-| Write dependency rules | the stack's dependency linter config | Check 18 checks only that the linter is configured and runs in CI (or the pre-PR checks) |
+| Write dependency rules | the stack's dependency linter config | Check 18 checks that the linter runs in CI (or the pre-PR checks) and, for dependency-cruiser, where its rules and the map disagree; it changes neither |
 | Hunt for vulnerabilities | `security-review` | Check 11 only verifies the basics are configured |
 | Review a diff or a PR | `code-review` | this skill audits the whole project, not a change |
 | Find and install a skill by capability | the user's skill catalog (if any) → `find-skills` | Check 13 uses that route; it is not a search tool itself |

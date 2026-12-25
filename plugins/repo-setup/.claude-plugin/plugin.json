@@ -1,7 +1,7 @@
 {
   "name": "repo-setup",
-  "version": "0.11.0",
-  "description": "Skills for starting up a repo (auditing the basic setup, running the architecture phase of an app repo, setting up cloud environments, building a real-app verification skill, placing and cleaning up Python venvs)",
+  "version": "0.18.1",
+  "description": "Skills for starting up a repo (auditing the basic setup, running the architecture phase of an app repo, setting up cloud environments, building a real-app verification skill, placing and cleaning up Python venvs, a 3D module map of a TypeScript repository as a private Artifact, refreshed after a merge)",
   "author": {
     "name": "shibamasa-dev"
   },
@@ -21,6 +21,13 @@
       "description": "Folder for venvs that more than one repo or worktree uses, one per purpose (for example ~/.venvs/cad). python-venv puts shared venvs here and its inventory scans it. Empty means ~/.venvs",
       "required": false,
       "default": "~/.venvs"
+    },
+    "module_map_settings": {
+      "type": "string",
+      "title": "Module map settings file",
+      "description": "Where module-map keeps a repository's settings (test command, labels, Artifact). Relative to the repository, or an absolute or ~ path that contains {repo}, the repository's folder name (for example ~/module-maps/{repo}.json), to keep it outside the repository. The module-map hooks do nothing in a repository where this file does not exist",
+      "required": false,
+      "default": ".claude/module-map.json"
     }
   }
 }

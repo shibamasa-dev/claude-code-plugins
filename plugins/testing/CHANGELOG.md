@@ -2,6 +2,34 @@
 
 Change history of the testing plugin. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the `version` in plugin.json.
 
+## [0.8.1] - 2026-12-22
+
+### Changed
+- testcase-generator: the template for project-specific perspectives names the common file by plugin and skill instead of a `${CLAUDE_PLUGIN_ROOT}` path, so no path of one user's machine ends up in the project.
+
+## [0.8.0] - 2026-12-18
+
+### Changed
+- rule-test-check: a verdict `caught` may carry `entry_untested`, naming an entry point (a route, a command) that no test loads while the decision behind it is caught. The summary counts these in their own column, `caught, entry untested`, and `caught` counts only the rest; `verdicts.tsv` shows the same label (#241).
+- rule-test-check: a failing breakage counts as a catch only when the failing test exercises the broken behavior. A verdict lists failures caused by something else (test order, a shared fixture) in `unrelated_failures` with a reason; `finish` counts those breakages as green, refuses a discount that names no failing breakage of the rule or a label several failing breakages carry (each breakage gets a number `n` to name it by), takes `static` only from a breakage the tests did not catch, and lists the discounted failures in the report. `rtc.py break` now runs the probe on failing breakages as well, so such a breakage can back `missed` (#241).
+- rule-test-check: the report shows working time (from `start` to the last file the agents wrote, with copy and baseline, extraction and matching apart) next to the elapsed time, so a wait before `finish` no longer reads as work. `finish` prints both in seconds and minutes (#241).
+- rule-test-check: SKILL.md says the token figures come from each subagent's completion notice, since a subagent can't see its own use (#241).
+- rule-test-check: `start` records the commit checked out before it reads the design and takes its checksums, and stops (removing the copy) when a commit lands while it copies. When the checkout moves later in the run (a `git pull` by another process), `finish` lists the files those commits changed and that match the new HEAD apart from edits, names the commits and the commit the verdicts describe, and fails only on edits (#241).
+- rule-test-check: `start` stops before copying or running anything when `package.json` declares dependencies or workspaces and there is no `node_modules` (and no Yarn Plug'n'Play), or `uv.lock` has no `.venv` (or no folder at `UV_PROJECT_ENVIRONMENT`), and prints the install command to run in the repository (#241).
+- rule-test-check: the extractor writes what it is unsure of (`doubts` in `rules.json`: a `breaks_if` that looks inverted, a severity that looks too low); matchers read them, and the report lists them for the user to decide (#241).
+
+## [0.7.1] - 2026-12-17
+
+### Added
+- testcase-generator: `test-policy.md` in the project-specific layer (`.claude/knowledge/`), the project's test policy drafted from its design document: what each layer of tests covers, the things that must never happen, and that tests are written from those rules. Unlike the other files of that layer it is drafted, not left empty; only what the design does not say stays empty, and the user is told which sections are which. codebase-doctor (repo-setup) reads its location here (#229).
+
+## [0.7.0] - 2026-12-17
+
+### Added
+- `rule-test-check` skill: checks, rule by rule, whether the tests notice when a rule from the design document is broken. A design-only extractor writes the rules (must / should / minor, quote, line, ambiguities); matchers break each rule in a temp copy one at a time through `scripts/rtc.py`, confirm with a probe that a green breakage really changed behavior, and record a verdict (caught, partly, missed, no test, static, by review, outside, code differs, rule wrong). `rtc.py finish` refuses verdicts the recorded breakages don't back, compares the repository's checksums with those taken at the start, and writes `report.md` and `verdicts.tsv` under `.context/testing/rule-test-check/<run-id>/` (#228). The copy carries the dependency directories and the repository's own links, with paths into the repository (links, editable installs, an activated venv's variables) pointed at the copy; commands that name the repository's own path are refused; a killed run's test process is stopped by the next command; timeouts are never taken as evidence.
+- `rule-extractor` and `rule-matcher` agents, dispatched by `rule-test-check`.
+- `rule-extractor-guard` hook: the `rule-extractor` agent may read only the run's numbered design document and write only its `rules.json`; other agents and the main session pass through.
+
 ## [0.6.1] - 2026-11-26
 
 ### Fixed

@@ -2,6 +2,18 @@
 
 Changes to the agent-bridge plugin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the `version` in plugin.json.
 
+## [0.3.0] - 2026-12-22
+
+### Added
+- Files on messages, in both directions: at most 10 a message, 50 MB each, kept 7 days. The bytes go straight to a private Storage bucket (`agent-bridge-files`) in your Supabase project through URLs the bridge signs; they never pass through the Edge Function or the database
+- API: `file_upload`, `file_url`, and `files` on `send`. `inbox` and the webhook payload list a message's files. A message without files looks exactly as before
+- MCP server: `files` (local paths) on `send_message`, and the tool `download_file`, which never overwrites a file
+- Expired files are deleted during ordinary uploads, so there is no scheduled job. Only objects the bridge recorded are deleted
+- `add` skill: the poll and webhook instruction texts explain files. A webhook agent without a token sees the list but cannot fetch them
+
+### Upgrading
+- An existing bridge needs the migration `0002_files.sql` and the function deployed again: ask Claude to update the bridge (`setup` skill). Messages are kept. Until then, sending without files works as before and sending with files says the bridge needs the update
+
 ## [0.2.3] - 2026-11-28
 
 ### Changed

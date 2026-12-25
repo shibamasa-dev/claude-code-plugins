@@ -12,7 +12,7 @@ An editor, a reviewer, or the author reading the draft sends it back; after publ
 |---|---|
 | It follows the order things were researched or built, not the reader's problem | The article runs: the reader's problem → what was done → what happened → the current way and what the reader gets (see Outline) |
 | A section answers nothing the reader asked | Every chapter's claim names the reader's problem it answers; a chapter whose plan cannot be filled is cut |
-| It is text only, or the first screen is all text | Figures, screenshots and real examples are planned per chapter in the outline, and the first one comes before the reader has scrolled through text alone |
+| A how-to, a release explainer or a tool introduction tells in text what a screen, an output or a figure would show | Figures, screenshots and real examples are planned per chapter in the outline. An essay or a log told as a story may be text only (see Outline) |
 | What it reports cannot be checked: no log, no number, no link to the real thing | Each chapter cites a real source and says where it lives |
 | It speaks for someone: opinions or promises in the name of a person who did not give them | The narrator is decided before the outline (see Narrator) |
 | It ends with a "Summary" that repeats the article | The close is the next step or a call to the reader, not a recap |
@@ -35,6 +35,7 @@ Before the outline, decide whose name the article is published under: the user's
 - `conclusion`: the article's claim, or the current way the reader gets; `inform` goes without. `would change if`: what would make the claim wrong.
 - `shape` and `conclusion chapter`: from the kind (table below).
 - `narrator`: see Narrator.
+- `figures`: an argument or essay, and a trial-and-error log told as a story, are normally text only. Propose `figures: none (<reason>)` for them, so the user decides it at the gate; the other kinds plan their figures, screenshots and real examples.
 
 Articles built on the writer's own work run in this order: the reader's problem → what was done → what happened → the current way and what the reader gets. Not the order things were researched, and not the order of the parts the writer has. The kinds below keep that order where it applies.
 
@@ -52,7 +53,7 @@ For `analysis` and `judgment` chapters the claim stays one that could turn out w
 
 A chapter for which lines 1 and 3 cannot be written at the outline answers nothing the reader asked, or has nothing to show: drop it before the gate. A chapter whose source cannot be confirmed in step 3 either lacks material or is not needed: find the material, or cut the chapter, which changes the outline and goes back to the gate. Keep the claim column to one line; the outline reads everything after the second `|` as the claim.
 
-Screenshots of your own runs (a terminal, a screen, a log) are clippings: their source is the run, with the date it was taken.
+Screenshots of your own runs are clippings too (see Screenshots and clippings in `elements.md`).
 
 ### Kinds and their skeletons
 
@@ -80,7 +81,7 @@ A short close without a moral, in the last chapter, not a chapter of its own.
 **How-to** (`inform`). The lead says in one or two sentences what the reader can do after it and how long it takes.
 
 1. Before you start | `information` | what is needed, including the steps people trip on (creating an account); costs up front, as a note with an estimate, when a step is billed
-2. One chapter per stage | `information` | numbered steps; say when a default can be left as it is; where people get stuck, the error message as printed and the fix, inside that step
+2. One chapter per stage | `information` | numbered steps; say when a default can be left as it is; where people get stuck, the error message and the fix, inside that step
 3. Clean up | `information` | the resources to delete
 
 What the thing is gets one or two lines and a link, not a chapter.
@@ -114,20 +115,24 @@ Explain each change as problem → what changed → what it solves. A before/aft
 ## Material
 
 - Experience is written from records (logs, issues, commits, screens), not from memory. A detail filled in by guess is marked as a point to confirm with the author, not written as fact.
-- Each number sits next to its source. A time taken says whether the whole time was spent on the task.
+- A time taken says whether the whole time was spent on the task.
 - Counter-evidence: for `argue`, the strongest objection is part of the outline; for a log, the turns that failed stay in.
 
 ## Body
 
-- Open from the reader's situation (a common problem, a recent change), in two paragraphs at most. No opening that announces the article ("In this article I will introduce ...").
-- The reader does not scroll through text only before the first figure, screenshot or link card.
-- A paragraph holds one claim and its reason. Before splitting a long paragraph, cut what the reader does not need; do not cut a fact they need for the next step.
-- No three short chapters in a row without a figure or a table; merge short ones into their neighbors.
-- One or two sentences after a heading before its image, saying what the image shows.
+The form of paragraphs, images, screenshots, code and links follows `elements.md`; the rules below are about where they go and how much of them an article has.
+
+- Open from the reader's situation (a common problem, a recent change), or with a teaser: the result, a number, a scene or a question that makes the reader want the rest. Either way the reader's problem is named within two paragraphs after the teaser. Once the problem or situation is stated, one sentence may say what the article covers or what the reader will get ("This article shows how we ..."). An opening that leads with that announcement ("In this article I will introduce ..."), or spends more than that one sentence on it, is not allowed.
+- In a how-to, a release explainer and a tool introduction, a figure, screenshot, code block or link card appears within the first screen. An essay or a log told as a story may run on text: its figures sit where they show something the text cannot, not after a count of paragraphs.
+- A table only where the reader compares or scans items with the same attributes (tools, options, settings, versions, the parts of your own tool). A chronological story, the turns of a trial-and-error log and case narratives stay prose: a table drops the cause and effect that carries them.
+- No three short chapters in a row without a figure or a table, except in an essay or a log told as a story; merge short ones into their neighbors.
 - No two link cards in a row: split the explanation and put one card after each part.
 - Notes and preconditions sit at the end of the chapter they apply to, not collected at the end of the article.
 - No mechanical "Summary" chapter. The close is the next step, or a call to the reader.
 - Numbers sit in the chapter about the work they measure.
+- Parallel items (three tools, three settings, three principles) are laid out in the same frame: the same sub-headings or table rows in the same order for each, so the reader can compare them.
+- Items named in the lead or an overview table keep the same names in their own chapters and in the close; a reader scrolling for a name they were given should find it.
+- Where the next chapter answers a question, the end of the current one may raise it ("So where did the missing context go?"), when the link is not obvious. A device, not a pattern for every chapter.
 - Experience in the past tense; the evaluation of the thing in the present tense.
 
 ## Check
@@ -137,8 +142,12 @@ After the structural check (step 6), before the argument read:
 - The narrator was decided and shown at the gate with the outline, and the draft follows it; nothing is said for a named person who did not say it.
 - Every chapter of an article of three or more chapters has its three lines, or was cut.
 - The kind was chosen and its skeleton followed; the article runs in the reader's order, not the research order.
-- The lead reaches the reader's problem within two paragraphs, and a figure, screenshot or link card comes before a full screen of text.
+- The lead reaches the reader's problem within two paragraphs, not counting a teaser before it; if it says what the article covers, that is one sentence at most and comes after the problem or situation; in a how-to, a release explainer or a tool introduction, a figure, screenshot, code block or link card comes within the first screen.
 - Each chapter moves the article on; no chapter only repeats an earlier one.
-- Technical claims are specific enough to be checked: versions, commands, numbers with their source.
+- Technical claims are specific enough to be checked: versions, commands, numbers.
 - The article has enough context to be read months later: dates, versions, links.
 - The close is not a summary.
+
+## Short documents
+
+An article of about two pages or less may carry `size: short` in its outline. It may skip step 7, the argument read by another model; the gate, the structural check, the look at the rendered page and the check skills still run. Leave the line out when the article asks the reader to decide something they cannot undo, or when it was sent back before for its argument.

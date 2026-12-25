@@ -2,6 +2,83 @@
 
 Change history of the repo-setup plugin (named devtools up to 0.2.2). Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the `version` in plugin.json.
 
+## [0.18.1] - 2026-12-22
+
+### Changed
+- codebase-doctor: the section on boundaries says the skill also writes its report and the `.context/` exclude line, as Step 4 does.
+- codebase-doctor: capitals and "(MANDATORY)" labels are gone from six rules; the rules themselves are unchanged.
+- python-venv: states that no hook blocks `uv pip sync` on a shared venv, without the history of the removed guard.
+
+## [0.18.0] - 2026-12-20
+
+### Added
+- design-flow: a design step `qualities`, right after `purpose`. Claude asks only what is still unclear about how the app is used (how many, how often, how much data, what a delay or failure costs), proposes the requirements that follow from that use, each with where Claude observes it (a test, a gate step, or a production metric and how it is read), and writes what the user accepts into a new Qualities section of the architecture map. "Nothing beyond the flow working", with its reason, is a complete answer for a small tool (#245).
+- codebase-doctor: Check 18 judges the new criterion like the others, and from `build` on reports a measurement the Qualities section names that is missing or that the gate (or the place the section names) does not run. It reads the test files and the CI or job config only; it never runs a measurement, reads run history or queries production. A section that says nothing is needed is silent (#245).
+
+### Changed
+- Projects already past `design` get one new Check 18 finding, `design step qualities`, until their map has a Qualities section; one line ("nothing beyond the flow working", with the reason) clears it (#245).
+
+## [0.17.0] - 2026-12-18
+
+### Changed
+- module-map: SKILL.md's commands show `--project <folder>` for a repository with several projects, with one worked example (settings file, `root`, where the design map has to be) (#242).
+- module-map: a settings file from before the design map (`modules`, `planned`, `mayUse`) no longer stops `check`, `build` and `hash`; each key gets a note saying where it now goes (the design map's components or boundaries table, or the dependency rules), and the map ignores it (#242).
+- codebase-doctor and module-map: a unit the rules draw inside another unit or inside a child is reported as a third level the map cannot name, with the two ways out (widen the rule to the unit or child that holds it, or move the inner unit up to be a child of its own). The rows to add put its files in the holding unit, so every file falls under exactly one proposed child; with those rows the build stops again until the rule or the code changes, since the design map stays the source. Before, both units got no row and their files were listed with no reason (#242).
+
+## [0.16.0] - 2026-12-18
+
+### Added
+- design-flow and the `architecture.md` template: a component may have child components, one level down; a child's id is its path under its parent's (`core` -> `core/domain`). Boundaries are a table, one row per component with what it may use, so a script can read them; the template shows a parent with four children (#239).
+- codebase-doctor (Check 18): `scripts/boundaries.py` compares the design map with dependency-cruiser's rules and prints each disagreement: units the rules tell apart that the map does not name (with the rows to add), a direction the map allows and a rule forbids, a direction the rules allow and the map does not state. It picks no side (#239).
+
+### Changed
+- module-map: draws a component's children as inner rings on its disc, with test strength per child and per component (files no test loads counted apart, types-only ones included). When the rules tell apart units the design map does not name, the build stops and prints the child rows and boundaries rows to add, through design-flow's step `structure`; it never draws units the map lacks. Two units in one folder get no row: their files are listed instead (#239).
+
+## [0.15.0] - 2026-12-17
+
+### Added
+- codebase-doctor (Check 17b, trouble table): in `test` and `release`, reports whether the project has its trouble table, presence only and never its contents; the finding names where the table goes, read from verification-skill-builder. `[SKIP]` in other phases and in a repository with nothing that runs (#231).
+- verification-skill-builder: owns the trouble table (`references/trouble-table.md`: `docs/operations/troubles.md` in the project root, with the columns expected trouble / how it is noticed / which log narrows the cause / last caused and confirmed). It creates the table with no rows and says why (a guessed row reads as checked), even when no verify skill is built. The verify skill it builds gets a step per row that causes the trouble in the isolated run, checks that the named log points to the cause, keeps it as evidence and writes the date; a row whose log does not point to the cause is reported as not traced, and one that needs production or credentials as unverified (#231).
+- codebase-doctor (Check 6, at the test milestone): recommends the rule-to-test check (`rule-test-check`, testing plugin) and the module map, each with its cost read from that skill or README, and says plainly when the testing plugin is not installed or when the module map does not apply (not TypeScript, no design map) (#229).
+- `tests/test-trouble-table.sh`: the trouble table's template has no rows, its location and the test policy's location each live in one file, and 17b is weighted in `test` and `release`.
+
+### Changed
+- codebase-doctor (Check 6, Testing) grows with the phase: in `setup` checks 2–6 are `[SKIP]` with a reason, so Testing no longer fails in an empty repository and stars every other check; in `design` it asks for a test policy drafted from the design document (what each layer of tests covers, what must never happen, tests written from the rules) and proposes one, rated `[WARN]` when absent; from `build` on, when the policy exists, it also lists test files added after the policy that fit none of its layers and entry points the architecture names that no test drives. The policy is asked for only where a design document exists. The policy's location comes from testcase-generator's layout; without the testing plugin that part is reported as not checked (#229).
+
+## [0.14.0] - 2026-12-17
+
+### Added
+- module-map: a skill that builds a 3D map of a TypeScript repository as a private Artifact and refreshes it after a merge. Its discs are the components of the design map (found as codebase-doctor finds it; a component's id is its path, and one with no source file yet is drawn as planned), its red lines are what dependency-cruiser's config in the mapped folder forbids (the linter's own verdicts), and its colors are the share of deliberate breakages the tests notice, measured one at a time in a temporary copy of the default branch. Without a design map, or with components coarser than the units the dependency rules tell apart, it sends the user to design-flow's step `structure`. A small settings file (`module_map_settings`) holds only the test command, labels and the Artifact's URL. In a repository that holds several projects, each project has its own settings file, map and Artifact (`--project`), named `Module map: <repository> / <project>`.
+- The plugin's first hooks (`hooks/refresh.py`): after a merge that touches what the published map was built from, ask once per merge commit to refresh it, and at session start say how many merges it is behind. They act only in a repository that has the settings file and whose map was published from this machine, and ask about a project's map only when a merge touched that project.
+- module-map refuses a settings root outside its project and an external service named like a component, looks for the design map only in the project's folder, treats a run where every test is skipped as unmeasured, keeps imports that decorator metadata needs, and a settings file removed from the default branch switches the hooks off.
+- module-map leaves out of the share a breakage that stops the test command with no failing test in the report (a type check, a signal), and shows how many per file; the hook does not ask after a merge that changes only files no test reads.
+- module-map review fixes: test commands no longer see `GIT_DIR` and the like, a breakage cut by the time limit is put back before the page is drawn, a JUnit report whose root is a suite keeps its file, `x.helpers.ts` no longer takes `x.test.ts`'s tests from `x.ts`, a project's broken settings no longer stop the hook for the others, settings restored on the default branch switch the hook on again, and a design map declared above the project is not taken.
+- `tests/test-module-map.sh`: the module map's unit tests on a small repository with a design map, dependency rules and node tests.
+
+## [0.13.0] - 2026-12-14
+
+### Added
+- codebase-doctor: a project root. Every step works on one folder: the repo root, or a project folder the user names. A repo that holds several projects not listed in one workspace makes the doctor ask which one; a run that cannot ask audits the repo root and says so. The phase is inferred from that folder's own history (`git log -- <project root>`), tests, manifests and deploy config, and CI counts only where a workflow runs something in that folder (a path filter alone does not count). `.claude/architecture.json` is written in the project root; a subfolder project's reports go to `.context/repo-setup/doctor/<project path>/`.
+- design-flow: works on the same project root, reads that project's reports, and runs its "Gather what exists" git commands in that root.
+- `tests/test-project-root.sh`: a repo with a project in design beside one with tests, CI and a Dockerfile.
+
+### Changed
+- codebase-doctor: in `design`, checks 2–5 are SKIP ("prototype code; checked from `build` on") and other checks outside the weighted set are listed one line each with no fix proposal.
+- design-flow: the default location of a new map is `docs/design/architecture.md` in the project root (an existing map stays where it is unless moved), so a layout rule against new files directly under `docs/` is not hit.
+- codebase-doctor (Check 18): one root dependency-linter config applies to a workspace of one language; projects in different languages keep their own linter and config, each checked on its own. The copied check script goes under the project root (`<project>/scripts/architecture/` for a subfolder project, clear of a layout rule against scripts directly under `scripts/`) and the gate runs it with `--root <project root>`. `.claude/verification.json` stays at the repo root.
+
+## [0.12.0] - 2026-12-14
+
+### Added
+- design-flow: a "Gather what exists" section run before the first step and when the design is picked up again. It looks for design material on branches that are not merged or not pushed, design documents under other names or places, and decisions already made in issue bodies and comments, then asks the user which is current.
+- design-flow: where decisions go when no child issue can be made (the goal issue is itself a child): a decision table in the goal issue's body, kept current; comments hold only the discussion.
+
+### Changed
+- `references/design-criteria.md`: `purpose` needs a representative use case that says who does what, with a concrete input and result; success or acceptance criteria alone no longer meet it. design-flow asks the user for the use case when the goal issue has criteria but none.
+- codebase-doctor: `scripts/architecture_json.py` finds a map whose level-2 headings start with the Japanese equivalents of Components and Boundaries (`コンポーネント`, `構成要素`; `境界`) as well as the English ones, so a map written in Japanese is no longer missed. It writes `.claude/architecture.json` as UTF-8, so a non-ASCII path stays readable instead of becoming `\u` escapes.
+- `templates/check-architecture.py` (template version 2): reads the components table under the same Japanese headings, so a ledger checked against a Japanese map passes its `refs` check. The doctor reports existing copies as older and proposes replacing them.
+- `tests/test-architecture-json.sh`: a Japanese-heading map in a non-ASCII folder, chained through the copied check script.
+
 ## [0.11.0] - 2026-12-10
 
 ### Added

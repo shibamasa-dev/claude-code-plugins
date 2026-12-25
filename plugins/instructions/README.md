@@ -16,6 +16,7 @@ A mod that loads instruction files bundled with the plugin the way Claude Code l
 | File | What it says |
 |---|---|
 | `instructions/communication.md` | Reply in the user's language, concisely. Link files the user has to look at (PDFs, images, forms, drawings) as clickable relative paths, escape `(` `)` in file names, and send the file instead when the user reads from another device |
+| `instructions/living-artifacts.md` | Where Claude can publish Artifacts, propose a living page unasked for what a project keeps looking at (a module map, test strength, a project tracker, a review queue) and build it after a yes; a living page shows its last refresh and keeps one URL. A one-off page says when it ends, and a useful format is offered as a skill |
 
 ## Mods
 

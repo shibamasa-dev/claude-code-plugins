@@ -34,7 +34,7 @@ Below, `R=${CLAUDE_PLUGIN_ROOT}/skills/motion-video/scripts/render.mjs`.
 Pick an entry point from `references/brief-template.md`.
 **The default is "start from rough notes"**: ask the human only for the impression, rough notes per scene and the asset list; the agent proposes the cut breakdown (the first cut sheet) and a music brief (`references/music-brief.md`, when adding BGM) first, and the human corrects them. Handing over a blank template stalls people.
 Add an instruction of this kind: "The ideas are hints. Don't aim to reproduce them. Over-the-top expression is fine."
-Every file of the video lives in its project folder: the one the user names, else `motion-video/<slug>/` under the current working directory (layout: section 1 of `references/authoring.md`). `brief.md`, `music-brief.md` and `verify.md` go directly in it.
+Every file of the video lives in its project folder: the one the user names, else `motion-video/<slug>/` under the current working directory (layout: section 1 of `references/authoring.md`). `brief.md`, `music-brief.md`, `verify.md`, `reference.md` and `critique.md` go directly in it.
 If the human wants to write a brief, copy the template as `<project>/brief.md` and fill it in. Fill only undecided items by asking (up to 3 questions at a time, in the order at the end of the template).
 
 **When the material is a screen recording** with an event log (`events.json`: cursor, clicks, drags, keys, focus, marks; optionally `shots.json`: where to look and the idle stretches), put them in `<project>/screen/` and read `references/screen-techniques.md`. Propose techniques per cut from its catalog (start from one of its presets) in the first cut sheet; the human corrects them through the usual FB round trips. The rest of the steps are the same.
@@ -62,6 +62,8 @@ Writing the key points with the same symbols in a scene's `verify` field shows t
 
 ### 3. Draft the cut sheet
 
+**Look at references first.** Before writing `video.js`, watch two or three published videos of the same kind in the browser (viewing only, nothing downloaded). Take their grammar (timing, easing, whitespace, texture), never the work itself. Note what you took from each in `<project>/reference.md`. If none can be viewed, write that there, say so when showing the human, and go on.
+
 1. Read `references/authoring.md` and write `video.js`. `meta.scenes` becomes the cut sheet as is (1 scene = 1 cut: what to convey, picture, motion, text, sound, transition, verify). Read the brand from brand.json; do not hard-code colors.
 2. Export the storyboard:
    ```bash
@@ -74,26 +76,31 @@ Writing the key points with the same symbols in a scene's `verify` field shows t
    - for videos with sound, `audio/`: `preview.wav` (mixed with the same steps as the final) / `spectrogram.png` (white lines = scene boundaries, green lines = peaks) / `audio.json` (LUFS, true peak, RMS per band) / `bgm.mid` (when there is BGM)
    - the result of the determinism check (draw the same frame twice and compare hashes)
 3. **Clear every warning** (blank scene-contract fields, hard cuts, stretches of 4+ seconds without change, sound effects off the beat, missing fonts, failed determinism check, FB without a response). For warnings you cannot fix, give the reason when showing the human.
+4. Put the frames of this first pass beside the references and fix where it loses (the hook, how long the main move lasts, how it settles), then rebuild the storyboard.
 
-### 4. Self-review → FB round trips on the cut sheet → human OK
+### 4. Self-review → fresh critique → FB round trips on the cut sheet → human OK
 
 Score the 9 items in `references/self-review.md` (hook, readability on a phone, motion quality, visual change, composition, brand accuracy, sound sync, genericness, pacing contrast) from 1 to 10 **by actually looking at the output PNGs with Read**.
-Name the worst 3 with timestamps, fix them, and redraw just those seconds to confirm (`node $R stills <project> --from 4.0 --to 4.5`). Repeat until every item is 8 or higher.
+Name the worst 3 with timestamps, fix them, and redraw just those seconds to confirm (`node $R stills <project> --from 4.0 --to 4.5`). Repeat until every item is 8 or higher. A part that still looks wrong after two fixes is built another way (another technique or structure) instead of being tuned a third time. Whatever is still under 8 after that goes to the human named as weak, with its score and reasons.
 
 For videos with sound, also look at `audio/spectrogram.png` with Read: check that the music's climax lands on a green line (peak) and that sound effects and BGM do not clash in the same band, and use the per-band RMS in `audio.json` to check for a muddy low end (if low is louder than lowmid it is leaning muddy; the bottom row of the spectrogram blurs on the log axis, so judge by the numbers).
 
-Then show the human cutsheet.html and the scores, and if there is sound, have them listen to `audio/preview.wav`, and **always stop here**. If the human is not there, wait (do not approve on your own).
+**Passing the self-review is not proof.** In a trial it scored 8 or higher on every item where a reviewer who had not seen the making gave 4/10, and found that the main move faded out instead of happening. So once the self-review is done, even with items still under 8, start a new subagent that knows nothing of the making and have it review the frames harshly, worst first, with timestamps. Give it the brief, `brand.json` and the frames (the cut sheet's images, contact, strip, phone; with sound, preview.wav and the spectrogram), not the history or your scores. Without `brand.json` it calls the brand colors wrong, and some findings are wrong for other reasons too, so check each one against the frames before acting on it. Write the findings and what you did about each in `<project>/critique.md`, fix the ones that hold, rebuild the storyboard, and rescore the items the fixes touched by looking at the new frames. If no subagent can be started, say the critique was not done.
+
+The notes files are part of the source hash (see `approve` below), so finish `reference.md` and `critique.md` before the storyboard you show; a notes file changed later makes `approve` or `final` stop.
+
+Then show the human cutsheet.html, the scores and what is still weak or could not be checked (including references or a critique that could not be done), and if there is sound, have them listen to `audio/preview.wav`, and **always stop here**. If the human is not there, wait (do not approve on your own).
 
 The human replies in one of two ways:
 
-- **FB**: the human writes in the cut sheet's FB column and "Save FB" puts `feedback/v<N>.json` in the project (format: "12. Cut sheet and FB round trips" in `references/authoring.md`). The agent fixes each FB item and **writes the response in `response` and what changed in this version in `summary` of the same file** before running storyboard. The version moves to v<N+1>, the previous version stays in `out/storyboard/v<N>/`, and the top of the cut sheet shows a "Responses to v<N> FB" table and before/after comparison images for the cuts that had FB. A missing response becomes a warning. Redo the self-review, show it again and stop
+- **FB**: the human writes in the cut sheet's FB column and "Save FB" puts `feedback/v<N>.json` in the project (format: "12. Cut sheet and FB round trips" in `references/authoring.md`). The agent fixes each FB item and **writes the response in `response` and what changed in this version in `summary` of the same file** before running storyboard. The version moves to v<N+1>, the previous version stays in `out/storyboard/v<N>/`, and the top of the cut sheet shows a "Responses to v<N> FB" table and before/after comparison images for the cuts that had FB. A missing response becomes a warning. Redo the self-review, show it again and stop. A small fix does not need a new look at references or a new critique; a rebuilt main move or a changed structure does
 - **OK**: record that statement and approve:
 
 ```bash
 node $R approve <project> --by "<person who gave the OK>" --note "<the OK statement verbatim>"
 ```
 
-`approve` passes only when the hash of the current sources (video.js, assets, brand.json, feedback/) matches the hash at the time the storyboard was made.
+`approve` passes only when the hash of the current sources (video.js, assets, brand.json, feedback/, the notes files: every file in the project except `out/` and `approval.json`) matches the hash at the time the storyboard was made.
 
 ### 5. Final render
 
@@ -107,7 +114,7 @@ node $R final <project> --aspect 9:16
 - Deliverables go to `out/deliver/`: per aspect `final.mp4` / `poster.png` / `contact.png`, `source/` (all sources and approval.json), `README.md`, `manifest.json` (hashes, probe, loudness, BGM record (style, soundfont sha256, MIDI sha256), assets drawn).
 
 After rendering, self-review again (look at poster.png and contact.png with Read). If something needs fixing, go back to step 3.
-When handing over the result, show the mp4 and poster as clickable links.
+When handing over the result, show the mp4 and poster as clickable links, and name what is still weak and what could not be checked.
 
 ### 6. Line up the aspects
 
@@ -126,7 +133,7 @@ Re-layout uses layout functions (`u` / `safe` / `split` / `grid` / `orient` in `
 
 ## Out of scope
 
-- Generative-AI live-action video (Gemini etc.), generative-AI music, paid narration audio, and calling external APIs in general (including searching and downloading stock assets)
+- Generative-AI live-action video (Gemini etc.), generative-AI music, paid narration audio, and calling external APIs in general (including searching and downloading stock assets; watching reference videos in the browser in step 3 is the one exception, and nothing is downloaded)
 - Calling image-generation APIs from the skill. The skill's job ends at producing the list of required images (with prompts); generation happens outside the skill after the human approves, and the resulting images come back as assets
 - Judging asset rights and downloading (the skill outputs an asset request list; the human decides and places the files)
 - three.js / WebGL 3D, depth estimation from photos, turning it into an interactive website

@@ -127,6 +127,7 @@ Scenario Outline: Importing a slip file sets the print-target flag
 
 - **At most 2 levels deep**. Wanting grandchildren is a sign the goal is cut too large
 - Parent/child via `issue_write`'s `parent_issue_number` (at creation) or `sub_issue_write` (afterwards)
+- Right after an issue is created without a parent, the issue-goals hook lists the repository's open goals and recent standalone issues; decide from that list whether to attach it, propose a goal for a series, or leave it standalone
 - **Sideways dependencies** (B can't start until A finishes) use GitHub issue dependencies (*blocked by*). MCP lacks them, so use GraphQL `addBlockedBy(input:{issueId, blockingIssueId})`; read with `issue { blockedBy blocking }`
 - **Don't overdo it**: one-off tasks (a purchase, a submission, a single investigation) don't need a parent
 - The weekly "this week's work" comes from **the child-issue list of open goal issues** (don't use the "next week" part of a progress report as a substitute for goals)
@@ -226,4 +227,4 @@ Even after closing, issues are referenced from other issues and other agents (ag
 
 ### Notes
 
-The only thing MCP can't cover is moving Status lanes on the project board (use GraphQL only when needed). Priority and dates are fully handled by Issue Fields (MCP).
+MCP can't move Status lanes on the project board, set issue dependencies (*blocked by*), or create and change field definitions; each section above says what to use instead. Set Priority and dates through Issue Fields with MCP, or with `gh` + GraphQL where MCP shows an approval form.

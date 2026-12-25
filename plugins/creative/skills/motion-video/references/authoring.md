@@ -9,6 +9,8 @@ Contents: 1. Project layout / 2. meta / 3. The render(ctx, t) contract / 4. ctx 
 ├── brief.md          brief or rough notes (references/brief-template.md)
 ├── music-brief.md    music brief (when adding BGM. references/music-brief.md)
 ├── verify.md         feasibility test notes (when there are hard scenes. Step 2 in SKILL.md)
+├── reference.md      what was taken from published videos of the same kind (step 3 in SKILL.md)
+├── critique.md       a fresh agent's findings and the response to each (step 4 in SKILL.md)
 ├── video.js          exports meta and render(ctx, t) (this is what you write)
 ├── brand.json        colors, typefaces, logo (if absent, pass one in with --brand. Example: references/brand.example.json)
 ├── assets/           images (PNG / JPG / SVG / WebP)

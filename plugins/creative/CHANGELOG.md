@@ -2,12 +2,21 @@
 
 Changelog of the creative plugin (named docs up to 0.1.4). Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow `version` in plugin.json.
 
-## [0.9.0] - 2026-12-12
+## [0.10.0] - 2026-12-25
 
 ### Added
 - motion-video: screen-recording helpers in `scripts/runtime/screen.js`, available as `ctx.S` and importable from `video.js` as `/runtime/screen.js`. A time map for fast-forwarding idle stretches and cutting (output time ↔ recording time, rounded to whole frames, so the cut sheet shows the lengths the viewer sees); event and shot mapping into output time; a camera with keyframes (overview, rect, centre and zoom, or following the cursor) moving with ease-in-out or a spring; a framed window on a colour, gradient or image background; click ripples and, for recordings without a cursor, an optional redrawn, smoothed cursor with a press squeeze; spotlight and outline highlights; a key-combo overlay; and three transitions (crossfade, slide, pull-back) that keep each side's own recording time at a cut.
 - motion-video: `references/screen-techniques.md`, a catalog of these techniques (when to use each, the values to tune, a video.js excerpt), presets that combine them, the `events.json` / `shots.json` input format, and how to add a technique.
 - Tests for the time map, shot and event mapping, camera and cursor maths (`tests/test-screen.sh`).
+
+## [0.9.0] - 2026-12-23
+
+### Added
+- motion-video looks at two or three published videos of the same kind in the browser before drafting (grammar only, nothing downloaded), notes what it took in `reference.md`, and compares its first rough pass with them (#254).
+- motion-video has a new subagent that knows nothing of the making critique the frames after the self-review (even with items still under 8) and before the cut sheet goes to the human. It gets the brief, `brand.json` and the frames, each finding is checked against the frames, and findings and responses go in `critique.md`. Without a subagent the critique is reported as not done (#254).
+
+### Changed
+- motion-video builds a part another way when it still looks wrong after two fixes, instead of tuning it further; `self-review.md` no longer sends items to the human after 3 rounds. The hand-over names what is still weak and what could not be checked (#254).
 
 ## [0.8.1] - 2026-12-05
 

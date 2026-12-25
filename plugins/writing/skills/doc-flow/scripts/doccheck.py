@@ -8,9 +8,9 @@ Usage:
   doccheck.py approve  <outline.md> [--date YYYY-MM-DD]   validate the outline, then record the approval
   doccheck.py check    <document.md> --outline <outline.md>
   doccheck.py skeleton <document.md> --outline <outline.md> [--full N ...]
-  doccheck.py gap add --kind lesson --scope <type|all> --text "<lesson>"
+  doccheck.py gap add --kind lesson --scope <type|elements|all> --text "<lesson>"
   doccheck.py gaps
-  doccheck.py gap done <type|shape> <name>    |    doccheck.py gap done --id N [--id N ...]
+  doccheck.py gap done --to <project|user|public> (<type|shape> <name> | --id N [--id N ...])
 
 Output of check: one line per finding, "fail <id>: ..." or "report <id>: ...". The ids are stable and are what
 callers and tests rely on; the text after the colon is for people.
@@ -18,23 +18,32 @@ Exit status: 0 no failures, 1 at least one failure, 2 a file could not be read o
 
 Fail ids: approval, outline, figures-zero, chapters.
 Report ids: chapter-wording, figure-list, conclusion-chapter, conclusion-first-chapter, changes-after-approval,
-prose-chars, tables, headings, figures, prose-per-figure.
+prose-chars, tables, headings, figures, prose-per-figure; and, only when there is a finding, the rules of
+references/elements.md that can be counted: heading-skip, open-items, xref-undefined, xref-duplicate; and
+conclusion-strength, when the paragraph holding the conclusion anchor drops a hedge the outline's conclusion has
+or adds a word of certainty it lacks (a prompt for step 7's comparison, not a judgment of the meaning).
 
-Known types are the files in references/ other than argument-shapes.md and examples.md; known shapes are the
+The optional `size: short` line takes part in the approval hash only when it is present, so an outline approved
+without it keeps its approval, and adding it after approval needs the gate again.
+
+Known types are the files in references/ other than argument-shapes.md, examples.md and elements.md; known shapes are the
 "## <name>: ..." headings of argument-shapes.md. A promoted reference is known as soon as it is added.
 `type` and `shape` also take "other (<name>)" for a case no reference covers yet.
 
 Gap log: <data>/doc-flow/gaps.jsonl, one JSON object per line; writers hold <data>/doc-flow/gaps.jsonl.lock. <data> is $CLAUDE_PLUGIN_DATA when it names this
 plugin's own directory (`writing-<marketplace>` or `writing-inline`), else ~/.claude/state/writing: a command run
 through Bash may carry another plugin's value, or none. Fields: id, date, kind (type, shape or lesson), then
-name and question (type, shape) or scope and text (lesson), and promoted (a date) once `gap done` marks it.
+name and question (type, shape) or scope and text (lesson), then promoted (a date) and promoted_to (project, user
+or public: the scope the user picked) once `gap done` marks it.
 approve appends one type or shape line per "other (<name>)", unless an open line with the same kind, name and
 question is there already (re-approving one document does not count twice).
 Output of gaps: "open <kind> <name>: <count>" per type and shape, each followed by its logged questions as
 "  question <id> <date>: <question>", the lessons grouped by scope newest first as
-"lesson <id> <date> <scope>: <text>", then "promote <kind> <name>: <count>" for each type or shape, and
-"promote lesson <scope>: <count> ids <id,id,...>" for each set of identical lessons (after NFKC, case and spacing
-are normalized), that reached PROMOTE_AT open entries.
+"lesson <id> <date> <scope>: <text>", then "candidate <kind> <name>: <count>" for each type or shape, and
+"candidate lesson <scope>: <count> ids <id,id,...>" for each set of identical lessons (after NFKC, case and spacing
+are normalized), that reached PROMOTE_AT open entries. A candidate whose type, shape or lesson was promoted before
+is followed by "  promoted before: <date> to <scope>" for each earlier promotion. A candidate is a suggestion to
+ask about, not a decision; an entry below the count can be promoted too.
 
 Stdlib only; Python 3.9 or later.
 """
@@ -57,12 +66,13 @@ except ImportError:  # Windows
 PLUGIN = "writing"
 FEATURE = "doc-flow"
 REFERENCES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "references")
-NOT_TYPES = ("argument-shapes", "examples")  # references that are not a document type
+NOT_TYPES = ("argument-shapes", "examples", "elements")  # references that are not a document type
 OTHER = re.compile(r"^other\s*\(\s*([^()]*?\S)\s*\)$", re.I)
 # A type is references/<name>.md and a shape a "## <name>:" heading; other (<name>) follows the same rule, so a
 # promoted name is the one already logged.
 NAME = re.compile(r"^[a-z0-9][a-z0-9-]*$")
-PROMOTE_AT = 3  # open entries of one type, shape or lesson at which gaps suggests promoting it
+PROMOTE_AT = 3  # open entries of one type, shape or lesson at which gaps lists it as a candidate
+SCOPES = ("project", "user", "public")  # where gap done --to says an entry was promoted
 ROLES = ("context", "analysis", "judgment", "information", "appendix")
 CLAIM_ROLES = ("analysis", "judgment")  # roles whose claim must be one that could turn out wrong
 REQUIRED_KEYS = ("type", "shape", "question", "reader", "after reading", "scope", "guide")
@@ -71,6 +81,12 @@ CONCLUSION_KEYS = ("conclusion", "would change if")  # not required for inform
 # figures, clippings and the Changes after approval section can change without a new approval.
 HASH_KEYS = ("shape", "question", "reader", "after reading", "scope", "conclusion", "would change if", "figures")
 FIGURES_NONE = re.compile(r"^none\s*\(\s*\S.*\)$", re.I)
+SIZES = ("short",)
+# Words that soften or harden a conclusion. Japanese entries are data matched in Japanese text.
+HEDGES = re.compile(r"可能性|見込|考えられ|と考え|だろう|でしょう|かもしれ|おそれ|場合は|場合に|条件|"
+                    r"\b(?:may|might|could|likely|probably|possibly|expect\w*|if|unless|suggests?)\b", re.I)
+STRONG = re.compile(r"必ず|確実|間違いなく|絶対|断言|唯一|べきです|べきである|すぐに|全社|全員|"
+                    r"\b(?:always|certainly|definitely|guarantee\w*|must|never|only|immediately)\b", re.I)
 APPROVED = re.compile(r"^approved:\s*(\d{4}-\d{2}-\d{2})\s+([0-9a-f]{12})\s*$", re.M)
 FENCE = re.compile(r"^\s*(`{3,}|~{3,})(.*)$")
 
@@ -93,6 +109,12 @@ NUMBERING = re.compile(r"^\s*(?:chapter\s*\d+\s*[.:]?\s+|第\s*\d+\s*章|\(\d+\)
 
 def norm(text):
     return unicodedata.normalize("NFKC", text).strip()
+
+
+def flat(text):
+    """Text for finding the conclusion anchor: whitespace removed inside each paragraph, so a soft line break or a
+    wrapped Japanese line still matches, while blank lines still separate paragraphs."""
+    return "\n\n".join(re.sub(r"\s+", "", p) for p in re.split(r"\n\s*\n", norm(text)))
 
 
 def heading_key(text):
@@ -158,6 +180,8 @@ def mermaid_blocks(text):
 def argument_hash(o):
     """Hash of the argument fields, so the approval goes stale only when the argument changes."""
     fields = {key: re.sub(r"\s+", " ", norm(o["keys"].get(key, ""))) for key in HASH_KEYS}
+    if "size" in o["keys"]:
+        fields["size"] = norm(o["keys"]["size"]).lower()
     fields["chapters"] = [[norm(c["role"]).lower(), re.sub(r"\s+", " ", norm(c["claim"]))] for c in o["chapters"]]
     data = json.dumps(fields, ensure_ascii=False, sort_keys=True)
     return hashlib.sha256(data.encode("utf-8")).hexdigest()[:12]
@@ -250,6 +274,12 @@ def outline_problems(o):
                          % (i, ch["role"], ", ".join(ROLES)))
         elif role in CLAIM_ROLES and not ch["claim"]:
             probs.append("chapter %d is %s and has no claim" % (i, role))
+    if "size" in k and norm(k["size"]).lower() not in SIZES:
+        probs.append("size '%s' is not one of %s (leave the line out for a document of usual length)"
+                     % (k["size"], ", ".join(SIZES)))
+    elif "size" in k and shape != "inform" and not k.get("conclusion anchor"):
+        probs.append("size: short needs a conclusion anchor, so check can compare the body's conclusion with the "
+                     "outline's when step 7 is skipped")
     cc = k.get("conclusion chapter", "")
     if cc and not (re.fullmatch(r"[0-9]+", cc) and int(cc) <= n):
         probs.append("conclusion chapter '%s' is not 0..%d" % (cc, n))
@@ -370,6 +400,117 @@ def count_headings(text):
     return len(re.findall(r"^##\s+\S", t, re.M)), len(re.findall(r"^###\s+\S", t, re.M))
 
 
+# ---------- elements (references/elements.md) ----------
+
+# A figure or table number: 図2, 表1, Figure 2, Fig. 2, Table 1 (also 2.1 or 2-1). Not a number: 図 and 表 right after
+# another kanji (地図1枚, 代表1名), an English label glued to its number (table136, an identifier), or a number that
+# starts with 0. In running text a number followed by a counter (COUNTERS) is a count, not a reference ("表 0 件",
+# "図 3 つ", "図 2 枚目"); a word that only starts with one is not ("図1 人員の配置"). A caption's title may start with
+# one ("図1：人数の内訳").
+COUNTERS = "件|行|列|つ|個|枚|名|人|本|回|点|種|項|以上|以下|未満"
+LABEL = r"(?:(?<![々㐀-鿿])(図|表)\s*|(?<![A-Za-z])(Figure\s|Table\s|Fig\.)\s*)([1-9]\d*(?:[.-]\d+)*)(?![\d.-]*\d)"
+XREF_DEF = re.compile(LABEL, re.I)
+XREF = re.compile(LABEL + r"(?!\s*(?:%s)[目分]?(?![々㐀-鿿]))" % COUNTERS, re.I)
+CAPTION_SEP = re.compile(r"\s*[:：.．](?!\d)")  # a caption line: the label, the number, then a colon or a period
+MD_IMAGE = re.compile(r"!\[([^\]]*)\]\([^)]*\)")
+HTML_CAPTION = re.compile(r"<(figcaption|caption)\b[^>]*>(.*?)</\1>", re.I | re.S)
+OPEN_ITEM = re.compile(r"(?<![A-Za-z])(?:TODO|TBD|FIXME|XXX)(?![A-Za-z])|要確認")
+INLINE_CODE = re.compile(r"(`+)[^\n]*?(?<!`)\1(?!`)")  # a code span: the same run of backticks on both ends
+
+
+def xref_key(m):
+    return ("table" if (m.group(1) or m.group(2)).strip().lower() in ("表", "table") else "figure", m.group(3))
+
+
+def element_lines(text):
+    """The rendered document's lines with fenced code blocks blanked out, and a flag per line for whether it holds a
+    figure or a table (an image, a figure element, an include line, a table row, a code block): the things a
+    caption line sits next to. Include lines are blanked too: the build replaces them. Line numbers stay those of
+    the file."""
+    lines, objects, mark = [], [], None
+    for line in text.splitlines():
+        was, mark = mark, fence(line, mark)
+        fenced = was is not None or mark is not None
+        lines.append("" if fenced else INCLUDE.sub("", line))
+        objects.append(fenced or bool(MD_IMAGE.search(line) or INCLUDE.search(line)
+                                      or re.search(r"<(?:img|svg|figure)\b|</figure>", line, re.I)))
+    for i in table_rows(lines):
+        objects[i] = True
+    return lines, objects
+
+
+def neighbors(lines, objects, i):
+    """The nearest line above and below line i that is not blank or is an object (a blanked code block or include
+    line still counts)."""
+    out = []
+    for step in (-1, 1):
+        j = i + step
+        while 0 <= j < len(lines) and not lines[j].strip() and not objects[j]:
+            j += step
+        if 0 <= j < len(lines):
+            out.append(j)
+    return out
+
+
+def xref_problems(text):
+    """Figure and table numbers referred to with no caption, or given by two captions. A caption is a <figcaption>
+    or <caption>, or a line next to an image, a table or a code block that starts with the label, the number and a
+    colon or a period ("Figure 2: ..."). Alt text is not a caption: a rendered or printed page does not show it.
+    Every other mention is a reference, a sentence that starts with the label ("Figure 1 shows ...") included."""
+    lines, objects = element_lines(text)
+    defs, refs, body = {}, {}, []
+    for i, line in enumerate(lines):
+        bare = norm(re.sub(r"<[^>]+>|[*_]+|^[\s>]+", "", line))
+        m = XREF_DEF.match(bare)
+        if (m and not objects[i] and CAPTION_SEP.match(bare[m.end():])
+                and any(objects[j] for j in neighbors(lines, objects, i))):
+            defs.setdefault(xref_key(m), []).append((i, m.group(0)))
+            body.append("")
+            continue
+        body.append(MD_IMAGE.sub("", line))
+    joined = "\n".join(body)
+    for m in HTML_CAPTION.finditer(joined):
+        c = XREF_DEF.match(norm(re.sub(r"<[^>]+>", "", m.group(2))).strip())
+        if c:
+            defs.setdefault(xref_key(c), []).append((joined.count("\n", 0, m.start()), c.group(0)))
+    joined = HTML_CAPTION.sub(lambda m: "\n" * m.group(0).count("\n"), joined)
+    joined = re.sub(r"<[^>]+>", "", re.sub(r"\]\([^)]*\)", "]", joined))
+    for i, line in enumerate(joined.splitlines()):
+        for m in XREF.finditer(norm(line)):
+            refs.setdefault(xref_key(m), (i, m.group(0)))
+    out = []
+    for key, (i, label) in sorted(refs.items(), key=lambda kv: kv[1][0]):
+        if key not in defs:
+            out.append(("xref-undefined", "%s is referred to (line %d) but no caption gives it" % (label, i + 1)))
+    for key, found in sorted(defs.items(), key=lambda kv: kv[1][0][0]):
+        if len(found) > 1:
+            out.append(("xref-duplicate", "%s is given by %d captions (lines %s)"
+                        % (found[0][1], len(found), ", ".join(str(i + 1) for i, _ in found))))
+    return out
+
+
+def open_items(text):
+    """Open-item markers left in what the reader sees: outside code blocks, inline code and comments."""
+    lines, _ = element_lines(text)
+    return [("open-items", "line %d: %s" % (i + 1, m.group(0)))
+            for i, line in enumerate(lines) for m in OPEN_ITEM.finditer(INLINE_CODE.sub("", line))]
+
+
+def heading_skips(text):
+    """Headings that go down more than one level. A document may start at H2 when its title lives outside the body."""
+    lines, _ = element_lines(text)
+    out, prev = [], 1
+    for i, line in enumerate(lines):
+        m = re.match(r"^(#{1,6})\s+\S", line)
+        if not m:
+            continue
+        level = len(m.group(1))
+        if level > prev + 1:
+            out.append(("heading-skip", "line %d: H%d after H%d: %s" % (i + 1, level, prev, line.strip())))
+        prev = level
+    return out
+
+
 # ---------- commands ----------
 
 def cmd_approve(args):
@@ -418,7 +559,7 @@ def cmd_check(args):
         fails.append(("approval", "the outline has no approved: line (run approve after the user says yes)"))
     elif not approved:
         fails.append(("approval", "the argument changed after approval on %s (shape, question, reader, scope, "
-                      "conclusion, what would change it, figures, or a chapter's role or claim); get it approved "
+                      "conclusion, what would change it, figures, size, or a chapter's role or claim); get it approved "
                       "again" % m.group(1)))
     for p in outline_problems(o):
         fails.append(("outline", p))
@@ -441,7 +582,7 @@ def cmd_check(args):
     anchor = norm(k.get("conclusion anchor", ""))
     if k.get("shape") != "inform" and anchor:
         first = next((i for i, c in enumerate(chapters)
-                      if anchor in norm("\n".join([c["heading"]] + c["lines"]))), None)
+                      if flat(anchor) in flat(c["heading"] + "\n\n" + strip_fences("\n".join(c["lines"])))), None)
         cc = k.get("conclusion chapter", "")
         if first is None:
             reports.append(("conclusion-chapter", "the conclusion anchor '%s' is not in the document" % anchor))
@@ -450,7 +591,14 @@ def cmd_check(args):
             if re.fullmatch(r"[0-9]+", cc) and first != int(cc):
                 reports.append(("conclusion-chapter", "the conclusion anchor first appears in chapter %d, the "
                                 "outline names chapter %s (0 is the lead)" % (first, cc)))
+            para = anchor_paragraph(chapters[first], anchor)
+            if not para:
+                reports.append(("conclusion-strength", "the anchor is only in the heading of chapter %d: the body's "
+                                "statement of the conclusion was not compared with the outline's" % first))
+            elif conclusion_strength(k.get("conclusion", ""), para):
+                reports.append(("conclusion-strength", conclusion_strength(k.get("conclusion", ""), para)))
 
+    reports += heading_skips(dtext) + open_items(dtext) + xref_problems(dtext)
     reports.append(("changes-after-approval", str(len(o["changes"]))))
     chars = prose_chars(dtext)
     h2, h3 = count_headings(dtext)
@@ -464,6 +612,35 @@ def cmd_check(args):
     for rid, msg in reports:
         print("report %s: %s" % (rid, msg))
     return 1 if fails else 0
+
+
+def anchor_paragraph(chapter, anchor):
+    """The paragraph (lines between blank lines) of a chapter's prose where the conclusion anchor first appears.
+    Headings and fenced code are not prose: they separate paragraphs and are never the one returned."""
+    para, mark = [], None
+    for line in chapter["lines"] + [""]:
+        was, mark = mark, fence(line, mark)
+        if line.strip() and not line.lstrip().startswith("#") and was is None and mark is None:
+            para.append(line)
+            continue
+        if flat(anchor) in flat("\n".join(para)):
+            return "\n".join(para)
+        para = []
+    return ""
+
+
+def conclusion_strength(outline_text, body_text):
+    """Say how the body's statement of the conclusion is stronger than the outline's, or return ''."""
+    said = []
+    if HEDGES.search(outline_text) and not HEDGES.search(body_text):
+        said.append("the outline's conclusion is hedged (%s) and the paragraph with the anchor has no hedge"
+                    % HEDGES.search(outline_text).group(0))
+    outline_words = {m.group(0).casefold() for m in STRONG.finditer(outline_text)}
+    added = sorted({m.group(0) for m in STRONG.finditer(body_text) if m.group(0).casefold() not in outline_words})
+    if added:
+        said.append("the paragraph with the anchor adds %s, which the outline's conclusion does not say"
+                    % ", ".join("'%s'" % w for w in added))
+    return "; ".join(said)
 
 
 def first_paragraph(lines, opening_table=False):
@@ -652,11 +829,23 @@ def cmd_gap_add(args):
     return 0
 
 
+def gap_key(e):
+    """What makes two entries the same case: kind and name for a type or shape, scope and wording for a lesson."""
+    if e["kind"] in ("type", "shape"):
+        return (e["kind"], e["name"])
+    return ("lesson", e["scope"], lesson_key(e["text"]))
+
+
 def cmd_gaps(args):
-    entries = [e for e in load_gaps() if not e.get("promoted")]
+    every = load_gaps()
+    entries = [e for e in every if not e.get("promoted")]
     if not entries:
         print("no open gaps (%s)" % gaps_path())
         return 0
+    earlier = {}
+    for e in every:
+        if e.get("promoted"):
+            earlier.setdefault(gap_key(e), set()).add((e["promoted"], e.get("promoted_to", "unknown")))
     counts, groups = {}, {}
     for e in entries:
         if e["kind"] in ("type", "shape"):
@@ -673,11 +862,18 @@ def cmd_gaps(args):
         print("lesson %d %s %s: %s" % (e["id"], e["date"], e["scope"], e["text"]))
     for (kind, name), n in sorted(counts.items()):
         if n >= PROMOTE_AT:
-            print("promote %s %s: %d" % (kind, name, n))
-    for (scope, _), group in sorted(groups.items()):
+            print("candidate %s %s: %d" % (kind, name, n))
+            print_earlier(earlier.get((kind, name)))
+    for (scope, key), group in sorted(groups.items()):
         if len(group) >= PROMOTE_AT:
-            print("promote lesson %s: %d ids %s" % (scope, len(group), ",".join(str(e["id"]) for e in group)))
+            print("candidate lesson %s: %d ids %s" % (scope, len(group), ",".join(str(e["id"]) for e in group)))
+            print_earlier(earlier.get(("lesson", scope, key)))
     return 0
+
+
+def print_earlier(promotions):
+    for date, scope in sorted(promotions or ()):
+        print("  promoted before: %s to %s" % (date, scope))
 
 
 def cmd_gap_done(args):
@@ -699,6 +895,7 @@ def mark_promoted(args, name, date):
             continue
         if (args.ids and e.get("id") in args.ids) or (args.kind and e.get("kind") == args.kind and e.get("name") == name):
             e["promoted"] = date
+            e["promoted_to"] = args.to
             marked += 1
     if not marked:
         print("error: no open entry matches", file=sys.stderr)
@@ -708,7 +905,7 @@ def mark_promoted(args, name, date):
     with open(tmp, "w", encoding="utf-8") as f:
         f.writelines(json.dumps(e, ensure_ascii=False) + "\n" for e in entries)
     os.replace(tmp, path)
-    print("promoted: %d entries" % marked)
+    print("promoted to %s: %d entries" % (args.to, marked))
     return 0
 
 
@@ -729,13 +926,16 @@ def main(argv=None):
     g = sp.add_parser("gap").add_subparsers(dest="gap_cmd", required=True)
     add = g.add_parser("add")
     add.add_argument("--kind", required=True, choices=("lesson",))
-    add.add_argument("--scope", required=True, help="a document type, or all; never a reader")
+    add.add_argument("--scope", required=True,
+                     help="a document type, elements (the form of one element, for every type), or all; never a reader")
     add.add_argument("--text", required=True, help="the general lesson, without names or the reader's words")
     add.add_argument("--date")
     done = g.add_parser("done")
     done.add_argument("kind", nargs="?", help="type or shape")
     done.add_argument("name", nargs="*")
     done.add_argument("--id", dest="ids", type=int, action="append", metavar="N")
+    done.add_argument("--to", required=True, choices=SCOPES,
+                      help="where it was promoted: this project's guide, the user's guide, or the plugin (a PR)")
     done.add_argument("--date")
     args = ap.parse_args(argv)
     if args.cmd == "gap":

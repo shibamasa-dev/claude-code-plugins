@@ -99,7 +99,16 @@
         ]
       },
       {
-        "matcher": "^Artifact$",
+        "matcher": "Bash|mcp__.*__issue_write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/issue-goals.py\""
+          }
+        ]
+      },
+      {
+        "matcher": "^(Artifact|mcp__claude-artifacts__(publish_files|publish_version|edit_version|create_from_type|list_artifacts))$",
         "hooks": [
           {
             "type": "command",

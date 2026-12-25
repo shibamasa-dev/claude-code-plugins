@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="jest tests" tests="1" failures="0" errors="0" time="0.414">
+  <testsuite name="total" errors="0" failures="0" skipped="0" timestamp="2026-12-17T03:45:14" time="0.269" tests="1">
+    <testcase classname="total doubles" name="total doubles" time="0.003" file="jst/price.test.js">
+    </testcase>
+  </testsuite>
+</testsuites>

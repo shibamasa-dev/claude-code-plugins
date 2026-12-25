@@ -69,7 +69,7 @@ When the saved route stops working, Claude stops and tells you. It never falls b
 
 | What | Where |
 |---|---|
-| A motion-video project (`brief.md`, `music-brief.md`, `verify.md`, `video.js`, `out/`) | the folder you name, else `motion-video/<slug>/` under the working directory |
+| A motion-video project (`brief.md`, `music-brief.md`, `verify.md`, `reference.md`, `critique.md`, `video.js`, `out/`) | the folder you name, else `motion-video/<slug>/` under the working directory |
 | motion-video's working PNG sequence and audio files | `os.tmpdir()/motion-video/`, not removed automatically; delete it when the video is done |
 | Generated images | the deliverable's own folder (for example `assets/`), with an absolute save path given to the route |
 | The image history database | `image-history/history.sqlite3` in the plugin data directory, unless `sqlite_path` or `database_url` moves it |

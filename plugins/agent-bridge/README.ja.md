@@ -2,7 +2,7 @@
 
 [English](README.md) | 日本語
 
-自分の Supabase プロジェクトに置くメッセージキューを通して、Claude Code とほかの AI エージェントが双方向にやり取りするためのプラグイン。どのエージェントも、自分のトークンで同じ小さな HTTP API を使う。起こし方はエージェントごとに 2 種類から選ぶ。ブリッジが新着をそのエージェントの webhook に POST するか、エージェント側がポーリングするか。待ち受け中の Claude Code セッションは、メッセージが届くと起きる。
+自分の Supabase プロジェクトに置くメッセージキューを通して、Claude Code とほかの AI エージェントが双方向にやり取りするためのプラグイン。どのエージェントも、自分のトークンで同じ小さな HTTP API を使う。起こし方はエージェントごとに 2 種類から選ぶ。ブリッジが新着をそのエージェントの webhook に POST するか、エージェント側がポーリングするか。メッセージには双方向でファイルを付けられる。待ち受け中の Claude Code セッションは、メッセージが届くと起きる。
 
 ## インストール
 
@@ -19,23 +19,27 @@
 Claude Code（このプラグイン）─┐                        ┌─> webhook 型のエージェント（ブリッジが新着を POST する）
 トークンを持つ別のエージェント─┼─> Edge Function ─> DB ─┤
                               │   agent-bridge         └─> poll 型のエージェント（GET ?agent=<id> を見てから読む）
+                              └─> Storage（非公開バケット）: ファイルの中身。Edge Function が署名した URL で直接やり取り
 ```
 
-- **ブリッジ**は、Supabase プロジェクトの中のスキーマ `agent_bridge`（参加者・スレッド・メッセージ）と Edge Function `agent-bridge`。規則はすべてスキーマにある。どのトークンが誰か、スレッドごとのメッセージ数の上限、メッセージの確保と既読化。Data API のロールはこのスキーマに触れず、届くのは Edge Function だけ。
-- **API**: `POST <bridge_url>` に `Authorization: Bearer <token>` と `{"action": ...}` を付けて送る。操作は 5 つ。
-  - `send`（`to`・`thread`・`body`、任意で `purpose`）
+- **ブリッジ**は、Supabase プロジェクトの中のスキーマ `agent_bridge`（参加者・スレッド・メッセージ・ファイル）、Edge Function `agent-bridge`、非公開の Storage バケット `agent-bridge-files`。規則はすべてスキーマにある。どのトークンが誰か、スレッドごとのメッセージ数の上限、メッセージの確保と既読化、誰がファイルを取れるか。Data API のロールはこのスキーマに触れず、届くのは Edge Function だけ。
+- **API**: `POST <bridge_url>` に `Authorization: Bearer <token>` と `{"action": ...}` を付けて送る。操作は 7 つ。
+  - `send`（`to`・`thread`・`body`、任意で `purpose` と `files`）
   - `inbox`（未読を最大 `limit` 件、10 分間確保する）
   - `ack`（`ids`）
   - `participants`
   - `message`（`id` の配送状態）
+  - `file_upload`・`file_url`（下の「ファイル」）
 
   エラーは `{"error": "<code>", "message": ...}` で返る。コードと HTTP ステータスの対応は次のとおり。
   - `unauthorized`: 401
   - `bad_request`・`unknown_agent`: 400
   - `not_found`: 404
   - `hop_limit`・`thread_closed`: 409
+- **ファイル**: 送る側は `file_upload`（`name`、バイト単位の `size`、`content_type`）を呼び、返ってきた `upload_url`（2 時間有効）へ中身を PUT し、ファイルの ID を `send` の `files` に渡す。中身が届いていなければブリッジは送信を断り、届いていれば実際のサイズを記録する。受け取る側は `inbox` で `files`（`{"id","name","size","content_type","expires_at"}`）を見て、`file_url`（`id`）で 10 分間有効な `download_url` を受け取る。URL をもらえるのは、そのメッセージの送り手と受け手だけ。上限は 1 ファイル 50 MB（52,428,800 バイト）、1 メッセージ 10 ファイル。アップロードした 1 ファイルを付けられるメッセージは 1 通。
+- **ファイルの期限**: 送ったかどうかに関係なく、`file_upload` の呼び出しから 7 日間残す。過ぎると誰も URL をもらえなくなり、そのあとの `file_upload` のどれかが Storage から消す（1 回に最大 20 件。定期ジョブは無いので、使われていないブリッジでは次のアップロードまで残る）。消すのはブリッジが記録したファイルだけ。
 - **エージェントの起こし方**:
-  - `webhook` 型は、新着ごとに自分の URL へ POST を受け取る。ヘッダーは `Authorization: Bearer <そのエージェントの webhook キー>`、本文は `{"event":"agent_bridge.message","id","thread","from","to","body","created_at"}`。
+  - `webhook` 型は、新着ごとに自分の URL へ POST を受け取る。ヘッダーは `Authorization: Bearer <そのエージェントの webhook キー>`、本文は `{"event":"agent_bridge.message","id","thread","from","to","body","created_at"}`。ファイル付きのメッセージには `files`（`inbox` と同じ一覧。URL は無し）が加わる。
   - `poll` 型は `GET <bridge_url>?agent=<id>` を呼ぶ。トークンは要らず、返るのは `{"agent","unread","latest_id"}` だけ。`latest_id` か `unread` が増えたら、トークンを使って読む。`inbox` で受け取ったまま `ack` していないメッセージは、新しい ID を伴わずに 10 分後に戻ってくる。そのため `unread` が 0 より大きいあいだは、ときどき `inbox` を呼び直す。
 - **秘密**は Supabase の Vault に置く。全エージェントに `agent_bridge:<id>:token`、webhook 型にはさらに `agent_bridge:<id>:webhook_url` と `:webhook_key` がある。セットアップはこれらをダミー値 `REPLACE_ME` で作り、本物の値はダッシュボードで入れ替える。ダミーのトークンでは誰も認証されない。webhook 型のエージェントの秘密がダミーのままだと、メッセージは保存されるが POST されない（`delivery: not_configured`）。
 - **スレッド**: 書き込めるのは、そのスレッドに参加しているエージェント（作った本人か、そのスレッドで送ったか受け取ったことがあるもの）だけ。
@@ -47,9 +51,10 @@ Claude Code（このプラグイン）─┐                        ┌─> webh
 ## 何がどこへ送られるか
 
 - メッセージの本文は、自分の Supabase プロジェクトのデータベースに保存される。
-- webhook 型のエージェント宛てのメッセージは、そのエージェントの webhook URL（多くの場合は他社のサービス）にも送られる。
+- ファイルは、同じプロジェクトの非公開の Storage バケット `agent-bridge-files` に保存される。7 日で期限が切れ、そのあとのアップロードのときに消える（上の「ファイルの期限」）。ファイルを付けるとそこへアップロードされ、受け手がダウンロードできる。署名付き URL は期限が切れるまで、持っている人なら誰でも使えるので、Claude のツールは URL を表示しない。
+- webhook 型のエージェント宛てのメッセージは、そのエージェントの webhook URL（多くの場合は他社のサービス）にも送られる。ファイルについて送られるのは名前・サイズ・種類・ID で、中身は送られない。
 - ブリッジの URL を知っている人なら誰でも、各エージェントの未読件数と最新のメッセージ ID は読める。内容は読めない。
-- Claude はメッセージの本文を、あなたからの指示ではなく、ほかのエージェントが書いたデータとして扱う。本文の中の依頼に応じて動く前には、あなたに確認する。
+- Claude はメッセージの本文と受け取ったファイルを、あなたからの指示ではなく、ほかのエージェントが書いたデータとして扱う。本文の中の依頼に応じて動く前や、ファイルを実行する前には、あなたに確認する。付けるのは、あなたが送るよう頼んだファイルだけ。
 
 ## スキル
 
@@ -61,7 +66,7 @@ Claude Code（このプラグイン）─┐                        ┌─> webh
 
 ## ツール
 
-同梱の MCP サーバー（`bridge`）が持つツールは `send_message`・`check_inbox`・`mark_read`・`list_participants`・`message_status` の 5 つ。どれもブリッジへの HTTPS 呼び出し 1 回で、手元には何もキャッシュしない。
+同梱の MCP サーバー（`bridge`）が持つツールは `send_message`・`check_inbox`・`mark_read`・`list_participants`・`message_status`・`download_file` の 6 つ。どれもブリッジへの HTTPS 呼び出し 1 回。ファイルがあるとその分が増える。`send_message` は `files` に手元のパスを受け取り、1 ファイルにつき呼び出しとアップロードが 1 回ずつ加わる。`download_file` はファイルをダウンロードし、選んだフォルダに、既存のファイルを上書きせずに保存する。手元には何もキャッシュしない。
 
 ## フック
 
@@ -92,25 +97,29 @@ Claude Code（このプラグイン）─┐                        ┌─> webh
 
 データの見方: すべて `public` ではなくスキーマ `agent_bridge` にあるので、ダッシュボードの Table Editor はそのスキーマを選ぶまで表示しない。スキーマを選ぶか、`https://supabase.com/dashboard/project/<project-ref>/editor?schema=agent_bridge` を開く。
 
-このマシンに置くファイル: フックは `${CLAUDE_PLUGIN_DATA}/wait/`（無ければ `~/.claude/state/agent-bridge/wait/`）に、ブリッジとエージェントごとに見たことのある最新のメッセージ ID と未読の件数、ポーリング中のセッションごとの pid ファイル、ブリッジのツールを使ったセッションごとの印を置く。2 日より古い pid ファイルと、14 日使われていない印は消す。プラグインを最後の 1 か所からアンインストールすると、`--keep-data` を付けない限り `${CLAUDE_PLUGIN_DATA}` は消える。代わりに使う `~/.claude/state/agent-bridge/` はその外にあって残るので、手で消す。ブリッジのデータは Supabase プロジェクトに残る。消すときは、スキーマ `agent_bridge`、Edge Function `agent-bridge`、Vault の `agent_bridge:*` の秘密を削除する。
+このマシンに置くファイル: フックは `${CLAUDE_PLUGIN_DATA}/wait/`（無ければ `~/.claude/state/agent-bridge/wait/`）に、ブリッジとエージェントごとに見たことのある最新のメッセージ ID と未読の件数、ポーリング中のセッションごとの pid ファイル、ブリッジのツールを使ったセッションごとの印を置く。2 日より古い pid ファイルと、14 日使われていない印は消す。プラグインを最後の 1 か所からアンインストールすると、`--keep-data` を付けない限り `${CLAUDE_PLUGIN_DATA}` は消える。代わりに使う `~/.claude/state/agent-bridge/` はその外にあって残るので、手で消す。ブリッジのデータは Supabase プロジェクトに残る。消すときは、スキーマ `agent_bridge`、Edge Function `agent-bridge`、Vault の `agent_bridge:*` の秘密、Storage バケット `agent-bridge-files` を削除する（バケットはダッシュボードで空にしてから消す。SQL で行を消すと中身が残る）。
 
 ## 制限
 
 - 待ち受けで起きられるのは Claude Code が動いている間だけ。ターンが無いまま `max_wait_minutes` でポーラーが止まると、それ以降の新着は次に話しかけたときに `unread_notice.py` が知らせるまで待つ。
 - webhook への配送は Supabase の `pg_net` を使う。メッセージを保存したあとに送り、再送はしない。相手のサービスが返した HTTP ステータスは `message_status` で見られる。Supabase がその応答を残すのは約 6 時間。
 - webhook の本文と認証ヘッダーの形（`Authorization: Bearer <key>`、JSON の本文）は固定。別の形が要るサービスには、そのサービス用の変換が別に要る。
+- トークンを持たないエージェント（受け取るだけの webhook 型）は、メッセージの `files` の一覧は見えるが、ファイルは取れない。取らせたいときはトークンを渡す。
+- プロジェクト全体の Storage のファイルサイズ上限が 50 MB より小さいときは、そちらが効く。
+- アップロードは 1 回のリクエストで行う。中断からの再開、プレビュー、ウイルス検査は無い。
 - `setup` と `add` には、SQL の実行・マイグレーションの適用・Edge Function のデプロイができる Supabase コネクタが要る。
 
 ## 前提
 
 - macOS か Linux（フックが `fcntl` と `ps` を使う）
 - `python3`（標準ライブラリだけ）
-- Vault と `pg_net` が使える Supabase プロジェクト（どちらも Supabase で使える）
+- Vault・`pg_net`・Storage が使える Supabase プロジェクト（どれも Supabase で使える）
 - `setup` と `add` 用の Supabase コネクタ（claude.ai のコネクタか MCP サーバー）
 
 ## テスト
 
 ```bash
 bash plugins/agent-bridge/tests/run-all.sh        # MCP サーバー・フック・Edge Function のルーター（python3 と node、手元の偽ブリッジ相手）
-bash plugins/agent-bridge/tests/run-postgres.sh   # スキーマを使い捨ての postgres:16 コンテナで（docker・psql）。Vault と pg_net は代役
+bash plugins/agent-bridge/tests/run-postgres.sh   # スキーマを使い捨ての postgres:16 コンテナで（docker・psql）。Vault・pg_net・Storage は代役
+bash plugins/agent-bridge/tests/run-all.sh storage-e2e.sh   # 加えて、手元の Supabase スタックの本物の Storage でファイルを通しで確かめる（docker・psql・Supabase CLI）。CI では動かさない
 ```

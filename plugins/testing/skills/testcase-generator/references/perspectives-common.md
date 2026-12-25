@@ -118,6 +118,7 @@ Where the specific layer lives (**this definition is the single source. Both `te
 $CLAUDE_PROJECT_DIR/.claude/knowledge/perspectives.md   # project-specific test perspectives
 $CLAUDE_PROJECT_DIR/.claude/knowledge/ui-terms.md       # internal term ⇔ on-screen label mapping
 $CLAUDE_PROJECT_DIR/.claude/knowledge/playbook.md       # preconditions for running the tests
+$CLAUDE_PROJECT_DIR/.claude/knowledge/test-policy.md    # what each layer of tests covers, what must never happen
 ```
 
 They go under `.claude/` so they sit with the project's agent settings (`settings.json`, project skills, hooks) and `codebase-doctor` can look after them together.

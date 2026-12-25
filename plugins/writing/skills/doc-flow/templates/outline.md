@@ -1,6 +1,6 @@
 # Outline: <document title>
 
-- type: <research-report | proposal | blog-article: the reference in references/ this document follows; other (<name>) when none fits>
+- type: <research-report | proposal | user-guide | blog-article | slides: the reference in references/ this document follows; other (<name>) when none fits>
 - shape: <consult | compare | problem-target | argue | inform: the primary shape; other (<name>) when none fits>
 - question: <the question this document answers, in the reader's terms>
 - reader: <who reads it; the name of their block under Readers in writing-guide.md, if there is one; say so when they have no standard of their own for the topic>
@@ -12,9 +12,10 @@
 
 Optional (delete the lines you do not use):
 
-- figures: none (<why the document needs no figure or clipping>)
+- figures: none (<why the document needs no figure or clipping; propose this line for a kind its type's reference lists as normally text only, so the user decides it at the gate>)
 - conclusion anchor: <a short phrase the document will contain where it states the conclusion; check reports where it first appears>
 - conclusion chapter: <the chapter that states the conclusion; 0 is the lead before chapter 1>
+- size: <short: about two pages or less, and the type's reference has a Short documents section; needs a conclusion anchor unless the shape is inform>
 - narrator: <for an article: whose name it is published under, and where the voice comes from (a voice file or skill, the guide's Voice section, or none)>
 
 ## Chapters
@@ -28,7 +29,11 @@ Optional (delete the lines you do not use):
 
 ## Clippings
 
-- <a string found in the document> | chapter <N> | <what it shows, and its source>
+- <a string found in the document; for an embedded slide or page, its caption, or the frame's URL exactly as its src is written> | chapter <N> | <what it shows, and its source>
+
+## Conclusion changes
+
+- <date> | old: <the conclusion before> | new: <the conclusion now> | evidence: <what moved it, and where it is in material.md>
 
 ## Changes after approval
 
