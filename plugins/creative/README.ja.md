@@ -16,7 +16,7 @@
 | スキル | 使いどころ |
 |---|---|
 | `image-generation-prompt` | ページ・スライド・文書の質が上がるときに画像アセットを提案し、承認を得てから生成する。指示文は設定した経路（Codex・Gemini API・OpenAI Image API・fal.ai）向けに構造化する。計画の前に画像の履歴を検索し、試行はすべて記録する。参照画像は縮小したプロキシで残す |
-| `motion-video` | 商品の画像・スクショ・ロゴ・実写クリップを載せたモーショングラフィックス動画を、コードで描いて書き出す |
+| `motion-video` | 商品の画像・スクショ・ロゴ・実写クリップを載せたモーショングラフィックス動画を、コードで描いて書き出す。画面録画のデモに寄せ・引き・額縁・クリックの波紋・切り替え（カーソルの描き直しは任意）を付ける |
 
 `DESIGN.md` の lint は `lint` プラグインに移った。使い続けるなら `/plugin install lint@shibamasa-plugins` を実行する。
 
@@ -100,6 +100,6 @@ claude plugin uninstall creative@shibamasa-plugins --keep-data
 ## テスト
 
 ```bash
-bash plugins/creative/tests/run-all.sh        # SQLite。プロキシのテストに uv が要る
+bash plugins/creative/tests/run-all.sh        # SQLite。プロキシのテストに uv、画面録画の部品のテストに Node.js が要る
 bash plugins/creative/tests/run-postgres.sh   # 同じテストを使い捨ての postgres:16 コンテナで。docker・psql・uv が要る
 ```
