@@ -1,0 +1,17 @@
+{
+  "name": "consulting",
+  "version": "0.1.0",
+  "description": "Skills for consulting engagements. enterprise-map turns a client's organization charts, flow documents, system lists and interview notes into seven linked tables (functions, steps, systems, hand-overs, data, problems, target and migration), each row with its source and how sure it is, up to a proposal for which systems to keep, replace, merge or retire",
+  "author": {
+    "name": "shibamasa-dev"
+  },
+  "homepage": "https://github.com/shibamasa-dev/claude-code-plugins/tree/main/plugins/consulting",
+  "repository": "https://github.com/shibamasa-dev/claude-code-plugins",
+  "license": "MIT",
+  "keywords": [
+    "consulting",
+    "enterprise-architecture",
+    "business-process",
+    "systems"
+  ]
+}
