@@ -155,8 +155,9 @@ class ScanTextTest(unittest.TestCase):
         self.assert_labelled(fake, 12)
         self.assert_no_detail(text)
 
-    def test_pull_request_target_title_hit(self):
-        rc, text, fake = self.run_scan("pull_request_target", {"pull_request": {"number": 7}},
+    def test_pull_request_title_hit(self):
+        ev = {"pull_request": {"number": 7, "head": {"repo": {"full_name": REPO}}}, "repository": {"full_name": REPO}}
+        rc, text, fake = self.run_scan("pull_request", ev,
                                        routes_for(issue(7, title=f"Port from {BLOCKED_NAME}", pr=True)))
         self.assertEqual(rc, 1)
         self.assertIn("- pull request #7 title", text)
@@ -253,10 +254,20 @@ class ScanTextTest(unittest.TestCase):
             issue(7, pr=True), reviews=[{"id": 502, "body": f"fails in {HOME_PATH} and {BLOCKED_NAME}", "user": HUMAN}]),
             patterns="", read_only=True)
         self.assertEqual(rc, 0)
-        self.assertIn("BLOCKED_PATTERNS unavailable (review event from a fork): built-ins only", text)
+        self.assertIn("BLOCKED_PATTERNS unavailable (event from a fork): built-ins only", text)
         self.assertIn("- review 502 on #7", text)                      # the built-in still caught it
         self.assertIn("label could not be added (POST /repos/acme/widgets/issues/7/labels returned 403)", text)
         self.assert_no_detail(text, HOME_PATH, BLOCKED_NAME)
+
+    def test_fork_pull_request_without_secret_says_so_and_passes(self):
+        ev = {"pull_request": {"number": 7, "head": {"repo": {"full_name": "outsider/widgets"}}},
+              "repository": {"full_name": REPO}}
+        rc, text, fake = self.run_scan("pull_request", ev, routes_for(issue(7, body=f"fails in {HOME_PATH}", pr=True)),
+                                       patterns="", read_only=True)
+        self.assertEqual(rc, 0)
+        self.assertIn("BLOCKED_PATTERNS unavailable (event from a fork)", text)
+        self.assertIn("- pull request #7 body", text)
+        self.assert_no_detail(text, HOME_PATH)
 
     def test_sweep_scans_recent_threads_with_all_patterns(self):
         # The review a fork event could only check with the built-ins: the sweep has the secret and a write token
