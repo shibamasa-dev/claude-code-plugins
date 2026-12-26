@@ -33,7 +33,7 @@ LABEL = "private-value"
 API = os.environ.get("GITHUB_API_URL", "https://api.github.com").rstrip("/")
 REPO = os.environ.get("GITHUB_REPOSITORY", "")
 TOKEN = os.environ.get("GITHUB_TOKEN", "")
-PR_EVENTS = ("pull_request_target", "pull_request_review", "pull_request_review_comment")
+PR_EVENTS = ("pull_request", "pull_request_review", "pull_request_review_comment")
 SWEEP_HOURS = 26  # a daily run plus slack for a late start
 # Seconds one thread may take to match (the env var is for tests). The built-ins are linear in the text,
 # but a BLOCKED_PATTERNS entry may not be, and one slow thread must not keep the sweep from the others
@@ -147,11 +147,11 @@ def main():
         return 1
 
     pr = event.get("pull_request") or {}
-    from_fork = name in PR_EVENTS[1:] and \
+    from_fork = name in PR_EVENTS and \
         ((pr.get("head") or {}).get("repo") or {}).get("full_name") != (event.get("repository") or {}).get("full_name")
     if not os.environ.get("BLOCKED_PATTERNS", "").strip():
         if from_fork:
-            out.append("BLOCKED_PATTERNS unavailable (review event from a fork): built-ins only."
+            out.append("BLOCKED_PATTERNS unavailable (event from a fork): built-ins only."
                        " The daily sweep scans this thread with all patterns.")
         else:
             out.append("BLOCKED_PATTERNS not set, built-ins only.")
@@ -205,7 +205,7 @@ def main():
                 except ApiError as e:
                     out.append(f"#{n}: the `{LABEL}` label could not be added ({e}).")
                     if not from_fork:
-                        # Only a review event from a fork is expected to fail here (read-only token; the sweep
+                        # Only an event from a fork is expected to fail here (read-only token; the sweep
                         # adds the label). Anywhere else a missing label must not look like a finished scan
                         failed = True
                         print(f"::error::text-scan: the `{LABEL}` label could not be added to #{n}")

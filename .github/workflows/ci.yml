@@ -33,7 +33,7 @@ jobs:
         run: |
           claude plugin test plugins/instructions
           claude plugin test plugins/workflow
-      # Internal names (secret BLOCKED_PATTERNS) are checked by leak-scan.yml so the check also covers PRs from forks
+      # Internal names (secret BLOCKED_PATTERNS) are checked by leak-scan.yml (for a PR from a fork, only on push to main)
       - name: SKILL.md name vs directory, personal environment leaks, README pairs
         run: python3 .github/scripts/check-repo.py
       - name: Text scanner tests (scan-text.py against a fake API)
