@@ -43,7 +43,7 @@ class GapLog(unittest.TestCase):
         self.assertEqual(len(self.read()), 1)
 
     def test_free_text_is_refused_and_nothing_is_written(self):
-        for name in ("Order system of the client", "受注システム", "a-b-c-d-e", "x" * 41, "-a", ""):
+        for name in ("Order system of the client", "受注システム", "a-b-c-d-e", "x" * 41, "-a", "", "job-logs\n"):
             with self.subTest(name=name):
                 self.assertEqual(self.run_log("add", "--kind", "other", "--name", name).returncode, 2)
         self.assertFalse(os.path.exists(self.log))
@@ -94,6 +94,16 @@ class GapLog(unittest.TestCase):
         self.assertIn("not JSON", r.stderr)
         with open(self.log, encoding="utf-8") as f:
             self.assertEqual(len(f.readlines()), 2)
+
+    def test_row_without_the_expected_fields_is_reported_and_kept(self):
+        for row in ({}, [], 1, {"date": "2026-01-01", "kind": "table", "name": 1}, {"date": "2026-01-01", "kind": "table", "name": "roles", "promoted": "2026-01-02"}):
+            with self.subTest(row=row):
+                self.write([row])
+                for args in (["list"], ["add", "--kind", "table", "--name", "roles"]):
+                    r = self.run_log(*args)
+                    self.assertEqual(r.returncode, 2)
+                    self.assertIn("gaps.jsonl", r.stderr)
+                self.assertEqual(self.read(), [row])
 
     def test_parallel_adds_lose_nothing(self):
         names = ["case-%d" % i for i in range(12)]

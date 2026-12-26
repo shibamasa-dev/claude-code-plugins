@@ -33,7 +33,7 @@ PLUGIN = "consulting"
 FEATURE = "enterprise-map"
 KINDS = ("framework", "table", "source", "other")
 SCOPES = ("project", "user", "public")
-NAME = re.compile(r"^[a-z][a-z0-9]*(?:-[a-z0-9]+){0,3}$")  # up to four words: room for a term, not for a sentence
+NAME = re.compile(r"[a-z][a-z0-9]*(?:-[a-z0-9]+){0,3}")  # up to four words: room for a term, not for a sentence
 NAME_MAX = 40
 PROMOTE_AT = 3
 
@@ -71,14 +71,24 @@ def lock():
                 msvcrt.locking(f.fileno(), msvcrt.LK_UNLCK, 1)
 
 
+def parse(line):
+    e = json.loads(line)
+    fields = ["date", "kind", "name"]
+    if isinstance(e, dict) and "promoted" in e:
+        fields += ["promoted", "promoted_to"]
+    if not isinstance(e, dict) or not all(isinstance(e.get(k), str) for k in fields):
+        raise ValueError("needs the text fields %s" % ", ".join(fields))
+    return e
+
+
 def load():
     try:
         with open(log_path(), encoding="utf-8") as f:
-            return [json.loads(line) for line in f if line.strip()]
+            return [parse(line) for line in f if line.strip()]
     except FileNotFoundError:
         return []
     except ValueError as e:
-        print("error: %s has a line that is not JSON (%s); fix or remove that line" % (log_path(), e), file=sys.stderr)
+        print("error: %s has a line that is not JSON or not an entry (%s); fix or remove that line" % (log_path(), e), file=sys.stderr)
         sys.exit(2)
 
 
@@ -94,7 +104,7 @@ def is_open(e, kind, name):
 
 
 def generic_name(value):
-    if len(value) > NAME_MAX or not NAME.match(value):
+    if len(value) > NAME_MAX or not NAME.fullmatch(value):
         raise argparse.ArgumentTypeError(
             "use a general English term of one to four words, lowercase and joined by '-' (hospital-processes)")
     return value

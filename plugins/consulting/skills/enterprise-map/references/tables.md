@@ -60,7 +60,7 @@ One arrow in a diagram can mean that data goes this way, that this starts that, 
 
 | Column | For |
 |---|---|
-| id, from, to | ids of systems, or a role or outside party. The direction the data goes, whichever side starts it. When only a connection is known, name the two ends and write "direction not known" |
+| id, from, to | ids of systems, or a role or outside party. The direction the data goes, whichever side starts it. What a customer says or types at a counter goes to whoever does that step, and from the step to a system only when the source shows that second line. When only a connection is known, name the two ends and write "direction not known" |
 | data | what is passed |
 | way | API, file, shared database, looked up on a screen, typed again by hand, paper or a card handed over, phone |
 | started by, timing | who or what starts it, and when: on each order, nightly, month end |
@@ -70,7 +70,11 @@ One arrow in a diagram can mean that data goes this way, that this starts that, 
 
 `H04 | A01 Order system | A03 Warehouse system | shipping request | file | A03 fetches it, every 30 min | after credit check (S05) | S06 | Interview, warehouse manager, 2026-05-12 | confirmed`
 
-A line between two boxes in the client's own diagram confirms that they are connected. What passes, which way and when are not known until something says so; a line without a label gives you the two ends, and what you think it carries is inferred. A box that stands for two rows of the systems table gets both ids in one hand-over.
+A line between two boxes in the client's own diagram confirms that they are connected. What passes, which way and when are not known until something says so; a line without a label gives you the two ends, and what you think it carries is inferred, also when a nearby label makes it likely:
+
+`H05 | A03 Warehouse system | A04 Invoicing | shipped quantities (inferred: the line has no label) | not known | not known | not known | S09 | System chart 2025-11, p.1 | confirmed`
+
+A box that stands for two rows of the systems table gets both ids in one hand-over.
 
 ## Data (`data.csv`, D)
 

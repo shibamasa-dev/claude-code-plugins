@@ -17,7 +17,7 @@ Files of this skill: `references/tables.md` (the seven tables, their columns, ex
 
 | What | Where |
 |---|---|
-| The tables and `overview.md` | `enterprise-map/` in the folder the user works in for this client, or the folder they name. When an earlier map is there, update it instead of starting a second one |
+| The tables, one CSV file each, and `overview.md` | `enterprise-map/` in the folder the user works in for this client, or the folder they name. When an earlier map is there, update it instead of starting a second one |
 | Agreements for this client (their own category names, a table they added) | `enterprise-map/guide.md`, only when there is something to write |
 | The user's own guide, for all of their clients | `~/.claude/consulting/enterprise-map-guide.md`, only what the user promoted there |
 | The log of cases this skill does not cover | the plugin's data directory, written only by `gaplog.py`. It holds a kind and a generic name, nothing about a client |
@@ -42,7 +42,7 @@ A table with many "not known" cells is a good result early on. It is the list of
 
 ## The work
 
-Do as much of this as the request needs. A request for an interface list needs systems and hand-overs, not seven tables; say which tables you left out. When the proposal is only named as a later use, stop before the target (7) and offer it. Read `references/tables.md` before the first table.
+Do as much of this as the request needs. A request for an interface list needs systems and hand-overs, not seven tables; say which tables you left out. When the proposal is only named as a later use, stop before the target (7) and offer it. Read `references/tables.md` before the first table: it holds the columns and their names. If it cannot be read, say so in the report, because the tables will then not match earlier ones.
 
 1. **Purpose and scope.** What will be decided with this map, by whom, and which companies, sites and departments are in. This settles the level of detail, so ask when it is not clear and someone can answer. When nobody can, write your assumption at the top of `overview.md` and go on.
 2. **All functions on one page.** Everything the company does, in the client's words, from the organization chart and the division of duties. Stay at a level that fits on a page: the point is that nothing is missing. Then hold it against a framework to find what the client forgot to mention (`references/frameworks.md`). A gap goes into the list as a row marked not known, with the check as its source, and becomes a question: the client then corrects one page instead of reading a list that seems to have forgotten personnel. The result of the check goes into `overview.md`: the gaps and what does not apply, in the client's words, not the framework's whole list. Skip the check when the request already names the functions, or when no framework fits the client.
@@ -77,7 +77,7 @@ Tell the user, briefly: which tables were made, how many rows are confirmed, inf
 When the work met something the references do not cover (an industry with its own process framework, a kind of table the client needed, a kind of source that needed its own way of reading), log it once:
 
 ```bash
-CLAUDE_PLUGIN_DATA='${CLAUDE_PLUGIN_DATA}' python3 ${CLAUDE_PLUGIN_ROOT}/skills/enterprise-map/scripts/gaplog.py add --kind <framework|table|source|other> --name <generic-name>
+CLAUDE_PLUGIN_DATA='${CLAUDE_PLUGIN_DATA}' python3 "${CLAUDE_PLUGIN_ROOT}/skills/enterprise-map/scripts/gaplog.py" add --kind <framework|table|source|other> --name <generic-name>
 ```
 
 The name is a general term such as `hospital-processes` or `batch-schedule`. Never a client, system, department or project name: the log outlives the engagement. When no general term fits, do not log it.
