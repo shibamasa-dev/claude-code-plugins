@@ -1,10 +1,12 @@
 # Stop internal names (secret BLOCKED_PATTERNS) from entering the public repo at the PR stage.
-# Secrets are not passed to pull_request runs from forks, so this uses pull_request_target to run the
-# base-side script and only reads the PR contents as data (no PR code is ever executed).
+# The script comes from the default branch and the PR head is only read as data. The workflow file
+# itself comes from the PR (pull_request; pull_request_target is restricted on public repositories).
+# A PR from a fork gets no secrets: the built-in checks run, the job warns that internal names were not
+# checked, and the run on push to main checks them after the merge.
 name: leak-scan
 
 on:
-  pull_request_target:
+  pull_request:
   push:
     branches: [main]
 
@@ -16,10 +18,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Check script (base side = trusted code)
+      - name: Check script (default branch = trusted code)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: base
+          ref: ${{ github.event.repository.default_branch }}
           persist-credentials: false
       - name: Target (PR head, read only)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -33,4 +36,6 @@ jobs:
           BLOCKED_PATTERNS: ${{ secrets.BLOCKED_PATTERNS }}
           HIDE_BLOCKED_LOCATIONS: "1"  # don't print match locations in the public log (see check-repo.py)
         working-directory: target
-        run: python3 ../base/.github/scripts/check-repo.py
+        run: |
+          [ -n "$BLOCKED_PATTERNS" ] || echo "::warning::BLOCKED_PATTERNS unavailable (a PR from a fork gets no secrets): internal names were NOT checked, built-in checks only."
+          python3 ../base/.github/scripts/check-repo.py
