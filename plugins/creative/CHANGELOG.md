@@ -2,6 +2,11 @@
 
 Changelog of the creative plugin (named docs up to 0.1.4). Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow `version` in plugin.json.
 
+## [0.11.0] - 2026-12-28
+
+### Added
+- motion-video asks, for each cut of the cut sheet, which film or editing technique would make a viewer grasp or feel what the cut conveys, and writes the technique and the reason in the existing fields (`screen`, `motion`, `transition`). A cut stays plain when none helps. Screen recordings use the catalog in `references/screen-techniques.md` first (#265).
+
 ## [0.10.0] - 2026-12-25
 
 ### Added

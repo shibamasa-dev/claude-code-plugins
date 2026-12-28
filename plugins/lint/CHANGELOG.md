@@ -2,6 +2,12 @@
 
 Change history of the lint plugin. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the `version` in plugin.json.
 
+## [0.5.0] - 2026-12-28
+
+### Added
+- skill-planner checks whether the work belongs to a field with named techniques the model already knows (film techniques, chart forms, persuasion structures, test design techniques). If it does and nothing in the plan makes the model choose among them, it proposes such a step to the user, who decides. It plans no catalog of techniques the model already knows (#265).
+- skill-planner also plans plugins: which skills it needs, then the same steps for each. The description triggers on requests to plan a plugin, not on installing, updating or configuring one (#265).
+
 ## [0.4.2] - 2026-11-21
 
 ### Changed
