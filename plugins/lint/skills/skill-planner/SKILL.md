@@ -1,11 +1,11 @@
 ---
 name: skill-planner
-description: Plans a Claude Code skill before it is built. Decides whether a request should become a skill at all, picks the smallest useful implementation level, plans references / scripts / CLI / persistence / evals and how to validate them, then hands off to skill-creator (and skill-lint after it). Use before creating or upgrading a skill, when the user asks "should this be a skill?", "plan a skill", or in Japanese 「スキルにすべき？」「スキルの設計から」「スキルを作る前に計画して」「スキルの計画を立てて」.
+description: Plans a Claude Code skill, or a plugin and the skills in it, before it is built. Decides whether a request should become a skill at all, picks the smallest useful implementation level, plans references / scripts / CLI / persistence / evals and how to validate them, then hands off to skill-creator (and skill-lint after it). Use before creating or upgrading a skill or a plugin, when the user asks "should this be a skill?", "plan a skill", "plan a plugin", or in Japanese 「スキルにすべき？」「スキルの設計から」「スキルを作る前に計画して」「スキルの計画を立てて」「プラグインを作る前に計画して」「プラグインの構成を考えて」. Not for installing, updating or configuring an existing plugin.
 ---
 
 # Skill Planner
 
-Use this skill before creating or upgrading a skill when the request may become a reusable workflow, technique, project operation, decision procedure, mini app, CLI, or persistent knowledge workflow.
+Use this skill before creating or upgrading a skill, or a plugin, when the request may become a reusable workflow, technique, project operation, decision procedure, mini app, CLI, or persistent knowledge workflow.
 
 The goal is not to over-design. The goal is to pick the smallest implementation that makes the workflow reliable, inspectable, and reusable.
 
@@ -14,8 +14,11 @@ The goal is not to over-design. The goal is to pick the smallest implementation 
 1. Decide whether the request should become a skill or remain a one-off task.
 2. Select the minimum implementation level.
 3. Identify required skill contents: `SKILL.md`, `references/`, `assets/`, `scripts/`, CLI/mini app code, SQLite, or remote persistence.
-4. Plan validation: manual review, smoke test, eval cases, persistence checks, or remote store checks.
-5. If the user wants to proceed with creation or improvement, hand off to `skill-creator` if it is installed (it ships separately from this plugin); otherwise give the user the plan and build the skill from it directly.
+4. Check whether the work belongs to a field with named techniques you already know (film techniques, chart forms, persuasion structures, test design techniques). If it does, and nothing in the plan makes the model choose among them, propose a step to the user such as "pick the techniques that fit this case and say why"; without one, those techniques may never show up in the result. The user decides, so ask with the plan instead of adding it silently. Don't bring it up when the work has no real choice of technique (renaming files, for example). Don't plan a catalog of techniques the model already knows; a list is worth it only for what it doesn't know (the user's own rules, a tool's own functions).
+5. Plan validation: manual review, smoke test, eval cases, persistence checks, or remote store checks.
+6. If the user wants to proceed with creation or improvement, hand off to `skill-creator` if it is installed (it ships separately from this plugin); otherwise give the user the plan and build the skill from it directly.
+
+For a plugin, first decide which skills it needs (and any hooks or MCP servers), then go through these steps for each of its skills.
 
 ## Read references as needed
 
@@ -69,5 +72,6 @@ Pass this information forward:
 - CLI or daemon requirements
 - persistence requirements (state location included)
 - validation and eval plan
+- the technique-choice step, if the user accepted it
 
 Do not duplicate the entire planning reference content into the new skill. Give the new skill only the operational instructions and bundled resources it needs.

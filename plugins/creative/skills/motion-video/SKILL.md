@@ -65,6 +65,7 @@ Writing the key points with the same symbols in a scene's `verify` field shows t
 **Look at references first.** Before writing `video.js`, watch two or three published videos of the same kind in the browser (viewing only, nothing downloaded). Take their grammar (timing, easing, whitespace, texture), never the work itself. Note what you took from each in `<project>/reference.md`. If none can be viewed, write that there, say so when showing the human, and go on.
 
 1. Read `references/authoring.md` and write `video.js`. `meta.scenes` becomes the cut sheet as is (1 scene = 1 cut: what to convey, picture, motion, text, sound, transition, verify). Read the brand from brand.json; do not hard-code colors.
+   For each cut, ask which film or editing technique, out of all you know, would make a viewer grasp or feel what the cut conveys (a match cut, for example, says that two things are the same). Use it where it does that better than a plain move, and write the technique and why it fits this cut in the existing fields: `screen` for the picture, `motion` for the movement, `transition` for the join. Leave a cut plain when none helps, and pick only what can be drawn in code. For a screen recording, look in the catalog in `references/screen-techniques.md` first.
 2. Export the storyboard:
    ```bash
    node $R storyboard <project> --aspect all
