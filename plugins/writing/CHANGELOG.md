@@ -2,6 +2,11 @@
 
 Changes to the writing plugin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the `version` in plugin.json.
 
+## [0.15.0] - 2026-12-30
+
+### Added
+- `blog-article.md` After publishing: copy the changes made in the platform's editor back to the source file, and record the published URL and date and mark the article as published, in the fields the project names. The final report of doc-flow (step 9) names these steps, since publishing comes after it. Whether they get done more often was not measured
+
 ## [0.14.0] - 2026-12-24
 
 ### Added

@@ -148,6 +148,11 @@ After the structural check (step 6), before the argument read:
 - The article has enough context to be read months later: dates, versions, links.
 - The close is not a summary.
 
+## After publishing
+
+- Copy back every change made in the platform's editor, so the source file is the article readers see. Without this, the next revision starts from text nobody published.
+- Record the published URL and the date with the article, and mark it as published. The project names the fields, in its `writing-guide.md` (Document metadata in `elements.md`) or in its other instructions, such as `CLAUDE.md`; when it names none, ask the user or propose them.
+
 ## Short documents
 
 An article of about two pages or less may carry `size: short` in its outline. It may skip step 7, the argument read by another model; the gate, the structural check, the look at the rendered page and the check skills still run. Leave the line out when the article asks the reader to decide something they cannot undo, or when it was sent back before for its argument.

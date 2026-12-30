@@ -141,7 +141,7 @@ Hand each review to a new subagent when the Agent tool is available: the one who
 
 Never imitate a missing check skill; a check that did not run is reported as not run.
 
-Then report to the user: the check results and the reports that matter, whether the deliverable was looked at as rendered (or "not visually checked"), the argument read and what was done about it, the counter-evidence discarded and why, the changes after approval and the conclusion changes, the steps skipped for `size: short` and why, any requested count not met and why, and the layers not checked.
+Then report to the user: the check results and the reports that matter, whether the deliverable was looked at as rendered (or "not visually checked"), the argument read and what was done about it, the counter-evidence discarded and why, the changes after approval and the conclusion changes, the steps skipped for `size: short` and why, any requested count not met and why, and the layers not checked. When the type's reference has an After publishing section, name what it asks for once the document is out.
 
 After the report, run `doccheck.py gaps` and offer what it lists as candidates (see "Promote"). This is the only place in the flow that offers a promotion; never at step 1, where it would interrupt the document being started.
 
