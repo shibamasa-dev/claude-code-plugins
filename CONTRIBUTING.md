@@ -29,7 +29,7 @@ claude plugin test plugins/workflow
 
 The print tests need poppler and qpdf (`brew install poppler qpdf` on macOS, `apt-get install poppler-utils qpdf` on Linux, as the CI jobs do) and Google Chrome, which does not start inside the Claude Code sandbox.
 
-CI runs the suites on Linux for PRs (`ci.yml`) and on macOS after each push to main (`macos.yml`), so a test must pass on both: no BSD-only or GNU-only flags (`sed -i ''`, `date -v`, `date -d`), and no bare `$TMPDIR`, which Linux does not set.
+CI runs the suites on Linux for PRs (`ci.yml`) and on macOS after each push to main (`macos.yml`; `macos-rerun.yml` reruns the jobs that got no hosted Mac), so a test must pass on both: no BSD-only or GNU-only flags (`sed -i ''`, `date -v`, `date -d`), and no bare `$TMPDIR`, which Linux does not set.
 
 CI also runs these. Run them when you touch the parts they cover:
 
