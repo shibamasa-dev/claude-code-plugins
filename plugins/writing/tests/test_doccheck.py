@@ -704,6 +704,12 @@ class FrontMatter(Base):
                 self.assertEqual(self.skeleton("---\ntitle: %s\n---\n%s" % (quoted, body)),
                                  self.skeleton("%s\n%s" % (heading, body)))
 
+    def test_escapes_inside_a_quoted_title_are_read(self):
+        for written, title in (("'It''s ready'", "It's ready"), ('"The \\"new\\" flow"', 'The "new" flow')):
+            with self.subTest(written):
+                out = self.skeleton("---\ntitle: %s\n---\n" % written)
+                self.assertEqual(out.splitlines()[0], "# " + title)
+
     def test_front_matter_with_crlf_line_endings_is_read(self):
         path = os.path.join(self.tmp, "crlf.md")
         with open(path, "wb") as f:

@@ -303,14 +303,17 @@ def outline_problems(o):
 
 def split_front_matter(text):
     """Return (title, body). Front matter runs from a '---' first line to the next '---' line. body has those lines
-    blanked, so line numbers stay those of the file; title is the top-level 'title:' value without quotes, or ''."""
+    blanked, so line numbers stay those of the file; title is the top-level 'title:' value without its quotes and quote
+    escapes, or ''."""
     lines = text.split("\n")
     end = next((i for i, line in enumerate(lines) if i and line.rstrip() == "---"), 0)
     if lines[0].rstrip() != "---" or not end:
         return "", text
     title = next((line[len("title:"):].strip() for line in lines[1:end] if line.startswith("title:")), "")
-    if len(title) > 1 and title[0] == title[-1] and title[0] in "\"'":
-        title = title[1:-1]
+    if len(title) > 1 and title[0] == title[-1] == "'":
+        title = title[1:-1].replace("''", "'")
+    elif len(title) > 1 and title[0] == title[-1] == '"':
+        title = re.sub(r'\\(["\\])', r"\1", title[1:-1])
     return title, "\n".join([""] * (end + 1) + lines[end + 1:])
 
 
