@@ -2,6 +2,11 @@
 
 Changes to the writing plugin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the `version` in plugin.json.
 
+## [0.15.1] - 2026-12-31
+
+### Fixed
+- `doccheck.py` reads YAML front matter (`---` on the first line, up to the next `---`) as metadata, not body. `skeleton` takes the title from its `title:` line when the document has no H1, and `check` no longer counts or reports anything inside it. Line numbers in reports are still those of the file (#270)
+
 ## [0.15.0] - 2026-12-30
 
 ### Added
