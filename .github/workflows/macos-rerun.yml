@@ -1,0 +1,43 @@
+# GitHub drops a job that gets no hosted Mac within 15 minutes and marks the macos run failed although nothing
+# failed. Rerun those jobs; .github/scripts/macos-rerun/dropped.jq decides which.
+name: macos-rerun
+
+on:
+  workflow_run:
+    workflows: [macos]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  actions: write # request the rerun
+  contents: read # check out the script, read the tip of main
+
+jobs:
+  rerun:
+    if: github.event.workflow_run.conclusion == 'failure'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # No ref: a workflow_run job checks out the default branch, never the code of the run that triggered it
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Rerun the jobs that got no runner
+        shell: bash # pipefail
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+        run: |
+          jq .workflow_run "$GITHUB_EVENT_PATH" > "$RUNNER_TEMP/run.json"
+          gh api "repos/$REPO/actions/runs/$RUN_ID/attempts/$ATTEMPT/jobs?per_page=100" > "$RUNNER_TEMP/jobs.json"
+          tip=$(gh api "repos/$REPO/commits/main" --jq .sha)
+          ids=$(jq -r --arg tip "$tip" --slurpfile run "$RUNNER_TEMP/run.json" -f .github/scripts/macos-rerun/dropped.jq "$RUNNER_TEMP/jobs.json")
+          if [ -z "$ids" ]; then
+            echo "Nothing to rerun"
+            exit 0
+          fi
+          echo "Rerunning:" $ids
+          # One request for all of them: the run takes no second rerun request while the first one runs
+          gh api -X POST "repos/$REPO/actions/runs/$RUN_ID/rerun-failed-jobs"
