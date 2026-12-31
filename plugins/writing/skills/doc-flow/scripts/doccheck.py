@@ -301,6 +301,22 @@ def outline_problems(o):
 
 # ---------- document ----------
 
+def split_front_matter(text):
+    """Return (title, body). Front matter runs from a '---' first line to the next '---' line. body has those lines
+    blanked, so line numbers stay those of the file; title is the top-level 'title:' value without its quotes and quote
+    escapes, or ''."""
+    lines = text.split("\n")
+    end = next((i for i, line in enumerate(lines) if i and line.rstrip() == "---"), 0)
+    if lines[0].rstrip() != "---" or not end:
+        return "", text
+    title = next((line[len("title:"):].strip() for line in lines[1:end] if line.startswith("title:")), "")
+    if len(title) > 1 and title[0] == title[-1] == "'":
+        title = title[1:-1].replace("''", "'")
+    elif len(title) > 1 and title[0] == title[-1] == '"':
+        title = re.sub(r'\\(["\\])', r"\1", title[1:-1])
+    return title, "\n".join([""] * (end + 1) + lines[end + 1:])
+
+
 def split_document(text):
     """Return (title, chapters) where chapters[0] is the lead and chapters[i] is the i-th H2 with its heading.
     Headings inside fenced code blocks are ignored."""
@@ -548,7 +564,7 @@ def chapter_problems(got, want):
 
 
 def cmd_check(args):
-    otext, dtext = read(args.outline), visible(read(args.document))
+    otext, dtext = read(args.outline), visible(split_front_matter(read(args.document))[1])
     o = parse_outline(otext)
     k = o["keys"]
     fails, reports = [], []
@@ -672,7 +688,8 @@ def first_paragraph(lines, opening_table=False):
 
 def cmd_skeleton(args):
     o = parse_outline(read(args.outline))
-    dtext = visible(read(args.document))
+    front_title, body = split_front_matter(read(args.document))
+    dtext = visible(body)
     title, chapters = split_document(dtext)
     full = set(args.full or [])
     bad = sorted(n for n in full if not 1 <= n < len(chapters))
@@ -680,7 +697,7 @@ def cmd_skeleton(args):
         print("error: --full %s: the document has chapters 1..%d" % (bad[0], len(chapters) - 1), file=sys.stderr)
         return 2
     k = o["keys"]
-    out = ["# %s" % title, "", "Reader: %s" % k.get("reader", ""),
+    out = ["# %s" % (title or front_title), "", "Reader: %s" % k.get("reader", ""),
            "After reading: %s" % k.get("after reading", ""), ""]
     for i, ch in enumerate(chapters):
         if i:

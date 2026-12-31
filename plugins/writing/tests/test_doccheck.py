@@ -665,6 +665,78 @@ class Skeleton(Base):
         self.assertEqual(rc, 2)
 
 
+class FrontMatter(Base):
+    DOC = '---\nstatus: draft\ntitle: "Sample title"\n---\n\nFirst intro paragraph.\n\n## Chapter one\n\nBody text.\n'
+    OUTLINE = "# Outline\n\n- question: Q\n- conclusion: C\n\n## Chapter one\n- claim: Body text\n"
+
+    def skeleton(self, text):
+        rc, out = run("skeleton", self.write("doc.md", text), "--outline", self.write("outline.md", self.OUTLINE))
+        self.assertEqual(rc, 0, out)
+        return out
+
+    def report(self, text):
+        _, out = self.check(self.write("doc.md", text), self.write("outline.md", self.OUTLINE))
+        return out
+
+    def test_skeleton_takes_the_title_from_front_matter_and_leaves_it_out_of_the_lead(self):
+        out = self.skeleton(self.DOC)
+        self.assertEqual(out.splitlines()[0], "# Sample title")
+        self.assertIn("First intro paragraph.", out)
+        for line in ("---", "status:", "title:"):
+            self.assertNotIn(line, out)
+
+    def test_the_h1_wins_over_the_front_matter_title(self):
+        out = self.skeleton(self.DOC.replace("\nFirst intro", "\n# Heading title\n\nFirst intro"))
+        self.assertEqual(out.splitlines()[0], "# Heading title")
+        self.assertNotIn("Sample title", out)
+
+    def test_front_matter_without_a_title_keeps_the_h1(self):
+        out = self.skeleton("---\nstatus: draft\n---\n\n# Heading title\n\nFirst intro paragraph.\n")
+        self.assertEqual(out.splitlines()[0], "# Heading title")
+        self.assertNotIn("status:", out)
+
+    def test_a_japanese_title_in_front_matter_gives_the_same_skeleton_as_the_h1(self):
+        with open(os.path.join(FIX, "doc-blog.md"), encoding="utf-8") as f:
+            heading, body = f.read().split("\n", 1)
+        title = heading[len("# "):]
+        for quoted in (title, "'%s'" % title, '"%s"' % title):
+            with self.subTest(quoted):
+                self.assertEqual(self.skeleton("---\ntitle: %s\n---\n%s" % (quoted, body)),
+                                 self.skeleton("%s\n%s" % (heading, body)))
+
+    def test_escapes_inside_a_quoted_title_are_read(self):
+        for written, title in (("'It''s ready'", "It's ready"), ('"The \\"new\\" flow"', 'The "new" flow')):
+            with self.subTest(written):
+                out = self.skeleton("---\ntitle: %s\n---\n" % written)
+                self.assertEqual(out.splitlines()[0], "# " + title)
+
+    def test_front_matter_with_crlf_line_endings_is_read(self):
+        path = os.path.join(self.tmp, "crlf.md")
+        with open(path, "wb") as f:
+            f.write(self.DOC.replace("\n", "\r\n").encode("utf-8"))
+        rc, out = run("skeleton", path, "--outline", self.write("outline.md", self.OUTLINE))
+        self.assertEqual(out.splitlines()[0], "# Sample title", out)
+        self.assertNotIn("status:", out)
+
+    def test_a_rule_that_does_not_open_the_file_stays_body_text(self):
+        out = self.skeleton("# Heading title\n\n---\ntitle: not front matter\n---\n")
+        self.assertIn("title: not front matter", out)
+
+    def test_an_opening_rule_that_is_never_closed_is_not_front_matter(self):
+        out = self.skeleton("---\ntitle: Sample title\n\nFirst intro paragraph.\n")
+        self.assertEqual(out.splitlines()[0], "# ")
+        self.assertIn("title: Sample title", out)
+
+    def test_check_does_not_count_front_matter_as_body_text(self):
+        with_h1 = "# Sample title\n\nFirst intro paragraph.\n\n## Chapter one\n\nBody text.\n"
+        for doc in (self.DOC, with_h1):
+            self.assertIn("report prose-chars: 29\n", self.report(doc))
+
+    def test_check_skips_front_matter_and_keeps_the_line_numbers_of_the_file(self):
+        out = self.report("---\nstatus: TODO\n---\n\nTBD\n")
+        self.assertEqual(re.findall(r"^report open-items: (.*)$", out, re.M), ["line 5: TBD"])
+
+
 class BlogArticle(Base):
     # a how-to article in Japanese: inform shape, a narrator line, a note inside its section, a command block
     def test_blog_article_outline_is_approved_and_its_article_passes(self):
