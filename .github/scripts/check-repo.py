@@ -23,6 +23,9 @@
    marker would become part of the value)
 5. Every plugins/<name>/tests/run-all.sh is the same file, so the plugins tally their tests the same way
    (each plugin keeps its own copy so the tests of an installed plugin still run without .github/)
+6. Commands in the plugins' Markdown quote ${CLAUDE_PLUGIN_ROOT}, and a variable set to it: Claude Code puts the
+   plugin's path there, and a path with a space splits an unquoted command. A code span that holds only the path
+   (a file Claude reads) needs no quotes
 """
 import os
 import re
@@ -65,6 +68,16 @@ def frontmatter(text):
         if line.strip() == "---":
             return "\n".join(lines[1:n])
     return ""
+
+
+def unquoted_root(text):
+    """Line numbers where ${CLAUDE_PLUGIN_ROOT}, or a variable set to it, is used without a quote in front."""
+    names = [r"\{CLAUDE_PLUGIN_ROOT\}"]
+    names += [rf"\{{?{v}\b" for v in set(re.findall(r"\b(\w+)=['\"]?\$\{CLAUDE_PLUGIN_ROOT\}", text))]
+    name = rf"\$(?:{'|'.join(names)})"
+    # Right after a backtick it is a path to read, unless more words follow in the same code span
+    bad = re.compile(rf"(?<!['\"`]){name}|`{name}[^`\s]*\s+[^`\s]")
+    return [n for n, line in enumerate(text.splitlines(), 1) if bad.search(line)]
 
 
 def has_switcher(name, text):
@@ -116,6 +129,9 @@ for f in filter(None, FILES):
             errors.append(f"{f}: README.md is missing next to it")
         if not has_switcher("README.ja.md", text):
             errors.append(f"{f}:3: line 3 must be the language switcher: {SWITCHER['README.ja.md']}")
+    if f.startswith("plugins/") and f.endswith(".md"):
+        for n in unquoted_root(text):
+            errors.append(f"{f}:{n}: quote the plugin path in the command ('${{CLAUDE_PLUGIN_ROOT}}/...', \"$VAR\")")
     for n, line in enumerate(text.splitlines(), 1):
         for rx, what in LEAKS:
             if rx.search(line):

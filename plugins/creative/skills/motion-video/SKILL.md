@@ -25,7 +25,7 @@ Unlike generative-AI video, **the same input gives the same mp4 every time** (ha
 - Only when using BGM (`meta.audio.music`) you need FluidSynth (`brew install fluid-synth`) and a soundfont (default `~/.local/share/motion-video/soundfonts/GeneralUser-GS.sf2`). Without them it stops with an error. See `references/audio-assets.md` for installation.
 - Keep the project (video.js, assets, exports) outside the skill (e.g. `tmp/` of the repository you are working in). Do not put videos or images in the skill's repository.
 
-Below, `R=${CLAUDE_PLUGIN_ROOT}/skills/motion-video/scripts/render.mjs`.
+Below, `R='${CLAUDE_PLUGIN_ROOT}/skills/motion-video/scripts/render.mjs'`.
 
 ## Steps
 
@@ -46,7 +46,7 @@ If textures or live-action footage are needed, hand the human an **asset request
 ### 2. Feasibility-test difficult scenes first
 
 For scenes that use many live-action clips, heavy compositing or heavy drawing (many particles, several stacked textures), prototype just that scene before v1.
-Write the prototype in the same `video.js` form as production, draw it with `node $R stills <project> --times <sec,…>` and look at it with Read. Drawing time is the stills run time divided by the number of frames (draw 10 or more frames to amortize Chrome's startup).
+Write the prototype in the same `video.js` form as production, draw it with `node "$R" stills <project> --times <sec,…>` and look at it with Read. Drawing time is the stills run time divided by the number of frames (draw 10 or more frames to amortize Chrome's startup).
 Write the results per scene in `<project>/verify.md`:
 
 ```markdown
@@ -68,7 +68,7 @@ Writing the key points with the same symbols in a scene's `verify` field shows t
    For each cut, ask which film or editing technique, out of all you know, would make a viewer grasp or feel what the cut conveys (a match cut, for example, says that two things are the same). Use it where it does that better than a plain move, and write the technique and why it fits this cut in the existing fields: `screen` for the picture, `motion` for the movement, `transition` for the join. Leave a cut plain when none helps, and pick only what can be drawn in code. For a screen recording, look in the catalog in `references/screen-techniques.md` first.
 2. Export the storyboard:
    ```bash
-   node $R storyboard <project> --aspect all
+   node "$R" storyboard <project> --aspect all
    ```
    The main output is `out/storyboard/cutsheet.html` (the **cut sheet**: 1 row = 1 cut, pictures are the "first" and "last" frames, start and length in seconds and beats, a Verify column, a yellow FB column). It also writes `storyboard.md` (scene table and warnings) and, per aspect:
    - `cuts/<cut>-start.png` / `-end.png` (the two frames in the cut sheet) and a representative frame per scene
@@ -82,7 +82,7 @@ Writing the key points with the same symbols in a scene's `verify` field shows t
 ### 4. Self-review → fresh critique → FB round trips on the cut sheet → human OK
 
 Score the 9 items in `references/self-review.md` (hook, readability on a phone, motion quality, visual change, composition, brand accuracy, sound sync, genericness, pacing contrast) from 1 to 10 **by actually looking at the output PNGs with Read**.
-Name the worst 3 with timestamps, fix them, and redraw just those seconds to confirm (`node $R stills <project> --from 4.0 --to 4.5`). Repeat until every item is 8 or higher. A part that still looks wrong after two fixes is built another way (another technique or structure) instead of being tuned a third time. Whatever is still under 8 after that goes to the human named as weak, with its score and reasons.
+Name the worst 3 with timestamps, fix them, and redraw just those seconds to confirm (`node "$R" stills <project> --from 4.0 --to 4.5`). Repeat until every item is 8 or higher. A part that still looks wrong after two fixes is built another way (another technique or structure) instead of being tuned a third time. Whatever is still under 8 after that goes to the human named as weak, with its score and reasons.
 
 For videos with sound, also look at `audio/spectrogram.png` with Read: check that the music's climax lands on a green line (peak) and that sound effects and BGM do not clash in the same band, and use the per-band RMS in `audio.json` to check for a muddy low end (if low is louder than lowmid it is leaning muddy; the bottom row of the spectrogram blurs on the log axis, so judge by the numbers).
 
@@ -98,7 +98,7 @@ The human replies in one of two ways:
 - **OK**: record that statement and approve:
 
 ```bash
-node $R approve <project> --by "<person who gave the OK>" --note "<the OK statement verbatim>"
+node "$R" approve <project> --by "<person who gave the OK>" --note "<the OK statement verbatim>"
 ```
 
 `approve` passes only when the hash of the current sources (video.js, assets, brand.json, feedback/, the notes files: every file in the project except `out/` and `approval.json`) matches the hash at the time the storyboard was made.
@@ -106,8 +106,8 @@ node $R approve <project> --by "<person who gave the OK>" --note "<the OK statem
 ### 5. Final render
 
 ```bash
-node $R final <project>            # every aspect in meta.aspects
-node $R final <project> --aspect 9:16
+node "$R" final <project>            # every aspect in meta.aspects
+node "$R" final <project> --aspect 9:16
 ```
 
 - With no approval, or if the sources changed by even one byte after approval, it stops with exit 3. After fixing, go back to step 3 and get the OK again (this mechanism makes it impossible to quietly fix and ship after approval).
@@ -126,9 +126,9 @@ Re-layout uses layout functions (`u` / `safe` / `split` / `grid` / `orient` in `
 
 | Command | Purpose |
 |---|---|
-| `node $R check <project> [--frame 300]` | Compare the same frame "drawn first" and "drawn after other frames". For loops, also the continuity of the seam |
-| `node $R stills <project> --times 1.2,3.4` / `--from a --to b` | Redraw only those seconds (`out/stills/<aspect>/`) |
-| `node $R probe <file.mp4>` | Resolution, fps, frame count, duration, audio, sha256 |
+| `node "$R" check <project> [--frame 300]` | Compare the same frame "drawn first" and "drawn after other frames". For loops, also the continuity of the seam |
+| `node "$R" stills <project> --times 1.2,3.4` / `--from a --to b` | Redraw only those seconds (`out/stills/<aspect>/`) |
+| `node "$R" probe <file.mp4>` | Resolution, fps, frame count, duration, audio, sha256 |
 | `node scripts/audio.mjs --duration 6 --cues cues.json [--music music.json --scenes scenes.json --peaks 4] --out x.wav [--spectrogram x.png]` | Build only the sound with the same steps as the final and listen (no Chrome, works inside the sandbox) |
 | `node scripts/music.mjs --duration 8 --bpm 120 --progression Am,F,C,G --style calm --out bgm.wav` / `--styles` | Play only the BGM (before effects) / list the styles |
 

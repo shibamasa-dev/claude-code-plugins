@@ -27,7 +27,7 @@ Ask for what you can't find. Read `package.json`, `pyproject.toml`, `Makefile` o
 
 ## Steps
 
-The script is `${CLAUDE_PLUGIN_ROOT}/skills/rule-test-check/scripts/rtc.py` (call it RTC below) and the verdict definitions are `${CLAUDE_PLUGIN_ROOT}/skills/rule-test-check/references/verdicts.md`. Read the verdicts before judging anything.
+The script is `${CLAUDE_PLUGIN_ROOT}/skills/rule-test-check/scripts/rtc.py` (call it RTC below; in a command, put its path in single quotes) and the verdict definitions are `${CLAUDE_PLUGIN_ROOT}/skills/rule-test-check/references/verdicts.md`. Read the verdicts before judging anything.
 
 1. **Start.** It copies the repository to a temp directory, records checksums, writes the numbered design for the extractor and runs the baseline:
 

@@ -28,7 +28,7 @@ The agent **actually looks at** the frames it produced **with Read** and scores 
 1. Score the 9 items.
 2. List **the worst 3** with timestamps (e.g. `4.20s: right card's text gets crushed on phone (readability 5)`).
 3. Fix them. To check, re-render only those seconds:
-   `node <skill>/scripts/render.mjs stills <project> --from 4.0 --to 4.5` (lined up in `out/stills/<aspect>/sheet.png`)
+   `node '<skill>/scripts/render.mjs' stills <project> --from 4.0 --to 4.5` (lined up in `out/stills/<aspect>/sheet.png`)
 4. Show old and new scores side by side (e.g. `readability 5 → 8`).
 5. Repeat 2–4 until every item is 8 or higher. A part that still looks wrong after two fixes is built another way (another technique or structure) instead of being tuned a third time. Whatever is still under 8 after that goes to the human named as weak, with the score and reasons.
 
