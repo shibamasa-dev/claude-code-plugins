@@ -226,6 +226,9 @@ EOF")" allow
 row 'create: --input - from a pipe cannot be checked' "$(api f1 'jq -n "{}" | gh api repos/O/R/pulls --input -')" deny
 row 'create: -F body=@file that does not exist cannot be checked' "$(api f1 'gh api repos/O/R/pulls -f title=t -F body=@gone.md')" deny
 row 'create: -f body="$BODY" cannot be checked' "$(api f1 'gh api repos/O/R/pulls -f title=t -f body="$BODY"')" deny
+row 'create: the method in a variable' "$(api f1 'M=POST; gh api -X "$M" repos/O/R/pulls -f title=t -f body=x')" deny
+# The shell fills $BODY in before the assignment in front of gh takes effect, so gh sends the earlier value
+row 'create: an assignment in front of gh is not what $BODY holds' "$(api f1 "BODY=x; BODY='$OK_BODY' gh api repos/O/R/pulls -f title=t -f \"body=\$BODY\"")/$(api f1 "BODY='$OK_BODY'; gh api repos/O/R/pulls -f title=t -f \"body=\$BODY\"")" deny/allow
 row 'create: no body' "$(api f1 'gh api repos/O/R/pulls -f title=t -f head=feat -f base=main')" deny
 row 'create: {owner}/{repo} and repos/$R' "$(api f1 'gh api repos/{owner}/{repo}/pulls -f title=t -f body=x')/$(api f1 'gh api repos/$R/pulls -f title=t -f body=x')" deny/deny
 row 'read (real): gh api repos/$R/pulls' "$(api f1 "gh api repos/\$R/pulls --jq '.[].number'")" allow
@@ -252,6 +255,7 @@ row 'merge (real) without `## Result`' "$(api f2 "gh api -X PUT repos/O/R/pulls/
 row 'merge (real) with the repo in a variable' "$(api f2 "R=O/R; gh api -X PUT repos/\$R/pulls/40/merge $MERGE_API")" deny
 row 'merge-async (real)' "$(api f2 "gh api -X PUT repos/O/R/pulls/40/merge-async -f merge_method=merge -f sha=$SHA -f merge_action=direct_merge --jq .status")" deny
 row 'merge spelled --method PUT, -XPUT, with a leading slash' "$(api f2 'gh api --method PUT /repos/O/R/pulls/40/merge')/$(api f2 'gh api -XPUT repos/O/R/pulls/40/merge')" deny/deny
+row 'merge with the method in a variable' "$(api f2 'M=PUT; gh api -X "$M" repos/O/R/pulls/40/merge')/$(api f2 'M=GET; gh api -X "$M" repos/O/R/pulls/40/merge')" deny/allow
 row 'asking whether it is merged (GET)' "$(api f2 'gh api repos/O/R/pulls/40/merge')" allow
 row 'merging another PR' "$(api f2 "gh api -X PUT repos/O/R/pulls/39/merge $MERGE_API")" allow
 row '  after it: a reminder about the PR of another session' "$(post f2 Bash "$(bash_in "gh api -X PUT repos/O/R/pulls/39/merge $MERGE_API")" "$(bash_out "$SHA")")" inject

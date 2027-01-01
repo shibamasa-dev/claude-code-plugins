@@ -140,10 +140,14 @@ def _resolve_pr(sel, repo, cwd, tr):
         if not branch: return None
         # A head without an owner is a branch of the repo itself; gh fills {owner} and {repo} in from the directory
         head = branch if ":" in branch else (repo.split("/")[0] if repo else "{owner}") + ":" + branch
-        r = subprocess.run(["gh", "api", f"repos/{repo or '{owner}/{repo}'}/pulls?state=all&per_page=100&head="
-                            + quote(head, safe=":{}")], cwd=cwd or None, capture_output=True, text=True, timeout=5)
-        prs = json.loads(r.stdout) if r.returncode == 0 else []
-        for pr in [p for p in prs if p["state"] == "open"] + prs:  # newest first
+        def pulls(query):  # newest first
+            r = subprocess.run(["gh", "api", f"repos/{repo or '{owner}/{repo}'}/pulls?state=all&per_page=100" + query],
+                               cwd=cwd or None, capture_output=True, text=True, timeout=5)
+            return json.loads(r.stdout) if r.returncode == 0 else []
+        prs = pulls("&head=" + quote(head, safe=":{}"))
+        if not prs and sel:  # a branch named in the command may be a fork's: gh goes by its name alone
+            prs = [p for p in pulls("") if p["head"]["ref"] == sel]
+        for pr in [p for p in prs if p["state"] == "open"] + prs:
             m = re.search(r"github\.com/([\w.-]+/[\w.-]+)/pull/(\d+)", pr["html_url"])
             if m: return f"{m.group(1)}#{m.group(2)}"
     except Exception:

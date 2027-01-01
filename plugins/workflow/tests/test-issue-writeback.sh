@@ -15,6 +15,8 @@ cat > "$T/bin/gh" <<'SH'
 case "$2" in
   "repos/o/r/pulls?"*"&head=o:cur"|"repos/o/r/pulls?"*"&head=o:my-branch")
     echo '[{"state":"closed","html_url":"https://github.com/o/r/pull/460"},{"state":"open","html_url":"https://github.com/o/r/pull/455"}]' ;;
+  "repos/o/r/pulls?state=all&per_page=100")   # the newest PRs, whoever owns the head branch
+    echo '[{"state":"open","html_url":"https://github.com/o/r/pull/461","head":{"ref":"x"}},{"state":"open","html_url":"https://github.com/o/r/pull/455","head":{"ref":"fork-branch"}}]' ;;
   *) echo '[]' ;;
 esac
 SH
@@ -73,6 +75,10 @@ row 'cleared by gh pr review with no number (current branch)' "$(stops a6)" 'all
 bash_post a7 'gh api repos/o/r/issues/455 --jq .title' 'x'
 bash_post a7 'gh pr edit my-branch -R o/r --body x' ''
 row 'cleared by gh pr edit naming a branch' "$(stops a7)" 'allow'
+
+bash_post a7b 'gh api repos/o/r/issues/455 --jq .title' 'x'
+bash_post a7b 'gh pr edit fork-branch -R o/r --body x' ''
+row 'cleared by gh pr edit naming the branch of a fork' "$(stops a7b)" 'allow'
 
 bash_post a8 'gh api repos/o/r/issues/455 --jq .title' 'x'
 bash_post a8 "gh pr close -c 'done' 455 -R o/r" ''

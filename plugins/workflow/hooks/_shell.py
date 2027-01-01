@@ -260,7 +260,8 @@ def lex(command):
 
 def commands(command, exes, cwd=None, _depth=0):
     """Return the calls to the executables in `exes` (basenames) in a Bash command as
-    [{"exe", "args", "env", "stdin", "docs", "cwd"}].
+    [{"exe", "args", "env", "vars", "stdin", "docs", "cwd"}]. env is what the call runs with; vars is what its arguments
+    are expanded with (without the assignments in front of the call itself: the shell expands the words first).
 
     Heredoc bodies are pulled out before lexing (so a ' or # in the body cannot break it). stdin is the index of the
     heredoc passed to that call with `<<`. cwd is the directory that it runs in (follows earlier `cd`s; None if unknown).
@@ -329,6 +330,7 @@ def commands(command, exes, cwd=None, _depth=0):
             if k + 1 < len(rest):
                 for call in commands(rest[k + 1], exes, here, _depth + 1):
                     call["env"] = {**env, **call["env"]}
+                    call["vars"] = {**env, **call["vars"]}
                     out.append(call)
             continue
         if exe not in exes:
@@ -340,5 +342,6 @@ def commands(command, exes, cwd=None, _depth=0):
                 stdin = int(m.group(1))
             else:
                 args.append(a)
-        out.append({"exe": exe, "args": args, "env": env, "stdin": stdin, "docs": docs, "cwd": here})
+        out.append({"exe": exe, "args": args, "env": env, "vars": dict(exported), "stdin": stdin,
+                    "docs": docs, "cwd": here})
     return out

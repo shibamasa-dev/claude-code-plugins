@@ -96,6 +96,15 @@ fake_gh open null "$SQ_HEAD" feat/sq
 HOME="$FH" PATH="$FH/bin-merged:$PATH" row 'git worktree remove ~/.worktrees/sq' 'MERGED PR head matches HEAD'      'allow'
 HOME="$FH" PATH="$FH/bin-other:$PATH"  row 'git worktree remove ~/.worktrees/sq' 'MERGED PR head differs (extra commits)' 'deny'
 HOME="$FH" PATH="$FH/bin-open:$PATH"   row 'git worktree remove ~/.worktrees/sq' 'the PR with this head is not merged' 'deny'
+# A GitHub Enterprise clone: gh is asked about that host, whatever its name looks like
+printf '#!/bin/bash\necho "$*" > "%s/gh_args"\n' "$FH" > "$FH/bin-other/gh"
+for u in https://github.company.example/O/R.git:github.company.example git@github.com-work:O/R.git: https://github.com/O/R.git:; do
+  git -C "$FH/repo" remote remove origin 2>/dev/null; git -C "$FH/repo" remote add origin "${u%:*}"
+  (cd "$FH" && python3 -c 'import json,sys; print(json.dumps({"tool_name":"Bash","cwd":sys.argv[1],"tool_input":{"command":"git worktree remove "+sys.argv[1]+"/.worktrees/sq"}}))' "$FH" \
+    | HOME="$FH" PATH="$FH/bin-other:$PATH" python3 "$HOOK" >/dev/null)
+  h=$(sed -n 's/.*--hostname //p' "$FH/gh_args"); echo "  host asked for ${u%:*} -> ${h:-default} (expect ${u##*:}$([ -n "${u##*:}" ] || echo default))"
+done
+git -C "$FH/repo" remote remove origin
 : > "$FH/.worktrees/sq/dirty.txt"
 HOME="$FH" PATH="$FH/bin-merged:$PATH" row 'git worktree remove ~/.worktrees/sq' 'head matches but there are uncommitted files'  'deny'
 

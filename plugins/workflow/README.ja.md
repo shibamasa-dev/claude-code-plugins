@@ -231,7 +231,7 @@ artifact-ledger フックは、プロジェクトのルートの `.artifacts/` �
 - commit-gate はコネクタ経由のコミット（`push_files`・`create_or_update_file`）と、`git merge`・`rebase`・`cherry-pick`・`revert` によるコミットを見ない。
 - pr-checks が見るのは作業ツリーで、push されたものではない。指紋には未コミット・未 push の変更が入るが、PR に出るのは push 済みの head である。記録の `dirty` は未コミットの変更があった作成を示す。push していないコミットは検出しない。
 - pr-checks が記録するのは、コマンドの終了コードが 0 だったことだけ。テストを飛ばす `prChecks` コマンドでも記録は残り、`Local-Checks: none — <理由>` は常に受け入れる。ローカルでの記録の偽造（git ディレクトリの `workflow-pr-checks.json` の編集、環境変数）は、commit-gate と同じく防ぐ対象の外。
-- pr-checks は、パーサが `gh pr create` と読めないコマンドで作った PR（`eval`・`xargs`・エイリアス・スクリプト・`gh api`・`hub`・Web ページ）を見ない。開いている PR にコミットを push したときに調べ直すこともしない。
+- pr-checks は、パーサが `gh pr create` や `gh api` での PR 作成と読めないコマンドで作った PR（`eval`・`xargs`・エイリアス・スクリプト・`hub`・Web ページ）を見ない。開いている PR にコミットを push したときに調べ直すこともしない。
 - pr-checks がツリーを読むのは Bash コマンドが動く前である。同じ呼び出しの中で、ブランチ・ツリー・gh の既定リポを動かしうる git / gh コマンドが先にあると（`git switch b && gh pr create`・`git commit … && gh pr create`・`gh pr checkout 5 && gh pr create`・`gh repo set-default … && gh pr create`）`unresolved` になる（`git push`・`fetch`・`add`・`status`・`gh pr view` など読むだけのものはならない）。同じ呼び出しの中でファイルを書き換えるそれ以外のコマンド（`sed -i … && gh pr create`・`rm x && gh pr create`）は検出しない。`gh repo set-default` が `origin` 以外のリポを指しているとき、`-R` の無い作成は `unresolved` になる。
 - pr-checks は、削除された PR 本文のファイルを、ほかの削除された未追跡ファイルと見分けられない。検査のときにあった本文ファイルをあとで削除すると（`--body` に切り替えたとき）、変更として数える。検査のときに未追跡ファイルが 10 個を超えていた場合は、その中の本文ファイルを直しても変更として数える。検査のときにあった本文ファイルが、リポの中のシンボリックリンクとその実体の両方である場合も同じ。検査をやり直すか、本文をリポの外に置くこと。
 - pr-checks は、実行のたびにツリーを変えるコマンド（`.gitignore` に入っていないビルド出力やレポート）では記録を残せない。出力を ignore しないと、ゲートは `would_block` のままになる。`enforce` では、同じセッションの 3 回目の作成が `released` として通る。

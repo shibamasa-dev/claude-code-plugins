@@ -186,12 +186,18 @@ def _gh_merge_target(args: str):
     return sel, repo
 
 
+def _is_ghe(host):
+    """Whether gh must be told the host: GitHub Enterprise. Not github.com, nor an ssh alias of a host (no dot, or
+    the usual github.com-<account>)."""
+    return "." in host and not re.fullmatch(r"(?:ssh\.|www\.)?github\.com(?:-.*)?", host, re.I)
+
+
 def _gh_base(cwd, sel, repo):
     """Look up the PR's merge-target branch over REST (`gh pr view` needs GraphQL, which a cloud session refuses).
     None if unavailable. sel: a number, a URL, a branch, or None for the branch checked out."""
     parts = repo.strip().rstrip("/").split("/") if repo else []
     origin = _origin_host_slug(cwd)
-    # gh fills {owner}/{repo} in from the directory, but not the host. An ssh alias is no host: leave that to gh
+    # gh fills {owner}/{repo} in from the directory, but not the host
     host = parts[0] if len(parts) == 3 else origin[0] if origin and not repo else ""
     slug = "/".join(parts[-2:]) or "{owner}/{repo}"
     num = re.match(r"^(?:#?|https?://\S+/pull/)(\d+)(?:[/?#].*)?$", sel or "")
@@ -204,12 +210,17 @@ def _gh_base(cwd, sel, repo):
         # A head without an owner is a branch of the clone's origin (a fork, when the PR goes to its parent)
         head = branch if ":" in branch else f"{origin[1].split('/')[0] if origin else '{owner}'}:{branch}"
         path = "pulls?state=all&per_page=100&head=" + quote(head, safe=":{}")
-    cmd = ["gh", "api", f"repos/{slug}/{path}"] \
-        + (["--hostname", host] if "." in host and "github.com" not in host else [])
+
+    def get(path):
+        r = subprocess.run(["gh", "api", f"repos/{slug}/{path}"] + (["--hostname", host] if _is_ghe(host) else []),
+                           cwd=cwd, capture_output=True, text=True, timeout=15)
+        got = json.loads(r.stdout) if r.returncode == 0 else []
+        return [got] if isinstance(got, dict) else got
+
     try:
-        r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=15)
-        prs = json.loads(r.stdout) if r.returncode == 0 else []
-        prs = [prs] if isinstance(prs, dict) else prs
+        prs = get(path)
+        if not prs and sel and not num:  # a branch named in the command may be a fork's: gh goes by its name alone
+            prs = [p for p in get("pulls?state=all&per_page=100") if p["head"]["ref"] == sel]
         # Newest first. gh takes the open PR of a branch before a closed one
         return next((p["base"]["ref"] for p in [p for p in prs if p["state"] == "open"] + prs), None)
     except (subprocess.TimeoutExpired, OSError, ValueError, KeyError, TypeError):
@@ -228,6 +239,8 @@ def rule_post_merge_pull(command: str):
         if a or g:
             if a:
                 repo, sel = (None if a.group(1) == "{owner}/{repo}" else a.group(1)), a.group(2)
+                h = re.match(r"[^;&|\n]*?\s--hostname[\s=]+[\"']?([^\s\"']+)", command[a.start():])
+                repo = f"{h.group(1)}/{repo}" if h and repo else repo
                 if "$" in a.group(0):  # which PR, or whose, is in a variable: go by the commits the output names
                     out = _RESPONSE.get("stdout") if isinstance(_RESPONSE, dict) else _RESPONSE
                     return _pull_if_landed(cwd, re.findall(r"\b[0-9a-f]{40}\b", str(out)))

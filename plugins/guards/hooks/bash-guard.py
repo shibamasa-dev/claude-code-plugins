@@ -990,10 +990,12 @@ def _squash_merged(p: str) -> bool:
     head = _git(["rev-parse", "HEAD"], p, env=GIT_ENV).stdout.strip()
     if not branch or not head:
         return False
-    # gh fills {owner}/{repo} in from the directory, but not the host (GitHub Enterprise). An ssh alias is no host
+    # gh fills {owner}/{repo} in from the directory, but not the host (GitHub Enterprise). An ssh alias of github.com
+    # (usually github.com-<account>) is no host
     url = _git(["remote", "get-url", "origin"], p, env=GIT_ENV).stdout.strip()
     m = re.match(r"(?:[a-z+]+://)?(?:[^@/]+@)?([^/:]+\.[^/:]+)[/:]", url, re.I)
-    host = ["--hostname", m.group(1)] if m and "github.com" not in m.group(1) else []
+    host = ["--hostname", m.group(1)] if m and not re.fullmatch(
+        r"(?:ssh\.|www\.)?github\.com(?:-.*)?", m.group(1), re.I) else []
     try:
         r = subprocess.run(
             ["gh", "api", "repos/{owner}/{repo}/commits/" + head + "/pulls", *host],

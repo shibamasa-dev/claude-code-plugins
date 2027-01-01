@@ -333,7 +333,8 @@ def parse_api_args(args):
 
 
 def expand(text, env):
-    """text with the variables this command assigned itself filled in (`R=o/r; gh api repos/$R/pulls`). Others stay."""
+    """text with the variables this command assigned itself (call["vars"]) filled in (`R=o/r; gh api repos/$R/pulls`).
+    Others stay."""
     for _ in range(3):  # a value may name another variable
         new = re.sub(r"\$(?:\{(\w+)\}|(\w+))", lambda m: env.get(m.group(1) or m.group(2), m.group(0)), text)
         if new == text:
@@ -349,11 +350,11 @@ def api_request(call):
     if call["args"][:1] != ["api"]:
         return None
     endpoint, opts = parse_api_args(call["args"][1:])
-    path = re.sub(r"^https://api\.github\.com/", "", expand(endpoint or "", call["env"])).split("?")[0]
+    path = re.sub(r"^https://api\.github\.com/", "", expand(endpoint or "", call["vars"])).split("?")[0]
     m = _API_PATH_RE.fullmatch(path)
     if not m:
         return None
-    method = next((v.upper() for k, v in reversed(opts) if k == "method"), None)
+    method = next((expand(v, call["vars"]).upper() for k, v in reversed(opts) if k == "method"), None)
     if not method:  # like gh: parameters make it a POST
         method = "POST" if any(k in ("field", "raw-field", "input") for k, _ in opts) else "GET"
     repo = m.group("repo")
@@ -371,7 +372,7 @@ def api_params(req, call, cwd):
     def read(path):
         if path in ("-", "/dev/stdin"):
             return (call["docs"][call["stdin"]] if call["stdin"] is not None else None), None
-        path = os.path.join(cwd or ".", os.path.expanduser(expand(path, call["env"])))
+        path = os.path.join(cwd or ".", os.path.expanduser(expand(path, call["vars"])))
         return read_file(path, cwd), path
 
     source = next((v for k, v in reversed(req["opts"]) if k == "input"), None)
@@ -392,7 +393,7 @@ def api_params(req, call, cwd):
             if k == "field" and val.startswith("@"):
                 body, path = read(val[1:])
             else:
-                body, path = literal_body(expand(val, call["env"]), call["docs"]), None
+                body, path = literal_body(expand(val, call["vars"]), call["docs"]), None
     return params, body, path
 
 
@@ -408,7 +409,7 @@ def api_call(call, cwd):
         params, body, path = api_params(req, call, here or cwd)
         head = params.get("head")
         if isinstance(head, str):
-            head = expand(head, call["env"])
+            head = expand(head, call["vars"])
             if ("field", f"head={params['head']}") in req["opts"]:  # gh fills these in for -F, not for -f
                 head = re.sub(r"\{(owner|repo)\}",
                               lambda m: (repo or "/").split("/")[m.group(1) == "repo"] or m.group(0), head)
