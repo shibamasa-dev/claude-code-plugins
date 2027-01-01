@@ -15,7 +15,7 @@ Ask one question: does an existing notation already fix what a box and an arrow 
 
 ## 1. Pick the type from the reader's question
 
-Sort the request first, as steps 1 to 3 of one-page-diagram's [§1](../one-page-diagram/SKILL.md#1-decide-what-it-shows-and-whether-it-earns-its-place) say, unless whoever handed it over has done so: what the reader has to grasp, which form shows it, and which facts go into the shape, a note, the caption or nowhere.
+Sort the request first, as steps 1 to 3 of one-page-diagram's [§1](../one-page-diagram/SKILL.md#1-decide-what-it-shows-and-whether-it-earns-its-place) say, unless whoever handed it over has done so: what the reader has to grasp, which form shows it, and which facts go into the shape, a note, the caption or nowhere. When the form is a table or a sentence, give that, say so, and draw nothing.
 
 These are the common cases, not the whole choice:
 
@@ -36,7 +36,7 @@ When none of them answers the question, do not bend the nearest one to it: use t
 ## 2. Declare, draw, check
 
 1. **Declare before drawing**, in one line: "a box in this diagram is a ___". The table above gives the answer for the common types; for another form, say it yourself. Exactly one.
-   Draw only what the request states, and of that only what §1 put into the figure. When it names no component, actor or state for something it describes (who escalates, where a job runs), do not invent one: leave it out and tell the user what is missing.
+   Draw only what the request states, and of that only what §1 put into the figure. When it names no component, actor or state for something it describes (who escalates, where a job runs), do not invent one: leave it out and tell the user what is missing. Tell them too about a fact of the request that §1 left out and they may miss.
 2. **Write the declaration in the title or a note** ("Boxes are components. For the processing steps, see the flow diagram."). It guides the reader and fixes the standard for the check.
 3. **Check every box after drawing.** Ask of each one: "is this a ___?" When a box fails, move it to the diagram where it belongs, or turn it into an edge label. Never ship a figure with mixed boxes.
 4. **Split instead of cramming.** Wanting to show the processing flow inside a component diagram, or the components inside a flow, is the sign that a second diagram is needed. Make the pair.

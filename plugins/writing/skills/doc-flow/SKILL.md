@@ -71,7 +71,7 @@ When a skill that saves and numbers sources is installed, use it. Otherwise put 
 
 ### 4. Figures
 
-First settle what each chapter's figures hold, now that its material is in hand: sort the chapter's content as What goes into a figure in `references/elements.md` says (what the reader has to grasp, which form shows it, and which facts go into the shape, a note, the text or nowhere). The list in the outline is the plan so far, not a limit; a figure added, dropped or changed here is noted under "Changes after approval" (step 2) and is no new question to the user.
+First settle what each chapter's figures hold, now that its material is in hand: sort the chapter's content as What goes into a figure in `references/elements.md` says (what the reader has to grasp, which form shows it, and which facts go into the shape, a note, the text or nowhere). The list in the outline is the plan so far, not a limit; a figure added, dropped or changed here is noted under "Changes after approval" (step 2) and is no new question to the user. The exception is step 2's: when the sorting leaves no figure or clipping at all, or adds the first one to a `figures: none` outline, go back to the gate.
 
 Read `references/elements.md` (What goes into a figure, Figures, Data charts, Screenshots and clippings, Figure and table numbers) and, in the project's guide and then the user's guide, the Notation and layout section and the lessons scoped to `elements`, first.
 
