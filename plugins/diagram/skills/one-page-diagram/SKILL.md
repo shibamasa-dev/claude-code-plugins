@@ -29,7 +29,17 @@ A software subject does not by itself mean typed-diagram or C4: a one-page expla
 
 When the user asks for Mermaid, use typed-diagram: Mermaid cannot nest, band and place freely the way this skill needs. A sequence, state or flow diagram for a proposal or client document also goes to typed-diagram, which draws it as polished SVG as well as Mermaid.
 
-## 1. Decide whether a diagram earns its place
+## 1. Decide what it shows, and whether it earns its place
+
+Sort the request before choosing how to draw it, unless whoever handed it over has done so. When nobody does, the diagram holds everything the request mentioned.
+
+1. **What the reader has to grasp**: one thing, in a sentence, and what kind of relation it is: an order, who does what, a difference, an amount, a change, a cause, what contains what. Items that stand side by side, each one read and used by itself, have no relation to show: a list or a table is their form.
+2. **The form that shows that relation.** Think of two or three, any you know and not only the ones these skills name, and pick one with a reason. It may belong to the other skill (Which skill), or not be a diagram at all.
+3. **Where each fact goes**: into the shape, when position, order, size or nesting can say it (what the reader opens, fills in or hands over is a thing in the diagram, beside the step that uses it and unlike a step in form, not only a word on an arrow); into a note, when the reader needs it at that spot (a number, a condition, what a mark stands for); into the caption or the text around the diagram, when no shape says it (a reason, a condition on the whole); or nowhere, when this reader takes it for granted or it does not bear on what they have to grasp. Take it out of the diagram in your mind: if the reader still grasps the sentence of step 1, it does not belong there. That the request mentions it, or that it is true, is no reason to draw it.
+
+Made-up example, for "show why approvals are slow": that a request passes the clerk, the section manager and the director is the shape; that it waits four days at the section manager is a note there, the only emphasized spot; that it waits for the paper original is the caption; that requests are numbered by year and department is left out.
+
+Then ask whether a diagram is the answer:
 
 - Draw one only when the structure, flow or relationship is the point. When a short list, a table or two sentences say the same thing, write that instead and say so.
 - A before/after comparison of concepts or options is a table. A before/after pair of screenshots is not a drawing: see [references/screenshots.md](references/screenshots.md). A single box is not a diagram.
@@ -43,7 +53,7 @@ Write this down before placing anything (in your working notes, not in the deliv
 2. **Declare the kinds**: at most four for this diagram, for example actor, activity, artifact and place, or application, data store and environment. Tag each element with exactly one. Drop an element that fits no kind instead of forcing it in. A container or band that only shows where other elements sit (an environment, a team, a boundary) is not a box: it gets a label, no kind tag, and does not count toward the four.
 3. **Declare the diagram type**, exactly one of structure, flow or relationship. Mixed content gets a primary type; the rest is demoted to labels, numbers or the caption.
 4. **Declare one meaning for arrows**, phrased as what travels along the arrow ("a request", "money", "reports to"). The arrow points the way that thing travels; who initiates (push or pull) is not drawn. Containment is nesting and sequence is numbers, not more arrow types. When two relations compete, the weaker one becomes labels or numbers.
-5. **State the planned cuts**: what you are leaving out to keep the page readable. More than about 9 boxes or 12 arrows is usually two diagrams; elements that always travel together are one box. Containers, bands and the legend do not count.
+5. **State the planned cuts**: what §1 left out, and what else goes to keep the page readable. Tell the user about a cut they may miss. More than about 9 boxes or 12 arrows is usually two diagrams; elements that always travel together are one box. Containers, bands and the legend do not count.
 6. **Do not fill gaps with guesses.** When the request does not say where something runs or who owns it, leave that out and say so in the caption, or ask. When the unknown sits on an element the diagram needs, write "unconfirmed" (in the diagram's language) on that element instead of a guess.
 
 ## 3. Keep kinds from mixing

@@ -2,6 +2,16 @@
 
 Changes to the writing plugin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the `version` in plugin.json.
 
+## [0.16.0] - 2027-01-01
+
+### Added
+- `elements.md` What goes into a figure: before drawing, what the reader has to grasp and the relation it is, two or three forms compared (a table, a clipping or a sentence can win; items with no relation between them stay a list or a table), where each fact goes (the shape, a note in the figure, the text, left out), and after drawing, the sentences and table rows that repeat the figure are deleted and the figure is read with its title alone. In a blind comparison on nine places the owner had sent back (two runs each), this wording met the owner's correction in 8 of 18 runs and 0.15.1 in 7, which is not a measurable improvement; on two places the owner had accepted it added no figure and cut nothing
+
+### Changed
+- doc-flow step 4 sorts each chapter's content that way first. The outline's figure list is the plan so far: a figure added, dropped or changed there goes under "Changes after approval" and is no new question. Step 5 does not tell again what a figure shows. `figures: none (<reason>)` stays valid
+- doc-review layers 2 and 8 ask the same in both directions: text or a table that leaves the reader to draw it, and sentences, table rows or parts of a figure that should go
+- `elements.md` Figures: what passes between the steps of a flow gets a form of its own, named in the legend
+
 ## [0.15.1] - 2026-12-31
 
 ### Fixed

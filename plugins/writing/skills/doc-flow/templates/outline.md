@@ -25,7 +25,7 @@ Optional (delete the lines you do not use):
 
 ## Figures
 
-- <a string found in the document: an image path, an include line's file name or the caption> | chapter <N> | <what it shows>
+- <a string found in the document: an image path, an include line's file name or the caption> | chapter <N> | <what the reader grasps from it>
 
 ## Clippings
 

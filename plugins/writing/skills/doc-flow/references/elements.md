@@ -1,6 +1,6 @@
 # Elements
 
-How each element of a document is written, wherever it appears. These rules hold for every document type. Read this file in step 4 for the figures, charts, screenshots and clippings, and in step 5 for Sentences and the elements the body uses.
+How each element of a document is written, wherever it appears. These rules hold for every document type. Read this file in step 4 for what goes into a figure, the figures, charts, screenshots and clippings, and in step 5 for Sentences and the elements the body uses.
 
 Who decides what:
 
@@ -61,6 +61,32 @@ Not for: two items. Write them in the sentence.
 
 Not for: one or two rows, or a single column. Write a sentence or a list.
 
+## What goes into a figure
+
+Settle this from the chapter's content, before anything is drawn and before the text is final. When nobody does, the facts stay in paragraphs and tables with a figure set beside them, or the figure holds everything the writer knows.
+
+1. **What the reader has to grasp**: one thing per figure, in a sentence, and what kind of relation it is: an order, who does what, a difference, an amount, a change, a cause, what contains what, a real thing to look at. Items that stand side by side, each one read and used by itself, have no relation to show: their form is the list or the table they are in, and a picture of them is one more thing to read. Stop here for those.
+2. **The form that shows that relation.** Think of two or three, any you know and not only the ones named here or in a skill, pick one, and say why in a line of `material.md`. A table, a clipping or one sentence can win. A table whose cells are sentences is still text: when its rows do relate (one leads to the next, before against after), ask the same of it.
+3. **Where each fact goes.** Take every fact the chapter holds now, the ones in its tables too:
+   - the shape of the figure, when position, order, size or nesting can say it. What the reader opens, fills in or hands over is a thing in the figure, beside the step that uses it and unlike a step in form, not only a word on an arrow
+   - a note in the figure, when the reader needs it at that spot and would otherwise go and find it in the text: a number, a condition, what a mark stands for
+   - the text, when no shape says it: a reason, a condition on the whole
+   - left out, when this reader takes it for granted, when another part of the document tells it at the place they use it, or when it does not bear on what they have to grasp. Take it out of the figure in your mind: if the reader still grasps the sentence of step 1, it does not belong in the figure. That it is true, or that it was in the material or the request, is no reason to draw it. When the reader loses something by it, note what in `material.md`
+4. **After drawing**, delete the sentences and the table rows that say what the figure now shows. A table stays beside a figure only when the reader comes back to it to look something up that the document has nowhere else. A figure that was already there and does its job stays as it is. Then look at the figure with its title and nothing else: the reader gets the point from that.
+
+Made-up example, for a chapter on why approvals are slow:
+
+| Fact | Goes to |
+|---|---|
+| A request passes the clerk, the section manager and the director, in that order | the shape |
+| It waits four days on average at the section manager | a note at that step, the only emphasized spot |
+| It waits there because the paper original has to arrive | the text |
+| The requests are numbered by year and department | left out: true, but it does not bear on why they are slow |
+
+A process with several steps and more than one actor or a branch, where the reader needs the order (who does what, and when), is a flow figure: text alone leaves the reader to draw it in their head. One actor's straight sequence is a numbered list.
+
+Not for: what one sentence says as well, or a list of words in boxes with no relation between them.
+
 ## Figures
 
 - One look across one document: the same fonts, colors, line weights and arrow styles in every figure.
@@ -68,13 +94,10 @@ Not for: one or two rows, or a single column. Write a sentence or a list.
 - Emphasis (a strong color, a thick line, a callout) goes only on what the reader should look at; the rest stays neutral (grey, thin). The legend says what the emphasis means. Emphasis on everything marks nothing, as with bold in text.
 - Alt text is not seen in a rendered or printed page, so it does not count as that explanation. Write it anyway, for screen readers and for when the image does not load.
 - No meaning carried by color alone: documents are often printed in black and white, and some readers do not see the difference. Add a label, a pattern or a line style, and say in a legend what each means.
-- The boxes of one figure stand for one kind of thing (components, steps, people, states). Say which in the caption or the legend. When steps and components want to share a figure, draw two figures.
-- A process with several steps and more than one actor or a branch, where the reader needs the order (who does what, and when), gets a flow figure; text alone leaves the reader to draw it in their head. One actor's straight sequence is a numbered list.
+- The boxes of one figure stand for one kind of thing (components, steps, people, states). Say which in the caption or the legend. When steps and components want to share a figure, draw two figures. What passes between the steps (What goes into a figure) is not a second kind of box: give it a form of its own and name it in the legend.
 - What is not decided yet (a later phase, an option not chosen) is drawn apart from what is: a dashed line or a note, explained in the legend. A connection nobody has confirmed is not drawn as a line.
 - Two figures that differ in one place are one figure and a table, or the difference is what stands out (color, position, weight) while the rest stays in the same place.
 - A component diagram that names services or products shows their official icons, so the reader knows what it is about before reading the labels. Take them from the vendor's own icon set, with its terms of use; never draw a look-alike. A box with no published icon (an in-house system, a generic channel such as email) gets none. Flows and concept diagrams need none.
-
-Not for: what one sentence says as well, or a list of words in boxes with no relation between them.
 
 ## Data charts
 

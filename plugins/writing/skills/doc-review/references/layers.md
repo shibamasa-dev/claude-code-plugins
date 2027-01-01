@@ -48,9 +48,10 @@ Rules: the type reference's Outline and Body (the lead; the proposal's "what we 
 - A section that the document's own stated scope excludes (a phase plan or schedule in a spec that says it describes only the current configuration): ask the writer to move it to the document it belongs to, or to widen the stated scope.
 - A pointer to a page on another matter, there only because both came up at the same time: cut it, and send the other page on its own. A pointer to a page the reader needs for this document's question is not a finding.
 - A caveat that makes up for a wrong word: fix the word.
+- The same question for what is inside a figure: something this reader takes for granted, or that does not bear on what the figure is there to show, is cut from it.
 - Something the writer cut before and that came back. Cuts happen in drafts and leave no trace; ask the writer whether they kept a record.
 
-Rules: the type reference's Material (the deletion test), the outline's `scope`, `elements.md` Paragraphs and emphasis (a chapter opens by doing it), Links (a pointer to another document), `research-report.md` Periodic reports.
+Rules: the type reference's Material (the deletion test), the outline's `scope`, `elements.md` Paragraphs and emphasis (a chapter opens by doing it), Links (a pointer to another document), What goes into a figure, `research-report.md` Periodic reports.
 
 ### 3. Facts and sources
 
@@ -137,13 +138,15 @@ Render the built page and look (SKILL.md step 4). `figure_no_icon` and `figure_s
 - What is not decided is drawn apart from what is; no line for a connection nobody confirmed; the recommended option visible from the figure.
 - A component diagram that names products or services shows their official icons.
 - A figure or chart whose point the reader would miss: no line saying what to read from it, a chart title that only names what was measured where the chapter needs its claim, or emphasis spread over everything so nothing stands out. Raise it only when the point is not obvious from the figure itself.
-- In every type, a process with several steps and more than one actor or a branch, told only in text where the reader needs the order: ask for a flow figure. One actor's straight sequence in a numbered list is not a finding, nor is an approved `figures: none (<reason>)` or a story told as one.
+- In every type, what goes into a figure, asked in both directions:
+  - Text or a table that leaves the reader to draw it in their head (an order with several actors or a branch, a difference, what contains what): ask for the figure, and name what its shape shows and what goes into it as a note. One actor's straight sequence in a numbered list is not a finding, nor is a table the reader looks values up in, an approved `figures: none (<reason>)` or a story told as one.
+  - Sentences or table rows next to a figure that say what it already shows: cut them. A number, a condition or the meaning of a mark that the reader needs at a spot in the figure and finds only in the text: put it there.
 - Marked screenshots: the numbers match the steps in the text, the marks share one style and do not hide what the reader must see, and the original is not retouched.
 - An embedded slide or page: read the page as if the frame were blank. What to look at in it, the title, the link and the source are still there in the text next to it. `render.sh` opens the page from disk, where a frame that works on the web can stay blank: before calling the embed broken, or fine, look at the page the way the reader will get it (served over HTTP for a web page, opened from disk for a file that is handed over). When nobody says how it is delivered, report that under "Not looked at".
 - Excerpts of sources can be told from the writer's own figures and screenshots at a glance, set off the same way throughout. Any way that does this will do.
 - In a blog article, text before the first figure is not counted. In a how-to, a release explainer or a tool introduction, check that a figure, screenshot, code block or link card is on the first screen. Otherwise ask for a figure only where it would show something the text cannot (a step of a how-to, a screen, an output); an essay or a log told as a story may run on text.
 
-Rules: `elements.md` Figures, Data charts, Screenshots and clippings, Figure and table numbers; `blog-article.md` Body; `slides.md` Body.
+Rules: `elements.md` What goes into a figure, Figures, Data charts, Screenshots and clippings, Figure and table numbers; `blog-article.md` Body; `slides.md` Body.
 
 ### 9. Layout
 

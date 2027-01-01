@@ -47,7 +47,7 @@ For an article with three or more chapters, each chapter gets three lines before
 |---|---|
 | 1. The reader's problem this chapter answers | the chapter's claim, the third field of its line under Chapters, for every role, `information` included: "readers who hit the token limit learn which files to drop first" |
 | 2. The real source it cites and where it lives (an issue, a PR, a log, a screen, where a number comes from) | a `## Clippings` entry when it is embedded; otherwise a line under the chapter in `material.md` |
-| 3. How it is shown: a figure, a table, a real example, a screenshot | a `## Figures` or `## Clippings` entry for the chapter; a table or code example is noted in `material.md`. Prose only: the reason, in `material.md` |
+| 3. How it is shown: a figure, a table, a real example, a screenshot (What goes into a figure in `elements.md`) | a `## Figures` or `## Clippings` entry for the chapter; a table or code example is noted in `material.md`. Prose only: the reason, in `material.md` |
 
 For `analysis` and `judgment` chapters the claim stays one that could turn out wrong, worded as the answer to the reader's problem ("most context loss in long sessions comes from decisions never written down"); only `context` and `information` chapters carry a plain "the reader learns ..." line.
 

@@ -53,7 +53,7 @@ A document that asks an outside reader (a client, a manager, an approver) to dec
 - The material is usually in hand (the design, the estimates, the screens), so the outline can be final at the first gate.
 - Specs and architecture are kept even when the main reader already knows them: approvers and the people who build or run the plan read the appendix. Moving a section to the appendix is a decision about who reads it, not a cut.
 - Verification results (PoC findings, test logs) are not material for the proposal. They go into their own report; the proposal says at most that the design was checked, in one line.
-- Apply the deletion test to prose, not to specs: a paragraph whose point a figure or table already makes is deleted.
+- Apply the deletion test to prose, not to specs: a paragraph whose point a figure or table already makes is deleted (What goes into a figure in `elements.md`).
 
 ## Body
 

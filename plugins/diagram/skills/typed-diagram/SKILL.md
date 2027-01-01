@@ -15,6 +15,10 @@ Ask one question: does an existing notation already fix what a box and an arrow 
 
 ## 1. Pick the type from the reader's question
 
+Sort the request first, as steps 1 to 3 of one-page-diagram's [§1](../one-page-diagram/SKILL.md#1-decide-what-it-shows-and-whether-it-earns-its-place) say, unless whoever handed it over has done so: what the reader has to grasp, which form shows it, and which facts go into the shape, a note, the caption or nowhere.
+
+These are the common cases, not the whole choice:
+
 | The reader asks | Type | A box is |
 |---|---|---|
 | What steps and decisions, in order | flowchart | a process step |
@@ -27,10 +31,12 @@ Ask one question: does an existing notation already fix what a box and an arrow 
 
 When two types fit, pick the one that answers the question the reader asked first, and offer the other as a second diagram.
 
+When none of them answers the question, do not bend the nearest one to it: use the notation or the chart form that does, with the same rule that a box, a bar or a point stands for one kind of thing ("which jobs run at the same time" is a timeline with one bar per job). When the figure's values come from data, its marks must be placed by the data and not by hand: hand it to a chart or data-visualization skill when one is installed; when none is, make it from the data with a plotting library, or give the numbers in a table and say that no chart was made.
+
 ## 2. Declare, draw, check
 
-1. **Declare before drawing**, in one line: "a box in this diagram is a ___". The table above gives the answer for each type. Exactly one.
-   Draw only what the request states. When it names no component, actor or state for something it describes (who escalates, where a job runs), do not invent one: leave it out and tell the user what is missing.
+1. **Declare before drawing**, in one line: "a box in this diagram is a ___". The table above gives the answer for the common types; for another form, say it yourself. Exactly one.
+   Draw only what the request states, and of that only what §1 put into the figure. When it names no component, actor or state for something it describes (who escalates, where a job runs), do not invent one: leave it out and tell the user what is missing.
 2. **Write the declaration in the title or a note** ("Boxes are components. For the processing steps, see the flow diagram."). It guides the reader and fixes the standard for the check.
 3. **Check every box after drawing.** Ask of each one: "is this a ___?" When a box fails, move it to the diagram where it belongs, or turn it into an edge label. Never ship a figure with mixed boxes.
 4. **Split instead of cramming.** Wanting to show the processing flow inside a component diagram, or the components inside a flow, is the sign that a second diagram is needed. Make the pair.
