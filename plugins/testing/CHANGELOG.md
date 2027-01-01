@@ -2,6 +2,11 @@
 
 Change history of the testing plugin. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the `version` in plugin.json.
 
+## [0.8.2] - 2027-01-02
+
+### Fixed
+- rule-test-check: the skill and the `rule-matcher` agent put the path of `rtc.py` in quotes, so the commands run when the plugin's path has a space or a `$` in it, as it can when the Claude desktop app loads the plugin (#279).
+
 ## [0.8.1] - 2026-12-22
 
 ### Changed

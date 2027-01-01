@@ -21,7 +21,7 @@ Read `verdicts.md` first: it defines the verdicts and what evidence each one nee
 3. Otherwise break it. Write a spec and run it:
 
    ```bash
-   python3 <rtc.py> break --run <run> <run>/specs/R7-handler.json
+   python3 '<rtc.py>' break --run <run> <run>/specs/R7-handler.json
    ```
 
    ```json

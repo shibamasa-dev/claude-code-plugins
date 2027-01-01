@@ -263,7 +263,7 @@ The human looks at the version N cut sheet and writes `feedback/v<N>.json` (the 
 
 `feedback/` is inside the project, so **it is part of the approval hash**. If FB was added but storyboard was not re-run, `approve` stops with "the source has changed" (you cannot approve without reflecting the FB). After writing the responses, re-run storyboard before showing it.
 
-When FB needs evidence ("it stutters here" etc.), render that stretch finely and compare old and new: run `node <skill>/scripts/render.mjs stills <project> --from 13.3 --to 15.0` for each version and compare `out/stills/<aspect>/sheet.png`.
+When FB needs evidence ("it stutters here" etc.), render that stretch finely and compare old and new: run `node '<skill>/scripts/render.mjs' stills <project> --from 13.3 --to 15.0` for each version and compare `out/stills/<aspect>/sheet.png`.
 
 ## 13. Layering live-action textures
 
@@ -289,7 +289,7 @@ g.restore();
 
 - Pasting the same image every frame looks frozen. To move it, switch position and angle per bar with `M.rng(seed)` (per-frame randomness does not break determinism, but it flickers)
 - The harness resets the blend mode to `source-over` every frame, but wrap it in `save` / `restore` anyway
-- **Layered assets can produce patterns around edges** (common with lens-smudge types). After layering, re-render those seconds with `node <skill>/scripts/render.mjs stills <project> --from a --to b` and look with Read. If patterns appear, lower the alpha or drop that asset
+- **Layered assets can produce patterns around edges** (common with lens-smudge types). After layering, re-render those seconds with `node '<skill>/scripts/render.mjs' stills <project> --from a --to b` and look with Read. If patterns appear, lower the alpha or drop that asset
 - Remove textures that are not working rather than adding more (`self-review.md`'s "genericness" and "pacing contrast")
 
 ### Asset request list

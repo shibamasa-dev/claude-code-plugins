@@ -21,10 +21,10 @@ review_after: 2027-04-10
 
 ```bash
 export CLAUDE_PLUGIN_OPTION_REVIEW_HEAVY='${user_config.review_heavy}' CLAUDE_PLUGIN_OPTION_REVIEW_LIGHT='${user_config.review_light}' CLAUDE_PLUGIN_OPTION_REVIEW_AUTO='${user_config.review_auto}'
-D=${CLAUDE_PLUGIN_ROOT}/skills/pr-review-triage/scripts/detect-bots.sh
-bash $D          # tools to use for heavy PRs
-bash $D --light  # what to use for light PRs (claude and tool ids; either one, or both)
-bash $D --auto   # the tools' automatic review (on / off)
+D='${CLAUDE_PLUGIN_ROOT}/skills/pr-review-triage/scripts/detect-bots.sh'
+bash "$D"          # tools to use for heavy PRs
+bash "$D" --light  # what to use for light PRs (claude and tool ids; either one, or both)
+bash "$D" --auto   # the tools' automatic review (on / off)
 ```
 
 `$D` in later sections is this path (when running in another shell, define it again together with the environment variables).
@@ -56,7 +56,7 @@ Run it inside the repo's working tree. For each key, the first one found from th
 
 ```bash
 git fetch origin <base>
-git diff --numstat refs/remotes/origin/<base>...HEAD | bash ${CLAUDE_PLUGIN_ROOT}/skills/pr-review-triage/scripts/classify.sh
+git diff --numstat refs/remotes/origin/<base>...HEAD | bash '${CLAUDE_PLUGIN_ROOT}/skills/pr-review-triage/scripts/classify.sh'
 ```
 
 The input is the local diff (no `gh`; cloud sessions also have a local clone). Line 1 is `light` / `heavy`; the following lines are reasons. The decision is deterministic: the same diff gives the same result.
@@ -77,8 +77,8 @@ The maintainers check changes to these criteria against diffs taken from real PR
 
 In `review-auto: on` repos, set the label when creating the PR (setting it afterwards may be too late for the tool's first automatic review). So run 1 and 2 **before creating the PR** (dev-flow stage 4 also points here).
 
-1. Create it with the `review:light` label only when `bash $D --auto` is `on`, the decision in 2 is `light`, and `bash $D --light` includes `claude` (or prints nothing). Otherwise, no label
-   - **Repos that list tools in `review-light:`** (e.g. `review-light: coderabbit, codex`): no label even for light. The tools' automatic review runs as is, handled like heavy (step 4; the tools to wait for are the ids from `bash $D --light`). This is also how to back out of the label setup
+1. Create it with the `review:light` label only when `bash "$D" --auto` is `on`, the decision in 2 is `light`, and `bash "$D" --light` includes `claude` (or prints nothing). Otherwise, no label
+   - **Repos that list tools in `review-light:`** (e.g. `review-light: coderabbit, codex`): no label even for light. The tools' automatic review runs as is, handled like heavy (step 4; the tools to wait for are the ids from `bash "$D" --light`). This is also how to back out of the label setup
    - **Repos that list `claude` together with tools** (e.g. `review-light: claude, codex`): set the label. Tools the label excludes (CodeRabbit) don't run, and tools it can't exclude (Codex, etc.) run automatically. List only tools that can't be excluded. If you list one that the label excludes, no result arrives automatically, so request it manually via 4.1, as in "When tools are listed too" in 3
 2. Create the label first if the repo doesn't have it: `gh label create review:light --force --description "Light PR. Excluded from the tools' automatic review"` (`--force` just overwrites if it already exists)
 3. Create the PR with `gh pr create --label review:light ...`. The GitHub connector's `create_pull_request` cannot set labels, so this is an exception that uses `gh`
@@ -95,7 +95,7 @@ After creating the PR:
 3. Fix the findings you accept and push (a Pre-existing finding is not fixed here: give it a row under `## Out-of-scope notes`). Then reread the fix diff and record the checked commit, as in 6. Don't ask the tools (see below when tools are also listed in `review-light:`)
 4. **Wait only for CI**: in the cloud, `subscribe_pr_activity`; locally, run "Wait only for CI" from [references/monitor-snippet.md](references/monitor-snippet.md) in a Monitor. Finishing without waiting gets stopped by dev-flow-gate's Stop check. If it exits with `NO_CHECKS` because no check was ever attached, do not count CI as green; report "this repo (this commit) has no checks". If it exits with `FETCH_GAVE_UP` after repeated fetch failures, report CI as "unverified" and do not move on to the merge decision until a re-fetch gives a result
 
-**When `review-light:` lists `claude` together with tools** (e.g. `review-light: claude, codex`): in addition to 1 to 4, wait for the listed tools' results (ids other than `claude` from `bash $D --light`) via 4.2 to 4.4, evaluate them in 4.5, and add them to the response table. With `review-auto: on`, don't request tools the label can't exclude (Codex, etc.); wait for their automatic review (for the head SHA and time in 4.4, use the substitution from 2.1). If you listed a tool the label excludes (CodeRabbit), no result arrives automatically, so request it manually via 4.1 (don't keep waiting). With `off`, request all of them via 4.1. The Monitor author filter is `bash $D --light --regex`.
+**When `review-light:` lists `claude` together with tools** (e.g. `review-light: claude, codex`): in addition to 1 to 4, wait for the listed tools' results (ids other than `claude` from `bash "$D" --light`) via 4.2 to 4.4, evaluate them in 4.5, and add them to the response table. With `review-auto: on`, don't request tools the label can't exclude (Codex, etc.); wait for their automatic review (for the head SHA and time in 4.4, use the substitution from 2.1). If you listed a tool the label excludes (CodeRabbit), no result arrives automatically, so request it manually via 4.1 (don't keep waiting). With `off`, request all of them via 4.1. The Monitor author filter is `bash "$D" --light --regex`.
 
 In `review-heavy: none` repos, run heavy PRs through the same steps and also write in `## Review (Claude)` why it was heavy (the classify.sh reason lines).
 
@@ -122,7 +122,7 @@ Evaluate and handle any findings right away without waiting. If a "no findings" 
 ### 4.3 Wait
 
 - **Cloud**: subscribe to PR events with `subscribe_pr_activity` and end the turn
-- **Local**: start a Monitor (`persistent: true`). The implementation is in [references/monitor-snippet.md](references/monitor-snippet.md). The author filter is the output of `bash $D --regex` (with the same environment variables as in 1; when light runs with tools, `bash $D --light --regex`). **Exclude everything other than the tools (your own replies).** Picking up your own posts floods notifications and buries the real reviews
+- **Local**: start a Monitor (`persistent: true`). The implementation is in [references/monitor-snippet.md](references/monitor-snippet.md). The author filter is the output of `bash "$D" --regex` (with the same environment variables as in 1; when light runs with tools, `bash "$D" --light --regex`). **Exclude everything other than the tools (your own replies).** Picking up your own posts floods notifications and buries the real reviews
 
 Notification bodies are truncated, so when something new is detected, always re-fetch the full text before evaluating. Even if the timeout notification shows 0 items, don't read it as "nothing yet"; re-check the primary source.
 
@@ -151,8 +151,8 @@ Two parts: "addressed / not addressed (with reasons)". Start with each tool's re
 
 After pushing (e.g. to address findings), redo the sorting in 2.
 
-- **Still light**: if the light reviewer (`bash $D --light`) is only `claude` (or prints nothing), push, reread the fix diff and record the checked commit (6), and wait only for CI. If tools are included (even alongside `claude`), decide whether to ask them for a re-review by the criteria in 6, same as still heavy (the exception for pushes that add new work also applies)
-- **Was light, now heavy**: remove the `review:light` label first if set (`gh pr edit <PR number> --remove-label review:light`). With `review-heavy: none` (`bash $D` prints nothing), Claude reviews per step 3. If there are tools, this is their first time, so request per step 4 regardless of the criteria in 6. It is unverified whether removing the label starts the tools' automatic review, so even with `review-auto: on`, request manually per 4.1
+- **Still light**: if the light reviewer (`bash "$D" --light`) is only `claude` (or prints nothing), push, reread the fix diff and record the checked commit (6), and wait only for CI. If tools are included (even alongside `claude`), decide whether to ask them for a re-review by the criteria in 6, same as still heavy (the exception for pushes that add new work also applies)
+- **Was light, now heavy**: remove the `review:light` label first if set (`gh pr edit <PR number> --remove-label review:light`). With `review-heavy: none` (`bash "$D"` prints nothing), Claude reviews per step 3. If there are tools, this is their first time, so request per step 4 regardless of the criteria in 6. It is unverified whether removing the label starts the tools' automatic review, so even with `review-auto: on`, request manually per 4.1
 - **Still heavy**: decide by the criteria in 6 whether to request a re-review. A push that adds new work other than addressing findings, after review results came back, is an exception to the criteria in 6 and gets a request
 
 ## 6. Re-review

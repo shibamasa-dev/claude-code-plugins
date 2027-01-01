@@ -2,6 +2,11 @@
 
 Changelog of the creative plugin (named docs up to 0.1.4). Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow `version` in plugin.json.
 
+## [0.11.1] - 2027-01-02
+
+### Fixed
+- motion-video: the `render.mjs` commands quote the script's path, so they run when the plugin's path has a space or a `$` in it, as it can when the Claude desktop app loads the plugin (#279).
+
 ## [0.11.0] - 2026-12-28
 
 ### Added

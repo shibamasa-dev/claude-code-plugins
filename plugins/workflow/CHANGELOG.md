@@ -2,6 +2,11 @@
 
 Changes to the workflow plugin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are plugin.json's `version`.
 
+## [0.23.4] - 2027-01-02
+
+### Fixed
+- pr-review-triage and the review-and-fix command: the commands for `detect-bots.sh`, `classify.sh` and `agent-review.sh` quote the script's path, so they run when the plugin's path has a space or a `$` in it, as it can when the Claude desktop app loads the plugin (#279).
+
 ## [0.23.3] - 2027-01-01
 
 ### Fixed

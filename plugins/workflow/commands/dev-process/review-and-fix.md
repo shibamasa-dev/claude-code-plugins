@@ -16,7 +16,7 @@ A workflow that runs AI reviews with multiple agents, evaluates the results, and
 **Actions**:
 1. Run the review script in the background:
    ```bash
-   ${CLAUDE_PLUGIN_ROOT}/commands/dev-process/agent-review.sh [title]
+   '${CLAUDE_PLUGIN_ROOT}/commands/dev-process/agent-review.sh' [title]
    ```
    - The title is optional
    - Output files: `.context/workflow/review/{YYYYMMDDHHMMSS}_review[_{title}_by_{agent}].md`; the script's debug log goes to `.context/workflow/logs/`, and the script adds `.context/` to `.git/info/exclude`

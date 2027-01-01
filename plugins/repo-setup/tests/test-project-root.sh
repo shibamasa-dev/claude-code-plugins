@@ -69,7 +69,7 @@ row "doctor: checks 2-5 are SKIP in design, with the stated reason" \
 row "doctor: no fix proposal for out-of-set checks in design" "$(grep -c 'one line with its rating and no fix proposal' "$DOCTOR")" 1
 row "doctor: a project's history is read with git log on its root" "$(grep -c 'git log -- <project root>' "$DOCTOR")" 1
 row "doctor: a subfolder project's reports go to their own folder" "$(grep -c 'doctor/<project path>/' "$DOCTOR")" 1
-row "doctor: the generator runs on the project root" "$(grep -c 'architecture_json.py --root <project root>' "$DOCTOR")" 1
+row "doctor: the generator runs on the project root" "$(grep -c "architecture_json.py' --root <project root>" "$DOCTOR")" 1
 row "doctor: no single root linter config for projects in different languages" \
   "$(grep -c 'Projects in different languages are not one workspace' "$DOCTOR_REF")/$(grep -c 'In a monorepo, one config at the root' "$DOCTOR_REF")" 1/0
 row "design-flow: reads this project's reports" "$(grep -c 'doctor/<project path>/' "$FLOW")" 1
