@@ -2,6 +2,24 @@
 
 Changes to the writing plugin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the `version` in plugin.json.
 
+## [0.16.0] - 2027-01-01
+
+### Added
+- A trial run of doc-flow without an approval: a `trial:` line in the outline. `approve` refuses such an outline, `check` fails `approval` as "unapproved trial" whatever approval line the file holds, and `skeleton` says so too. The gate itself is unchanged (#277)
+- `doccheck.py check` reports `figure-file` for an image whose relative path names no file next to the document. It is a report, not a failure: the build may put the file there (#277)
+
+### Changed
+- A short blog article (`size: short`) gets one read of the full text and the sentence check in step 9: the `doc-review` run covers the argument row, and `critical-thinking` is not run on top of it (#277)
+- doc-review checks what a blog article's title, headings, opening and conclusion claim against the material, not only its numbers and quotes (#277)
+- `blog-article.md`, the trial-and-error log: after an opening scene, chapter 1 finishes the scene before the background, and the last chapter says what has happened since the change, or that it is not known yet (#277)
+
+### Fixed
+- `doccheck.py skeleton` prints the whole opening, its blockquotes included, instead of its first paragraph (#277)
+- `doccheck.py` counts a planned figure only where the document shows it. Its name or caption in running text, in a link or in inline code no longer counts (#277)
+- The commands in both skills work when the plugin's path has a space or a `$` in it (#277)
+- `render.sh` at a width under 500 px lays the page out at that width instead of cutting the image off on the right (#277)
+- `scan.py` skips YAML front matter, by the same rule as `doccheck.py` (#272)
+
 ## [0.15.1] - 2026-12-31
 
 ### Fixed

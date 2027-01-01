@@ -12,7 +12,7 @@ Layers marked (scan) are where `scan.py` prints something. Its output points at 
 |---|---|---|---|---|---|
 | 1 Reader and purpose | heavy | heavy | look | look | look |
 | 2 What is in it | heavy | look | skip | look | look |
-| 3 Facts and sources | heavy | heavy | skip (legal review is another job) | light: numbers and quotes only | look |
+| 3 Facts and sources | heavy | heavy | skip (legal review is another job) | look: numbers, quotes, and what the title, the headings and the conclusion claim | look |
 | 4 Structure | look | heavy | inverted | look | look |
 | 5 Paragraphs | look | look | skip | look | look |
 | 6 Names | heavy | heavy | inverted | look | look |
@@ -63,6 +63,7 @@ Rules: the type reference's Material (the deletion test), the outline's `scope`,
 - A number the argument rests on that reads stronger than it is: a mean pulled up by a few large values, an estimate whose method is unknown, a unit or definition that changes across the series, partial data (a year in progress) drawn like final data, categories left out of a chart. Raise it when a reader would take the number as firmer than the source allows; say what to state next to it.
 - A source named in the sentence counts as attributed; do not ask for its name again. Ask for the page, section or table only when the number decides something for the reader (a cost, a threshold, the figure the argument rests on).
 - The facts about the reader's own organization, often in a chapter on the current situation that carries no citations: for each, what it rests on, in the text, in `material.md` or from the writer. Wording that goes further than its basis is a finding; a basis that is nowhere to be seen is a question for the writer. A fact whose source is given and that goes no further is not a finding.
+- In a blog article, hold what the title, the headings, the opening and the conclusion claim against what the writer has: `material.md`, the records, or, when neither is at hand, what the body itself tells. These are the lines a reader repeats, and the ones that outgrow the story: one good week becomes "solved", what helped the writer becomes what every team needs, a guess at the cause becomes the cause. The fix is the claim at the size of the story, or the source that carries it; what nothing at hand settles is a question for the writer.
 - Something decided shown as an option, or something open written or drawn as decided. A product not released, not tested or not priced says so next to its name, in text and in figures.
 
 Rules: `elements.md` Citations and quotes, Numbers, units and dates, Data charts, Open items, Figures (what is not decided yet).

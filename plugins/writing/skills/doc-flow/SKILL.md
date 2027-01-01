@@ -12,7 +12,7 @@ Owns the order of the work and the gates for a document someone outside the team
 Files of this skill: `references/<document type>.md` (one per type: `research-report.md`, `proposal.md`, `user-guide.md`, `blog-article.md`, `slides.md`), `references/argument-shapes.md`, `references/examples.md`, `references/elements.md` (the form of each element: headings, tables, figures, links and the rest), `templates/outline.md`, `templates/writing-guide.md`, `scripts/doccheck.py`. Run the script as
 
 ```bash
-CLAUDE_PLUGIN_DATA='${CLAUDE_PLUGIN_DATA}' python3 ${CLAUDE_PLUGIN_ROOT}/skills/doc-flow/scripts/doccheck.py <command>
+CLAUDE_PLUGIN_DATA='${CLAUDE_PLUGIN_DATA}' python3 '${CLAUDE_PLUGIN_ROOT}/skills/doc-flow/scripts/doccheck.py' <command>
 ```
 
 Keep the `CLAUDE_PLUGIN_DATA=` prefix on every call: `approve`, `gaps` and `gap` write or read the gap log in the plugin's data directory, and a command run through Bash does not get that variable otherwise. In the text below, `doccheck.py` is short for this whole command; the code blocks spell it out.
@@ -54,6 +54,7 @@ Show the outline and ask the user to approve it, with a question they answer (As
 - Yes: `doccheck.py approve <outline>` records the date and a hash of the argument fields (shape, question, reader, after reading, scope, conclusion, what would change it, `figures: none`, `size` when present, and each chapter's role and claim). It refuses an outline with a missing or malformed field, or with a `type` or `shape` that is neither known nor `other (<name>)`. For each `other (<name>)` it adds one line to the gap log (the date, type or shape, the name and the outline's `question` line); approving the same document again does not add another.
 - Changes: edit the outline, ask again.
 - Nobody can answer (a scheduled run, no user reachable): write the outline, report its path to whoever started the session, and stop. Do not approve it yourself and do not continue after a timeout.
+- A trial run, when the user, or the session that started this one, asked in words to try the flow itself without an approval: add `- trial: <who asked, and what for>` to the outline and go on. Nobody being there to answer is not such a request, and neither is a wish to be done sooner. A trial approves nothing: `approve` refuses the outline while the line is there, and `check` keeps failing `approval` with "unapproved trial" (and `figures-zero`, when the outline says `figures: none`). Where a later step needs the user's yes, note what would have been asked and go on. The final report opens with "Unapproved trial", and the document is not sent or published. To use it after all, take the line out and come through this gate.
 
 When the material changes the conclusion (step 3), the gate sees only the change. Before editing the outline, add a line under "Conclusion changes": the old conclusion, the new one, and the evidence that moved it (where it is in `material.md`). Show the user that line, with any `would change if` or chapter claim that changes along with it, and ask as above. On a yes, edit those fields and run `approve` again; with nobody to answer, write the line and stop. A changed question, reader or scope, or a chapter added or removed, is not a conclusion change: show the whole outline.
 
@@ -82,31 +83,31 @@ Read the Sentences section of `references/elements.md` (the voice by who acts, a
 ### 6. Structural check
 
 ```bash
-CLAUDE_PLUGIN_DATA='${CLAUDE_PLUGIN_DATA}' python3 ${CLAUDE_PLUGIN_ROOT}/skills/doc-flow/scripts/doccheck.py check <document.md> --outline <outline.md>
+CLAUDE_PLUGIN_DATA='${CLAUDE_PLUGIN_DATA}' python3 '${CLAUDE_PLUGIN_ROOT}/skills/doc-flow/scripts/doccheck.py' check <document.md> --outline <outline.md>
 ```
 
 It reads the document as it renders: HTML comments outside code blocks are skipped, except an include line, a one-line `<!-- name: file -->` that the build replaces.
 
 | Fail id | Means | Go back to |
 |---|---|---|
-| `approval` | no approval, or an argument field changed after it | 2 |
+| `approval` | no approval, an argument field changed after it, or a `trial:` line | 2 |
 | `outline` | a field is missing or malformed | 1 |
 | `figures-zero` | no figure or clipping, and no approved `figures: none (<reason>)` | 4 |
 | `chapters` | the number of chapters differs from the outline, or they come in another order | 5, or 1 if the outline should change |
 
-`report` lines are information, not targets: `chapter-wording` (a heading differs from the outline), `figure-list` (a planned figure is not found), `conclusion-chapter` and `conclusion-first-chapter` (where the conclusion anchor appears), `conclusion-strength` (the first prose paragraph with the anchor, in the first chapter where it appears, drops a hedge the outline's conclusion has or adds a word of certainty it lacks, or the anchor is only in a heading and nothing was compared; word lists only, so a hedge word anywhere in that paragraph counts even when it is about something else, and later paragraphs are not read; a prompt for step 7's comparison), `changes-after-approval`, and prose characters, tables, headings, figures, prose per figure. Three come from `elements.md`; fix what they find before sending, unless the finding does not hold (a reference to another document's figure): `heading-skip` (a heading level skipped), `open-items` (an open-item marker left in) and `xref-undefined` / `xref-duplicate` (a figure or table number referred to with no caption, or given by two captions). Length and the number of tables do not decide whether a reader accepts a document, and a minimum number of figures would be a quota. Name the reports that matter in the final report.
+`report` lines are information, not targets: `chapter-wording` (a heading differs from the outline), `figure-list` (the document does not show a planned figure; its name in running text, in a link or in code does not count), `figure-file` (an image's relative path names no file next to the document: make the figure, or check that the build puts it there), `conclusion-chapter` and `conclusion-first-chapter` (where the conclusion anchor appears), `conclusion-strength` (the first prose paragraph with the anchor, in the first chapter where it appears, drops a hedge the outline's conclusion has or adds a word of certainty it lacks, or the anchor is only in a heading and nothing was compared; word lists only, so a hedge word anywhere in that paragraph counts even when it is about something else, and later paragraphs are not read; a prompt for step 7's comparison), `changes-after-approval`, and prose characters, tables, headings, figures, prose per figure. Three come from `elements.md`; fix what they find before sending, unless the finding does not hold (a reference to another document's figure): `heading-skip` (a heading level skipped), `open-items` (an open-item marker left in) and `xref-undefined` / `xref-duplicate` (a figure or table number referred to with no caption, or given by two captions). Length and the number of tables do not decide whether a reader accepts a document, and a minimum number of figures would be a quota. Name the reports that matter in the final report.
 
 When the type's reference has a Check section (a blog article's preflight list, a proposal's prose count), go through it now.
 
 ### 7. Argument read
 
 ```bash
-CLAUDE_PLUGIN_DATA='${CLAUDE_PLUGIN_DATA}' python3 ${CLAUDE_PLUGIN_ROOT}/skills/doc-flow/scripts/doccheck.py skeleton <document.md> --outline <outline.md> --full <N> [--full <N>]
+CLAUDE_PLUGIN_DATA='${CLAUDE_PLUGIN_DATA}' python3 '${CLAUDE_PLUGIN_ROOT}/skills/doc-flow/scripts/doccheck.py' skeleton <document.md> --outline <outline.md> --full <N> [--full <N>]
 ```
 
 A `size: short` document may skip this step when its type's reference allows it; the report says it was skipped and why, and that the body was compared with the outline only through `conclusion-strength`; for `inform`, which gets no such line, that the body was not compared with the outline's argument.
 
-The skeleton holds the title, the reader, the after-reading action, every heading with its first paragraph, the figures, and the full text of the chapters named with `--full` (one or two, the ones carrying the most weight). Add the reader's block from the guide. Give this to a new subagent (not a fork), on a Claude model other than the one writing when the Agent tool takes a model (for example `sonnet` when the writer is Opus). Give it nothing else: not the outline's conclusion, not the material. An outside model (Gemini, Codex) reads it only when the user agrees to send the text out.
+The skeleton holds the title, the reader, the after-reading action, the whole opening, every heading with its first paragraph, the figures, and the full text of the chapters named with `--full` (one or two, the ones carrying the most weight). Add the reader's block from the guide. Give this to a new subagent (not a fork), on a Claude model other than the one writing when the Agent tool takes a model (for example `sonnet` when the writer is Opus). Give it nothing else: not the outline's conclusion, not the material. An outside model (Gemini, Codex) reads it only when the user agrees to send the text out.
 
 Ask for this, in this form:
 
@@ -139,6 +140,8 @@ Run `doc-review` on every page this work changed that someone other than its wri
 
 Hand each review to a new subagent when the Agent tool is available: the one who wrote a passage sees why it is there, not whether the reader needs it. A review has run when its report exists, in doc-review's form; loading the skill or running its scan is not a review.
 
+For a `size: short` document, the type's reference may have one read cover the first two rows (a blog article's does); the report then says so for the argument row.
+
 Never imitate a missing check skill; a check that did not run is reported as not run.
 
 Then report to the user: the check results and the reports that matter, whether the deliverable was looked at as rendered (or "not visually checked"), the argument read and what was done about it, the counter-evidence discarded and why, the changes after approval and the conclusion changes, the steps skipped for `size: short` and why, any requested count not met and why, and the layers not checked. When the type's reference has an After publishing section, name what it asks for once the document is out.
@@ -152,7 +155,7 @@ When the reader sends the document back (for an article: an editor, a reviewer, 
 Also log each lesson whose scope is a document type, the elements, or all, whether or not there is a guide:
 
 ```bash
-CLAUDE_PLUGIN_DATA='${CLAUDE_PLUGIN_DATA}' python3 ${CLAUDE_PLUGIN_ROOT}/skills/doc-flow/scripts/doccheck.py gap add --kind lesson --scope <type, elements, or all> --text "<lesson>"
+CLAUDE_PLUGIN_DATA='${CLAUDE_PLUGIN_DATA}' python3 '${CLAUDE_PLUGIN_ROOT}/skills/doc-flow/scripts/doccheck.py' gap add --kind lesson --scope <type, elements, or all> --text "<lesson>"
 ```
 
 The scope is the outline's `type` (for `other (<name>)`, the name); `elements` for a lesson about the form of one element whatever the type (a table, a figure, a link); or `all`. A lesson about one reader is not logged. Write the general lesson only, in one sentence: no company, client or person names, no reader's words, nothing quoted from the document.

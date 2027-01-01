@@ -6,6 +6,8 @@
 #   With a top, only the part from that many px below the top of the page, height px tall, is captured. The page
 #   keeps the viewport of the whole render (whole height), so parts sized in vh stay where the whole render had them.
 #   Render the whole page once to find the figures, then each figure on its own, at full size.
+#   Under 500 px wide (a phone), the page is laid out in a frame of that width: Chrome itself lays a page out no
+#   narrower than 500 px and cuts the image at the width asked for.
 # Give it the built page, not a figure on its own: colors and spacing often come from the page.
 # A browser may fail to start inside a sandbox; then run it outside.
 # CHROME names the browser when it is not in one of the usual places.
@@ -29,6 +31,7 @@ fi
 
 [ -f "$src" ] || { echo "no such file: $src" >&2; exit 1; }
 case "$width$height$top$view" in *[!0-9]*) echo "width, height, top and whole height are integers" >&2; exit 2 ;; esac
+if [ -z "$top" ] && [ "$width" -lt 500 ]; then top=0; view="$height"; fi
 if [ -n "$top" ] && [ $((top + height)) -gt "$view" ]; then
   echo "top + height ($((top + height))) is below the whole render ($view px): give the whole render's height as the 6th argument" >&2
   exit 2

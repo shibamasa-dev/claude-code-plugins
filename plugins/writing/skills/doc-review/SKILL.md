@@ -14,8 +14,8 @@ It keeps no rules of its own about how a document is written. The rules are doc-
 Run the scripts as
 
 ```bash
-python3 ${CLAUDE_PLUGIN_ROOT}/skills/doc-review/scripts/scan.py <document.md>
-bash ${CLAUDE_PLUGIN_ROOT}/skills/doc-review/scripts/render.sh <page.html> <out.png> [width] [height] [top] [whole height]
+python3 '${CLAUDE_PLUGIN_ROOT}/skills/doc-review/scripts/scan.py' <document.md>
+bash '${CLAUDE_PLUGIN_ROOT}/skills/doc-review/scripts/render.sh' <page.html> <out.png> [width] [height] [top] [whole height]
 ```
 
 ## Order
@@ -26,7 +26,7 @@ When the work changed more than one such page, review each of them, one report p
 
 Fix the upper layers first. A new structure rewrites the paragraphs, and new paragraphs rewrite the sentences; polishing from the bottom throws the polish away.
 
-1. **Decide the type.** Say in one sentence who reads the document and what they do after reading; when you cannot, ask the writer, and when nobody can answer, infer it from the document and say in the report that it is inferred. When doc-flow wrote it, its outline (`.context/writing/<document name>/outline.md`, or `<document name>.outline.md` next to it) gives the type, the reader and what they do after reading; use them. Decide the shape too (`argument-shapes.md`), from the outline or the kind of request, not from the layout the document has: a reply to a consultation is `consult` even when it is laid out as a comparison of options the writer brought in; only options the reader named make it `compare`. When neither the outline nor the request is at hand, ask the writer what was asked; when nobody can answer, say in the report that the shape is inferred, and put findings that depend on it (where the recommendation sits) under questions for the writer. Then read:
+1. **Decide the type.** Say in one sentence who reads the document and what they do after reading; when you cannot, ask the writer, and when nobody can answer, infer it from the document and say in the report that it is inferred. When doc-flow wrote it, its outline (`.context/writing/<document name>/outline.md`, or `<document name>.outline.md` next to it) gives the type, the reader and what they do after reading; use them. The `material.md` beside it holds what the claims rest on (layer 3). Decide the shape too (`argument-shapes.md`), from the outline or the kind of request, not from the layout the document has: a reply to a consultation is `consult` even when it is laid out as a comparison of options the writer brought in; only options the reader named make it `compare`. When neither the outline nor the request is at hand, ask the writer what was asked; when nobody can answer, say in the report that the shape is inferred, and put findings that depend on it (where the recommendation sits) under questions for the writer. Then read:
    - a research report, a progress report or a client report: doc-flow's `research-report.md`
    - a proposal, a cost or architecture explainer: `proposal.md`
    - a blog article: `blog-article.md`
@@ -39,9 +39,9 @@ Fix the upper layers first. A new structure rewrites the paragraphs, and new par
 3. **Ask each layer's question.** Read `references/layers.md` from the top and answer each layer's question, pointing at places in the document. A layer with no finding is normal: write in one line what you looked at to say so. A layer the weight table skips for this type is "skipped for this type".
 4. **Look at the figures.** Text checks see neither overlaps nor figures that cannot be told apart. Render the built page (the HTML as the reader gets it, not a figure on its own), once whole to find the figures, then each figure at full size, no more than about 1500 px tall; two figures to compare, side by side in one image. The arguments after the output file are width and height; the whole render is 4000 px tall by default, and when its image ends before the page does, render it again taller. For a figure, add its top in pixels, read off the whole render, and the whole render's height when it was not 4000, so the page is laid out as it was there. When the document is not built yet (Markdown with figure files), build it the way the reader will get it; when you cannot, render each figure file alone and say under "Not looked at" that the page's styles were not checked. When the reader may use a phone, render at 390 px wide too; when nobody knows, say that the phone width was not checked.
    ```bash
-   bash ${CLAUDE_PLUGIN_ROOT}/skills/doc-review/scripts/render.sh <page.html> <whole.png>
-   bash ${CLAUDE_PLUGIN_ROOT}/skills/doc-review/scripts/render.sh <page.html> <figure1.png> 1200 900 1650
-   bash ${CLAUDE_PLUGIN_ROOT}/skills/doc-review/scripts/render.sh <page.html> <figure2.png> 1200 900 5200 8000
+   bash '${CLAUDE_PLUGIN_ROOT}/skills/doc-review/scripts/render.sh' <page.html> <whole.png>
+   bash '${CLAUDE_PLUGIN_ROOT}/skills/doc-review/scripts/render.sh' <page.html> <figure1.png> 1200 900 1650
+   bash '${CLAUDE_PLUGIN_ROOT}/skills/doc-review/scripts/render.sh' <page.html> <figure2.png> 1200 900 5200 8000
    ```
    Write the images to the session's scratchpad. Chrome does not start inside a command sandbox: run the script outside it when the session allows that. When the deliverable is a PDF or a CMS preview, open it the way the reader will. A figure that could not be rendered is reported as not looked at; never call it fine from its source.
 5. **Hand over the sentence layer.** Only after the upper layers are fixed. Skip this step only when doc-flow's step 9 called this skill and said so: doc-flow runs the sentence skills itself, after this one. A review-only request that doc-flow passed on is not such a call; run this step. For Japanese, run `natural-japanese` from the natural-japanese plugin; for a contract, do not run it. When it is not installed, report "sentence layer not checked" and give the install commands: `/plugin marketplace add coji/natural-japanese`, then `/plugin install natural-japanese@natural-japanese`. For other languages, run a sentence skill when one is installed; otherwise report "sentence layer not checked". Never imitate a missing skill. Three word-level checks stay in this skill, because the sentence-layer plugin does not cover them: who acts decides the voice (layer 5), and words that make the reader stop or guess (layer 6). Raise them in those layers, not here.

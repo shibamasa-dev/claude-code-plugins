@@ -16,6 +16,7 @@ Optional (delete the lines you do not use):
 - conclusion anchor: <a short phrase the document will contain where it states the conclusion; check reports where it first appears>
 - conclusion chapter: <the chapter that states the conclusion; 0 is the lead before chapter 1>
 - size: <short: about two pages or less, and the type's reference has a Short documents section; needs a conclusion anchor unless the shape is inform>
+- trial: <only for a trial run of the flow that nobody approves: who asked for it, and what for; approve refuses the outline while this line is here>
 - narrator: <for an article: whose name it is published under, and where the voice comes from (a voice file or skill, the guide's Voice section, or none)>
 
 ## Chapters

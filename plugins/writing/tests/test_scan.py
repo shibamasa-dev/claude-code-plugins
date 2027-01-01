@@ -123,6 +123,20 @@ class Scan(unittest.TestCase):
         self.assertEqual(r["figures"], 1)
         self.assertEqual([f["line"] for f in r["findings"] if f["kind"] == "figure_no_icon"], [13])
 
+    def test_front_matter_is_not_part_of_the_document(self):
+        r = scan_files({"doc.md": '---\nsummary: "Plan A and Plan B, Option A and Option B"\n---\n\nText.\n'})
+        self.assertEqual((r["findings"], r["info"]), ([], []))
+
+    def test_lines_after_front_matter_keep_the_numbers_of_the_file(self):
+        body = "# Report\n\n## 1. Terms\n\n### 1.1 Start\n\nSet out here.\n\nSee 1.1 for the start.\n"
+        r = scan_files({"doc.md": "---\ntitle: Report\n---\n" + body})
+        self.assertEqual([f["line"] for f in r["findings"] if f["kind"] == "item_xref"], [12])
+
+    def test_a_rule_that_is_never_closed_or_does_not_open_the_file_is_not_front_matter(self):
+        for text in ("---\nPlan A and Plan B.\n", "Text.\n\n---\nPlan A and Plan B.\n---\n"):
+            with self.subTest(text):
+                self.assertIn("labels_by_chapter", kinds(scan_files({"doc.md": text}), "info"))
+
     def test_unreadable_input_exits_1(self):
         missing = os.path.join(tempfile.gettempdir(), "doc-review-no-such-file.md")
         p = subprocess.run([sys.executable, "-I", SCRIPT, missing], capture_output=True, text=True)
@@ -175,6 +189,19 @@ class Render(unittest.TestCase):
                 self.assertEqual(p.returncode, 0, p.stderr)
                 self.assertIn("height:%dpx" % view, frame)
                 self.assertIn("margin-top:-%spx" % args[2], frame)
+
+    def test_a_phone_width_is_laid_out_at_that_width(self):
+        # Chrome lays a page out no narrower than 500 px and cuts the image at the width asked for, so a narrower
+        # page goes in a frame of its own width, as tall as the image
+        p, frame = self.render_part("390", "3000")
+        self.assertEqual(p.returncode, 0, p.stderr)
+        for size in ("width:390px", "height:3000px", "margin-top:-0px"):
+            self.assertIn(size, frame)
+
+    def test_a_desktop_width_is_rendered_without_a_frame(self):
+        p, page = self.render_part("1200")
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertEqual(page, "<p>page</p>")
 
     def test_a_part_below_the_whole_render_is_refused(self):
         p, _ = self.render_part("1200", "900", "3500")

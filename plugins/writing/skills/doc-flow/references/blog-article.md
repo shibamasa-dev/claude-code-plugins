@@ -96,9 +96,9 @@ Explain each change as problem → what changed → what it solves. A before/aft
 
 **Trial-and-error log** (`consult`).
 
-1. What I wanted to do, and the situation | `context` | the reader's problem in the writer's case
+1. What I wanted to do, and the situation | `context` | the reader's problem in the writer's case. After an opening scene, this chapter first finishes the scene, because what happened next is what the reader is waiting for; the background comes in where the story needs it. An opening that stops at "the agent said the file had never existed" goes on to what the log showed, and only then says how long the project had run
 2. What I tried and what happened | `analysis` | one chapter per turn of the story, written as cause and effect: "I saw this, so I thought A; it did not fit that result, and I found B I had missed". Failures stay in
-3. The current way | `judgment` | what works now, and what the reader gets from it
+3. The current way | `judgment` | what works now, what has happened since the change, and what the reader gets from it. What happened since comes from the records ("in the two weeks since, it came back once"); when nobody has looked, say that it is not known yet, because a fix told without its result reads as one that worked
 
 **Introducing your own tool or OSS** (`inform`). The aim is to get the reader to the repository; the article is a sign that condenses it, not its manual.
 
@@ -155,4 +155,10 @@ After the structural check (step 6), before the argument read:
 
 ## Short documents
 
-An article of about two pages or less may carry `size: short` in its outline. It may skip step 7, the argument read by another model; the gate, the structural check, the look at the rendered page and the check skills still run. Leave the line out when the article asks the reader to decide something they cannot undo, or when it was sent back before for its argument.
+An article of about two pages or less may carry `size: short` in its outline. Its checks come down to one read of the full text and the sentence check, since on a text this short several readers find much the same things:
+
+- Step 7, the argument read by another model, is skipped.
+- In step 9, one new subagent runs `doc-review` on the full text, with the outline and `material.md` at hand. The same read covers the argument row: whether each chapter supports the conclusion, and whether the body states the conclusion more strongly than the outline or the material does. `critical-thinking` is not run on top of it.
+- The sentence check runs last, as for any article.
+
+The gate, the structural check and the look at the rendered page still run. Leave the line out when the article asks the reader to decide something they cannot undo, or when it was sent back before for its argument.
