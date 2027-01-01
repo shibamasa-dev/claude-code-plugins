@@ -159,7 +159,7 @@ reviews:
 
 ### クラウドのセッション
 
-Claude Code のクラウドのセッションでは、上の設定はどれも既定値になる。Claude Code は設定をユーザー設定（[`pluginConfigs`](https://code.claude.com/docs/en/settings-reference#pluginconfigs)）に保存するが、クラウドのセッションは[それを読まない](https://code.claude.com/docs/en/settings#settings-in-cloud-sessions)。claude.ai でプラグインの設定を入れる場所は、公式ドキュメントに載っていない（2027-01-01 に確認）。
+Claude Code のクラウドのセッションでは、自分で入れた上の設定は効かず、どれも既定値になる。Claude Code は設定をユーザー設定（[`pluginConfigs`](https://code.claude.com/docs/en/settings-reference#pluginconfigs)）に保存するが、クラウドのセッションは[それを読まない](https://code.claude.com/docs/en/settings#settings-in-cloud-sessions)。個人がプラグインの設定を claude.ai で入れる場所は、公式ドキュメントに載っていない（2027-01-01 に確認）。`pluginConfigs` は管理設定でもあるので、Team・Enterprise の組織の Owner なら、[サーバー管理設定](https://code.claude.com/docs/en/server-managed-settings)で全員分を入れられる可能性がある（試していない）。
 
 now-context の時間帯は、クラウド環境の[環境変数](https://code.claude.com/docs/en/cloud-environments#set-environment-variables)に `TZ=Asia/Tokyo`（自分の時間帯）を足して決める。`timezone` が空ならフックはシステムの時間帯を使い、それを `TZ` が決める。足したあとに始めたセッションから効く。
 

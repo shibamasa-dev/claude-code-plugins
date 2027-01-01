@@ -159,7 +159,7 @@ A label starting with `!` is a negative match ([configuration](https://docs.code
 
 ### Cloud sessions
 
-In a Claude Code cloud session every option above has its default. Claude Code stores the options in your user settings ([`pluginConfigs`](https://code.claude.com/docs/en/settings-reference#pluginconfigs)), a cloud session [does not read those](https://code.claude.com/docs/en/settings#settings-in-cloud-sessions), and the documentation describes no place on claude.ai to set a plugin's options (checked 2027-01-01).
+In a Claude Code cloud session the options you set yourself do not apply, so each has its default. Claude Code stores the options in your user settings ([`pluginConfigs`](https://code.claude.com/docs/en/settings-reference#pluginconfigs)), a cloud session [does not read those](https://code.claude.com/docs/en/settings#settings-in-cloud-sessions), and the documentation describes no place on claude.ai where you set a plugin's options for yourself (checked 2027-01-01). `pluginConfigs` is also a managed setting, so an Owner of a Team or Enterprise organization may be able to set it for everyone in the [server-managed settings](https://code.claude.com/docs/en/server-managed-settings); this has not been tried.
 
 For the time zone of now-context, add `TZ=Asia/Tokyo` (your zone) to the [environment variables](https://code.claude.com/docs/en/cloud-environments#set-environment-variables) of the cloud environment: with `timezone` empty, the hook uses the system time zone, which `TZ` sets. Sessions started after that use it.
 

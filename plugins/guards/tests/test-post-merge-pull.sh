@@ -107,6 +107,10 @@ row 'gh api PUT merge of a PR in another repo' "$(res "$(run Bash "$(api "gh api
 row 'gh api PUT merge on another host' "$(res "$(run Bash "$(api "gh api --hostname ghe.example.com -X PUT repos/O/R/pulls/7/merge")")")" silent
 row 'gh api PUT merge' "$(res "$(run Bash "$(api "gh api -X PUT repos/O/R/pulls/7/merge -f merge_method=merge -f sha=$H --jq .sha")")")" pulled
 adv_dev >/dev/null
+row 'gh api PUT merge split over lines' "$(res "$(run Bash "$(api "gh api -X PUT \\
+  repos/O/R/pulls/7/merge \\
+  -f merge_method=merge")")")" pulled
+adv_dev >/dev/null
 row 'gh api PUT merge-async' "$(res "$(run Bash "$(api "gh api -X PUT repos/O/R/pulls/7/merge-async -f merge_method=merge -f sha=$H -f merge_action=direct_merge --jq .status")")")" pulled
 sha=$(adv_dev)
 LOOP='gh api -X PUT repos/$R/pulls/$n/merge -f merge_method=merge -f sha=$sha --jq .sha'

@@ -228,6 +228,7 @@ def _gh_base(cwd, sel, repo):
 
 
 def rule_post_merge_pull(command: str):
+    command = command.replace("\\\n", " ")  # a command split over lines
     a = API_MERGE_RE.search(command)
     if not a and not MERGE_RE.search(command):
         return None
