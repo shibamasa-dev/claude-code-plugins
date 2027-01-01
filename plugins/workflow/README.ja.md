@@ -42,7 +42,7 @@
 | issue-goals | issue の作成（コネクタの `issue_write` create か `gh issue create`）の後 | 新しい issue に親が無ければ、リポジトリの子 issue を持つ open な最上位の issue（子の完了数/総数）と、直近 30 日に作られた親の無い issue を、それぞれ最大 10 件 Claude に見せ（タイトルが Claude の文脈に入るため、owner・メンバー・コラボレーターが作った issue だけ）、ゴールに付けるか、3 つ以上続くならゴールを提案するか、単独のままにするかを決めさせる。止めない。`gh` が失敗したときは何も出さない |
 | orchestrator-report | PR の作成・更新、issue への書き込み（コネクタか `gh`）の後 | 書き込み先のリポジトリ（フォルダの `origin` で判定。worktree を含む）で動いているセッションのうち、タイトルが `🎯` で始まるものがちょうど 1 つあり、それが自分でなければ、SendMessage で 1 行報告するよう Claude に伝える。PR / issue ごとにセッションで 1 回だけ。クラウドと Claude Projects のセッションでは動かない |
 | knowledge-freshness | セッション開始（会話の要約のあとは除く） | 見直し期限を過ぎたナレッジと、期限の無いナレッジを挙げる |
-| now-context | プロンプト送信 | 今の日付と時刻を 1 行足す（`[now] 2026-11-24 (Tue) 14:05 JST`）。Claude が `date` を叩かなくても時刻が分かる。時間帯は `timezone`（空ならシステムの時間帯）、曜日はいつも英語。止めることはない |
+| now-context | プロンプト送信 | 今の日付と時刻を 1 行足す（`[now] 2026-11-24 (Tue) 14:05 JST`）。Claude が `date` を叩かなくても時刻が分かる。時間帯は `timezone`（空ならシステムの時間帯。クラウドのセッションでは UTC。[クラウドのセッション](#クラウドのセッション)を参照）、曜日はいつも英語。止めることはない |
 | artifact-ledger | Artifact の後と、`claude-artifacts` MCP サーバーでの公開・一覧の後 | 公開した Artifact をプロジェクトの `.artifacts/` に記録する（[Artifact 台帳](#artifact-台帳)） |
 | dev-flow-gate | PR を作る前 | 本文に `Closes #N` / `Refs #N`（issue の無い依頼は `Refs: none (verbal request)`）と `Arch-Review:` の欄が無ければ止める |
 | | PR を作った後 | 次の段（レビューと CI を待つ）を伝える |
@@ -51,7 +51,7 @@
 | commit-gate | 検証スキルが動いたとき（`/code-review` の入力、または Skill ツール経由）、そのターンの終わり、`git commit` の前と後 | 既定はオフ。オンにすると、コミットする作業ツリーに対してレビューか検証が走ったこと、コミットメッセージの `Verification:` トレーラーがそれを書いていることを確かめる。`observe` はどうしたかを伝えるだけ、`enforce` は止める |
 | pr-checks（dev-flow-gate の一部） | PR 作成の前、本文の検査を通ったあと | 既定はオフ。オンにすると、リポの検査コマンド（`prChecks`）が、いま PR に出そうとしているツリーでローカルに通った記録（`checks.py run` が残す）があるかを調べる。`observe` は記録して、止めたはずの内容を伝えるだけ。`enforce` は止める |
 
-dev-flow-gate は GitHub コネクタ（`create_pull_request`・`merge_pull_request`・`enable_pr_auto_merge`・`issue_read`・`issue_write`）と `gh` の両方を見る。GitHub を自分では読みに行かず、判定に使うのはセッション中のツール呼び出しだけ（別のセッションで作った PR のマージは止めず、確かめるよう一言返す）。状態は `${CLAUDE_PLUGIN_DATA}/dev-flow-gate/<session_id>.json` に置き、30 日より古いものはセッションの開始時に消す。
+dev-flow-gate は GitHub コネクタ（`create_pull_request`・`merge_pull_request`・`enable_pr_auto_merge`・`issue_read`・`issue_write`）と `gh` の両方を見る。同じ操作を `gh api` で行う形も見る: PR の作成（`POST repos/<owner>/<repo>/pulls`）、マージ（`PUT …/pulls/<n>/merge`）、issue の読み取りと更新（`GET`・`PATCH …/issues/<n>`）。クラウドのセッションでは GitHub が GraphQL を拒否し、`gh pr` と `gh issue` が使えないので、この形になる。本文は、先のコマンドで書いたファイルを `-F body=@<ファイル>` か `--input <ファイル>` で渡し、作成のときは `.html_url` を出力する。変数やパイプで渡した本文は確かめられないので止める。GitHub を自分では読みに行かず、判定に使うのはセッション中のツール呼び出しだけ（別のセッションで作った PR のマージは止めず、確かめるよう一言返す）。状態は `${CLAUDE_PLUGIN_DATA}/dev-flow-gate/<session_id>.json` に置き、30 日より古いものはセッションの開始時に消す。
 
 commit-gate:
 
@@ -93,7 +93,7 @@ orchestrator-report は報告を促した PR / issue を `${CLAUDE_PLUGIN_DATA}/
 | `review_light` | `claude` | 軽い PR に使うもの。`claude` なら Claude がレビューする。ツールの id を書けば軽い PR も重い PR と同じ扱い（ラベルを付けない） |
 | `review_auto` | `off` | ツールの自動レビューが ON か（`on` / `off`）。下の「自動レビューを ON のまま使う」 |
 | `rereview_threshold` | 3 | 重い指摘（Critical・P1 相当）をこの件数以上直したときだけ再レビューを頼む |
-| `freshness_targets` | `~/.claude/rules:*.md,~/.claude/reference:*.md,~/.claude/skills:*/SKILL.md` | knowledge-freshness フックが調べる場所。`<dir>:<glob>` をカンマで並べる（`~` は展開。glob の `**` は再帰。ディレクトリ名にカンマは使えない）。`review_after` を過ぎたファイルと `last_reviewed` が無いファイルをセッション開始時に挙げる。空なら既定 |
+| `freshness_targets` | `~/.claude/rules:*.md,~/.claude/reference:*.md,~/.claude/skills:*/SKILL.md` | knowledge-freshness フックが調べる場所。`<dir>:<glob>` をカンマで並べる（`~` は展開。glob の `**` は再帰。ディレクトリ名にカンマは使えない）。`review_after` を過ぎたファイルと `last_reviewed` が無いファイルをセッション開始時に挙げる。空なら既定。クラウドのセッションでは既定から `skills` を外す（自分の `~/.claude/skills` はそこに無く、あるのはクラウドの環境に最初から入っているスキルだけ） |
 | `commit_gate` | `off` | コミットゲートのモード。`off`・`observe`・`enforce`（それ以外の値は `off`）。リポの `.claude/verification.json` が優先する |
 | `commit_gate_verifiers` | 空 | 検証として数えるスキル名の正規表現。空なら `^(code-review\|(.+:)?verify-.+\|coderabbit:code-review)$` |
 | `pr_checks_gate` | `off` | PR 作成時のローカル検査のモード。`off`・`observe`・`enforce`（それ以外の値は `off`）。リポの `.claude/verification.json`（`prChecksGate`）が優先する |
@@ -156,6 +156,12 @@ reviews:
 ### オーケストレータの設定（`.claude/weekly-orchestrator.json`）
 
 `weekly-orchestrator-base` のスクリプトは、リポのサイクルの設定を `.claude/weekly-orchestrator.json` から読む。サイクル issue のタイトル（と旧形式）、タイトルの日付の曜日と週の切り方、タイムゾーン、`Cutoff` か `Submitted` か、ゴールの目印、追加で読むリポ、計画の節に足す見出し、末尾の注記、自動起票した issue に付ける Issue Fields。ファイルが無ければ、月曜〜日曜（UTC）の週で、タイトル `Orchestrator: <repo> <YYYY>-W<ww>` になる。キーと例は [`skills/weekly-orchestrator-base/references/config.md`](skills/weekly-orchestrator-base/references/config.md)。`weekly-orchestrator-setup` がこのファイルを書き、週次 issue の workflow をプラグインのリリースに固定する（`ref: workflow--v<version>`）。プラグインを更新したらこの ref も合わせる（食い違うと survey が警告する）。
+
+### クラウドのセッション
+
+Claude Code のクラウドのセッションでは、自分で入れた上の設定は効かず、どれも既定値になる。Claude Code は設定をユーザー設定（[`pluginConfigs`](https://code.claude.com/docs/en/settings-reference#pluginconfigs)）に保存するが、クラウドのセッションは[それを読まない](https://code.claude.com/docs/en/settings#settings-in-cloud-sessions)。個人がプラグインの設定を claude.ai で入れる場所は、公式ドキュメントに載っていない（2027-01-01 に確認）。`pluginConfigs` は管理設定でもあるので、Team・Enterprise の組織の Owner なら、[サーバー管理設定](https://code.claude.com/docs/en/server-managed-settings)で全員分を入れられる可能性がある（試していない）。
+
+now-context の時間帯は、クラウド環境の[環境変数](https://code.claude.com/docs/en/cloud-environments#set-environment-variables)に `TZ=Asia/Tokyo`（自分の時間帯）を足して決める。`timezone` が空ならフックはシステムの時間帯を使い、それを `TZ` が決める。足したあとに始めたセッションから効く。
 
 ### ファイルの置き場
 
@@ -225,7 +231,7 @@ artifact-ledger フックは、プロジェクトのルートの `.artifacts/` �
 - commit-gate はコネクタ経由のコミット（`push_files`・`create_or_update_file`）と、`git merge`・`rebase`・`cherry-pick`・`revert` によるコミットを見ない。
 - pr-checks が見るのは作業ツリーで、push されたものではない。指紋には未コミット・未 push の変更が入るが、PR に出るのは push 済みの head である。記録の `dirty` は未コミットの変更があった作成を示す。push していないコミットは検出しない。
 - pr-checks が記録するのは、コマンドの終了コードが 0 だったことだけ。テストを飛ばす `prChecks` コマンドでも記録は残り、`Local-Checks: none — <理由>` は常に受け入れる。ローカルでの記録の偽造（git ディレクトリの `workflow-pr-checks.json` の編集、環境変数）は、commit-gate と同じく防ぐ対象の外。
-- pr-checks は、パーサが `gh pr create` と読めないコマンドで作った PR（`eval`・`xargs`・エイリアス・スクリプト・`gh api`・`hub`・Web ページ）を見ない。開いている PR にコミットを push したときに調べ直すこともしない。
+- pr-checks は、パーサが `gh pr create` や `gh api` での PR 作成と読めないコマンドで作った PR（`eval`・`xargs`・エイリアス・スクリプト・`hub`・Web ページ）を見ない。開いている PR にコミットを push したときに調べ直すこともしない。
 - pr-checks がツリーを読むのは Bash コマンドが動く前である。同じ呼び出しの中で、ブランチ・ツリー・gh の既定リポを動かしうる git / gh コマンドが先にあると（`git switch b && gh pr create`・`git commit … && gh pr create`・`gh pr checkout 5 && gh pr create`・`gh repo set-default … && gh pr create`）`unresolved` になる（`git push`・`fetch`・`add`・`status`・`gh pr view` など読むだけのものはならない）。同じ呼び出しの中でファイルを書き換えるそれ以外のコマンド（`sed -i … && gh pr create`・`rm x && gh pr create`）は検出しない。`gh repo set-default` が `origin` 以外のリポを指しているとき、`-R` の無い作成は `unresolved` になる。
 - pr-checks は、削除された PR 本文のファイルを、ほかの削除された未追跡ファイルと見分けられない。検査のときにあった本文ファイルをあとで削除すると（`--body` に切り替えたとき）、変更として数える。検査のときに未追跡ファイルが 10 個を超えていた場合は、その中の本文ファイルを直しても変更として数える。検査のときにあった本文ファイルが、リポの中のシンボリックリンクとその実体の両方である場合も同じ。検査をやり直すか、本文をリポの外に置くこと。
 - pr-checks は、実行のたびにツリーを変えるコマンド（`.gitignore` に入っていないビルド出力やレポート）では記録を残せない。出力を ignore しないと、ゲートは `would_block` のままになる。`enforce` では、同じセッションの 3 回目の作成が `released` として通る。

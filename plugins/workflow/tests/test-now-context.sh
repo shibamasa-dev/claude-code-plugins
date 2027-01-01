@@ -24,6 +24,10 @@ want=$(date '+%Y-%m-%d %H'); got=$(printf '%s' "$OUT" | sed -E 's/^\[now\] ([0-9
 [ "$got" = "$want" ] && r=ok || r=ng; echo "  date and hour '$got' vs date '$want' -> $r (expect ok)"
 [ "$CODE" = 0 ] && r=ok || r=ng; echo "  exit $CODE -> $r (expect ok)"
 
+echo '=== timezone empty, TZ set in the environment (how a cloud session gets a time zone) ==='
+OUT=$(TZ=Asia/Tokyo run "")
+case "$OUT" in *' JST') r=ok ;; *) r=ng ;; esac; echo "  '$OUT' ends in JST -> $r (expect ok)"
+
 echo '=== timezone Asia/Tokyo: the zone name is shown ==='
 OUT=$(run Asia/Tokyo)
 want=$(TZ=Asia/Tokyo date '+%Y-%m-%d %H'); got=$(printf '%s' "$OUT" | sed -E 's/^\[now\] ([0-9-]+) \([A-Za-z]+\) ([0-9]{2}):.*/\1 \2/')

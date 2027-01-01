@@ -49,6 +49,17 @@ OUTR=$(SOURCE=resume run)
 case "$OUTR" in *"rules/expired.md"*) r=ok;; *) r=ng;; esac; echo "  resume -> $r (expect ok)"
 
 echo
+echo '=== case 1c: in a cloud session, skills (they came with the image) are left out ==='
+DEF='~/.claude/rules:*.md,~/.claude/reference:*.md,~/.claude/skills:*/SKILL.md'
+for t in '' "$DEF"; do   # the option unset, and its default passed along
+  OUTK=$(CLAUDE_CODE_REMOTE=true TARGETS="$t" run)
+  case "$OUTK" in *"skills/"*) r=listed;; *) r=absent;; esac; echo "  skills with targets '$t' -> $r (expect absent)"
+  case "$OUTK" in *"rules/expired.md"*) r=listed;; *) r=absent;; esac; echo "  rules with targets '$t' -> $r (expect listed)"
+done
+OUTK=$(CLAUDE_CODE_REMOTE=true TARGETS='~/.claude/skills:*/SKILL.md' run)
+case "$OUTK" in *"skills/beta/SKILL.md"*) r=listed;; *) r=absent;; esac; echo "  skills named in freshness_targets -> $r (expect listed)"
+
+echo
 echo '=== case 2: completely silent when everything is fresh ==='
 rm -f "$F/rules/expired.md" "$F/reference/no-frontmatter.md" "$F/skills/beta/SKILL.md" "$F/skills/alpha/SKILL.md"
 rmdir "$F/skills/alpha" "$F/skills/beta" 2>/dev/null

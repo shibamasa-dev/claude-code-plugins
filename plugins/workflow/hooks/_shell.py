@@ -14,8 +14,11 @@ HEREDOC_RE = re.compile(r"(?<!<)<<(?!<)(-?)[ \t]*(['\"]?)(\w+)\2([^\n]*)\n(.*?)\
 HEREDOC_MARK_RE = re.compile(r"<<__HEREDOC_(\d+)__")
 SHELL_C_RE = re.compile(r"-[A-Za-z]*c[A-Za-z]*")  # sh -c, bash -lc, zsh -ic, ...
 ASSIGN_RE = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*)=(.*)$", re.S)
-# Spellings of "the current directory" (and its repo's top level) that can be followed statically
-_SUBST_RE = re.compile(r"\$\(\s*pwd\s*\)|`\s*pwd\s*`|\$\(\s*git\s+rev-parse\s+--show-toplevel\s*\)")
+# "The branch checked out", read from git in the command itself
+BRANCH_SUBST_RE = re.compile(r"\$\(\s*git\s+(?:branch\s+--show-current|rev-parse\s+--abbrev-ref\s+HEAD)\s*\)")
+# Spellings of "the current directory" (and its repo's top level, and its branch) that can be followed statically
+_SUBST_RE = re.compile(r"\$\(\s*pwd\s*\)|`\s*pwd\s*`|\$\(\s*git\s+rev-parse\s+--show-toplevel\s*\)|"
+                       + BRANCH_SUBST_RE.pattern)
 _PH_RE = re.compile(r"__SHELL_SUBST_(\d+)__")
 _PWD_RE = re.compile(r"\$\{PWD\}|\$PWD(?!\w)|\$\(\s*pwd\s*\)|`\s*pwd\s*`")
 _TOP_RE = re.compile(r"\$\(\s*git\s+rev-parse\s+--show-toplevel\s*\)")
@@ -257,7 +260,8 @@ def lex(command):
 
 def commands(command, exes, cwd=None, _depth=0):
     """Return the calls to the executables in `exes` (basenames) in a Bash command as
-    [{"exe", "args", "env", "stdin", "docs", "cwd"}].
+    [{"exe", "args", "env", "vars", "stdin", "docs", "cwd"}]. env is what the call runs with; vars is what its arguments
+    are expanded with (without the assignments in front of the call itself: the shell expands the words first).
 
     Heredoc bodies are pulled out before lexing (so a ' or # in the body cannot break it). stdin is the index of the
     heredoc passed to that call with `<<`. cwd is the directory that it runs in (follows earlier `cd`s; None if unknown).
@@ -326,6 +330,7 @@ def commands(command, exes, cwd=None, _depth=0):
             if k + 1 < len(rest):
                 for call in commands(rest[k + 1], exes, here, _depth + 1):
                     call["env"] = {**env, **call["env"]}
+                    call["vars"] = {**env, **call["vars"]}
                     out.append(call)
             continue
         if exe not in exes:
@@ -337,5 +342,6 @@ def commands(command, exes, cwd=None, _depth=0):
                 stdin = int(m.group(1))
             else:
                 args.append(a)
-        out.append({"exe": exe, "args": args, "env": env, "stdin": stdin, "docs": docs, "cwd": here})
+        out.append({"exe": exe, "args": args, "env": env, "vars": dict(exported), "stdin": stdin,
+                    "docs": docs, "cwd": here})
     return out

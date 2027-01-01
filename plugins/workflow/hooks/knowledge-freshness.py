@@ -19,6 +19,8 @@ Design promises:
     and it exits 0
   - **Files without last_reviewed are also listed, as "freshness not set"**. A missing setting is harder to spot
     than an expired one (it would never warn)
+  - **Skips ~/.claude/skills in a cloud session** (CLAUDE_CODE_REMOTE=true, default targets only): the user's own copy
+    never reaches the cloud, so a skill found there came with the cloud image and the user cannot edit it
   - **Silent after a compaction** (source `compact`): the list is a reminder, so once per start or resume is enough
 """
 import datetime
@@ -29,8 +31,9 @@ import sys
 
 ROOT = os.path.expanduser("~/.claude")
 # userConfig freshness_targets arrives as CLAUDE_PLUGIN_OPTION_FRESHNESS_TARGETS: comma-separated <dir>:<glob> pairs.
-# Empty means the default below (the same value as the key's default in plugin.json).
+# Empty means the default below (the same value as the key's default in plugin.json, which Claude Code may pass along).
 DEFAULT_TARGETS = "~/.claude/rules:*.md,~/.claude/reference:*.md,~/.claude/skills:*/SKILL.md"
+CLOUD_TARGETS = "~/.claude/rules:*.md,~/.claude/reference:*.md"
 FM_RE = re.compile(r"\A---\n(.*?\n)---\n", re.S)
 DATE_RE = re.compile(r"^review_after:\s*(20\d\d-\d\d-\d\d)\s*$", re.M)
 HAS_REVIEWED = re.compile(r"^last_reviewed:\s*20\d\d-\d\d-\d\d\s*$", re.M)
@@ -38,7 +41,9 @@ MAX_LIST = 12
 
 
 def targets():
-    raw = os.environ.get("CLAUDE_PLUGIN_OPTION_FRESHNESS_TARGETS", "").strip() or DEFAULT_TARGETS
+    raw = os.environ.get("CLAUDE_PLUGIN_OPTION_FRESHNESS_TARGETS", "").strip()
+    if raw in ("", DEFAULT_TARGETS):
+        raw = CLOUD_TARGETS if os.environ.get("CLAUDE_CODE_REMOTE") == "true" else DEFAULT_TARGETS
     for pair in raw.split(","):
         base, sep, pat = pair.strip().rpartition(":")  # rpartition: a dir may hold ":" (C:\\...), a glob never does
         if sep and base and pat:

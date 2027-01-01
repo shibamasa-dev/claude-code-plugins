@@ -1,11 +1,12 @@
 #!/bin/bash
 # Live check of issue-goals.py: right after an issue is created, Claude is shown the repository's open goals and
 # recent standalone issues, and nothing is shown when there is nothing to decide.
-# A fake `gh` answers the GraphQL query from fixtures/issue-goals/repository.json (a trimmed real response from this
-# repository), shifting every createdAt so the newest issue was created SHIFT_DAYS days ago (default 0). The issue
-# aliases in the query (n<number>) get their parent from $T/parents ("<number> <parent>" lines); the numbers in
-# $T/outsiders get authorAssociation NONE (an author who is not the owner, a member or a collaborator); the open and
-# recent issues in $T/parents get that parent too; with $T/missing the aliases come back null.
+# A fake `gh` answers `gh api` from fixtures/issue-goals/repository.json (a trimmed real response from this repository:
+# `open` and `recent` are the two issue lists the hook asks for) and refuses GraphQL as a cloud session does. It shifts
+# every created_at so the newest issue was created SHIFT_DAYS days ago (default 0). An issue asked for by number gets its
+# parent from $T/parents ("<number> <parent>" lines); the numbers in $T/outsiders get author_association NONE (an author
+# who is not the owner, a member or a collaborator); the listed issues in $T/parents get that parent too; with $T/missing
+# an issue asked for by number does not exist.
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
 HOOK="$HERE/../hooks/issue-goals.py"
@@ -16,36 +17,43 @@ mkdir -p "$T/bin"
 cat > "$T/bin/gh" <<'SH'
 #!/bin/bash
 [ -f "$T/gh_rc" ] && exit "$(cat "$T/gh_rc")"
-[ "$1 $2" = "api graphql" ] || exit 0
-python3 - "$@" <<'PY'
+[ "$1" = api ] && [ "$2" != graphql ] || { echo "HTTP 403: GitHub GraphQL is not available from Claude Code sessions" >&2; exit 1; }
+python3 - "$2" <<'PY'
 import json, os, re, sys
 from datetime import datetime, timedelta, timezone
-q = next(a[6:] for a in sys.argv[1:] if a.startswith("query="))
+path, _, query = sys.argv[1].partition("?")
+base = "repos/shibamasa-dev/claude-code-plugins/issues"
 d = json.load(open(os.environ["FIXTURE"]))
 ts = lambda s: datetime.fromisoformat(s.replace("Z", "+00:00"))
-newest = max(ts(i["createdAt"]) for i in d["recent"]["nodes"])
+newest = max(ts(i["created_at"]) for i in d["recent"])
 shift = datetime.now(timezone.utc) - timedelta(days=int(os.environ.get("SHIFT_DAYS", "0"))) - newest
-for i in d["recent"]["nodes"]:
-    i["createdAt"] = (ts(i["createdAt"]) + shift).strftime("%Y-%m-%dT%H:%M:%SZ")
+for i in d["recent"]:
+    i["created_at"] = (ts(i["created_at"]) + shift).strftime("%Y-%m-%dT%H:%M:%SZ")
+url = "https://api.github.com/" + base + "/"
 parents = {}
 if os.path.exists(os.environ["T"] + "/parents"):
     for line in open(os.environ["T"] + "/parents"):
         n, p = line.split()
-        parents[int(n)] = int(p)
+        parents[int(n)] = url + p
 outsiders = set()
 if os.path.exists(os.environ["T"] + "/outsiders"):
     outsiders = {int(x) for x in open(os.environ["T"] + "/outsiders").read().split()}
-for i in d["open"]["nodes"] + d["recent"]["nodes"]:
+for i in d["open"] + d["recent"]:
     if i["number"] in outsiders:
-        i["authorAssociation"] = "NONE"
+        i["author_association"] = "NONE"
     if i["number"] in parents:
-        i["parent"] = {"number": parents[i["number"]]}
-missing = os.path.exists(os.environ["T"] + "/missing")
-for n in re.findall(r"n(\d+): issue", q):
-    n = int(n)
-    d[f"n{n}"] = None if missing else {"number": n, "fullDatabaseId": str(7000000000 + n),
-                  "parent": {"number": parents[n]} if n in parents else None}
-print(json.dumps({"data": {"repository": d}}))
+        i["parent_issue_url"] = parents[i["number"]]
+m = re.fullmatch(re.escape(base) + r"/(\d+)", path)
+if m and not os.path.exists(os.environ["T"] + "/missing"):
+    n = int(m.group(1))
+    print(json.dumps({"number": n, "id": 7000000000 + n, "parent_issue_url": parents.get(n)}))
+elif path == base and "sort=updated" in query and "state=open" in query:
+    print(json.dumps(d["open"]))
+elif path == base and "sort=created" in query and "state=all" in query:
+    print(json.dumps(d["recent"]))
+else:
+    print("gh: Not Found (HTTP 404)", file=sys.stderr)
+    sys.exit(1)
 PY
 SH
 chmod +x "$T/bin/gh"
@@ -84,6 +92,7 @@ bash_post "$CREATE" "$URL249"
 row 'gh issue create in Bash' "$(verdict)" inject
 row '  lists open goal #175 with children done/total' "$(has '#175 .*(13/19)')" yes
 row '  lists a recent standalone issue (#241, closed)' "$(has '#241 .*(closed)')" yes
+row '  a PR in the REST issue list is not listed (#250)' "$(has '#250 ')" no
 row '  leaves the new issue out of both lists' "$(has '^  #249 ')" no
 row '  gives the sub_issue_id to attach it' "$(has 'sub_issue_id #249 is 7000000249')" yes
 post mcp__github__issue_write "$MCP_IN" "$MCP_OUT"
@@ -144,7 +153,7 @@ post mcp__github__issue_write "$MCP_IN" '[{"type":"text","text":"{\"url\":\"http
 row 'connector: the URL is in another repository than owner/repo' "$(verdict)" none
 touch "$T/missing"
 bash_post "$CREATE" "$URL249"
-row 'GitHub returns no such issue (null)' "$(verdict)" none
+row 'GitHub returns no such issue (404)' "$(verdict)" none
 reset
 git init -q "$T/fork" && git -C "$T/fork" remote add origin https://github.com/someone/claude-code-plugins.git
 post Bash "{\"command\":\"gh issue create --title t --body b\"}" "{\"stdout\":\"$URL249\",\"stderr\":\"\"}" "$T/fork"

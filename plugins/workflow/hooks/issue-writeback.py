@@ -125,18 +125,31 @@ def _pr_selector(sub, rest):
     return None
 
 def _resolve_pr(sel, repo, cwd, tr):
-    """Resolve the number of a PR not given by number or URL (current branch or a branch name): from the output first, then `gh pr view`."""
+    """Resolve the number of a PR not given by number or URL (current branch or a branch name): from the output first, then
+    GitHub over REST (`gh pr view` needs GraphQL, which a cloud session refuses): the open PR with that head branch, else
+    the newest one."""
     out = (tr.get("stdout") or "") if isinstance(tr, dict) else (tr if isinstance(tr, str) else "")
     if repo:
         m = re.search(rf"github\.com/{re.escape(repo)}/pull/(\d+)|\b{re.escape(repo)}#(\d+)\b", out, re.I)
         if m: return f"{repo}#{m.group(1) or m.group(2)}"
     try:
         import subprocess
-        args = ["gh", "pr", "view"] + ([sel] if sel else []) + (["-R", repo] if repo else []) + \
-               ["--json", "number,url", "--jq", ".url"]
-        r = subprocess.run(args, cwd=cwd or None, capture_output=True, text=True, timeout=5)
-        m = re.search(r"github\.com/([\w.-]+/[\w.-]+)/pull/(\d+)", r.stdout)
-        if m: return f"{m.group(1)}#{m.group(2)}"
+        from urllib.parse import quote
+        branch = sel or subprocess.run(["git", "-C", cwd or ".", "symbolic-ref", "--short", "-q", "HEAD"],
+                                       capture_output=True, text=True, timeout=2).stdout.strip()
+        if not branch: return None
+        # A head without an owner is a branch of the repo itself; gh fills {owner} and {repo} in from the directory
+        head = branch if ":" in branch else (repo.split("/")[0] if repo else "{owner}") + ":" + branch
+        def pulls(query):  # newest first
+            r = subprocess.run(["gh", "api", f"repos/{repo or '{owner}/{repo}'}/pulls?state=all&per_page=100" + query],
+                               cwd=cwd or None, capture_output=True, text=True, timeout=5)
+            return json.loads(r.stdout) if r.returncode == 0 else []
+        prs = pulls("&head=" + quote(head, safe=":{}"))
+        if not prs and sel:  # a branch named in the command may be a fork's: gh goes by its name alone
+            prs = [p for p in pulls("") if p["head"]["ref"] == sel]
+        for pr in [p for p in prs if p["state"] == "open"] + prs:
+            m = re.search(r"github\.com/([\w.-]+/[\w.-]+)/pull/(\d+)", pr["html_url"])
+            if m: return f"{m.group(1)}#{m.group(2)}"
     except Exception:
         pass
     return None

@@ -974,7 +974,7 @@ def _worktree_state(path: str):
                 if int(r.stdout.strip() or "0") == 0:
                     return "merged_clean"
         # A squash merge creates one commit with a different SHA on main, so by topology it looks unmerged forever.
-        # If the head of this branch's MERGED PR matches the current HEAD, the work is in main
+        # If the head of a merged PR of this branch matches the current HEAD, the work is in main
         # (same check as spinoff-session's reap.sh. No gh, a failure or a mismatch falls back to the above)
         if _squash_merged(p):
             return "merged_clean"
@@ -984,19 +984,27 @@ def _worktree_state(path: str):
 
 
 def _squash_merged(p: str) -> bool:
+    """Whether a merged PR of this branch has HEAD as its head commit. Asked over REST: `gh pr list` needs GraphQL,
+    which a cloud session refuses, and every squash-merged worktree would then look unmerged."""
     branch = _git(["symbolic-ref", "--short", "-q", "HEAD"], p, env=GIT_ENV).stdout.strip()
     head = _git(["rev-parse", "HEAD"], p, env=GIT_ENV).stdout.strip()
     if not branch or not head:
         return False
+    # gh fills {owner}/{repo} in from the directory, but not the host (GitHub Enterprise). An ssh alias of github.com
+    # (usually github.com-<account>) is no host
+    url = _git(["remote", "get-url", "origin"], p, env=GIT_ENV).stdout.strip()
+    m = re.match(r"(?:[a-z+]+://)?(?:[^@/]+@)?([^/:]+\.[^/:]+)[/:]", url, re.I)
+    host = ["--hostname", m.group(1)] if m and not re.fullmatch(
+        r"(?:ssh\.|www\.)?github\.com(?:-.*)?", m.group(1), re.I) else []
     try:
         r = subprocess.run(
-            ["gh", "pr", "list", "--head", branch, "--state", "merged",
-             "--json", "headRefOid", "--jq", ".[].headRefOid"],
+            ["gh", "api", "repos/{owner}/{repo}/commits/" + head + "/pulls", *host],
             cwd=p, capture_output=True, text=True, timeout=8, env=GIT_ENV,
         )
-    except (subprocess.TimeoutExpired, OSError):
+        prs = json.loads(r.stdout) if r.returncode == 0 else []
+        return any(pr["merged_at"] and pr["head"]["sha"] == head and pr["head"]["ref"] == branch for pr in prs)
+    except (subprocess.TimeoutExpired, OSError, ValueError, KeyError, TypeError):
         return False
-    return r.returncode == 0 and head in r.stdout.split()
 
 
 def _marker(cmd, name: str) -> bool:
