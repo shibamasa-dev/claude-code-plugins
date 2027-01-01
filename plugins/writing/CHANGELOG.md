@@ -10,7 +10,7 @@ Changes to the writing plugin. The format follows [Keep a Changelog](https://kee
 
 ### Changed
 - A short blog article (`size: short`) gets one read of the full text and the sentence check in step 9: the `doc-review` run covers the argument row, and `critical-thinking` is not run on top of it (#277)
-- doc-review checks what a blog article's title, headings, opening and conclusion claim against the material, not only its numbers and quotes (#277)
+- The weight table of doc-review's layer 3 names, for a blog article, what the title, the headings and the conclusion claim, not only numbers and quotes, since a short article now gets one read (#277)
 - `blog-article.md`, the trial-and-error log: after an opening scene, chapter 1 finishes the scene before the background, and the last chapter says what has happened since the change, or that it is not known yet (#277)
 
 ### Fixed
