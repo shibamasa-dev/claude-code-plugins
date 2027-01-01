@@ -19,8 +19,8 @@ gh_base() {  # gh_base <base branch>
 echo "\$*" > "$T/gh_args"
 case "\$1 \$2" in
   "api repos/"*"/pulls/"[0-9]*) echo '{"state":"closed","base":{"ref":"$1"}}' ;;
-  "api repos/"*"/pulls?"*"head=O:$1") echo '[]' ;;
-  "api repos/"*"/pulls?"*"head=O:feat%2Fx") echo '[{"state":"closed","base":{"ref":"$1"}}]' ;;
+  "api repos/"*"/pulls?"*"head=o:$1") echo '[]' ;;
+  "api repos/"*"/pulls?"*"head=o:feat%2Fx") echo '[{"state":"closed","base":{"ref":"$1"}}]' ;;
   *) echo "HTTP 403: GitHub GraphQL is not available from Claude Code sessions" >&2; exit 1 ;;
 esac
 SH
