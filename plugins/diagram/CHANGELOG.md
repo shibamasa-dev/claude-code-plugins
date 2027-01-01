@@ -8,7 +8,7 @@ Changes to the diagram plugin. The format follows [Keep a Changelog](https://kee
 - `one-page-diagram` §1, used by `typed-diagram` too: sort the request before drawing. What the reader has to grasp, two or three forms compared (not limited to the ones the skills name), and which facts go into a shape, a note, the text around the diagram or nowhere. That the request mentioned something is no reason to draw it
 
 ### Changed
-- `typed-diagram`: the table of types is the common cases, not the whole choice. When none answers the question, it uses the notation or chart form that does instead of bending the nearest type, and a figure whose values come from data goes to a chart skill or is drawn from the data
+- `typed-diagram`: the table of types is the common cases, not the whole choice. When none answers the question, it uses the notation or chart form that does instead of bending the nearest type, and a figure whose values come from data goes to a chart skill or is drawn from the data (`one-page-diagram` points there too). When a table or a sentence is the form, it gives that and draws nothing; it tells the user what was left out of the request
 
 ## [0.3.1] - 2026-12-22
 
