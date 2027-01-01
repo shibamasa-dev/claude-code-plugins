@@ -5,19 +5,29 @@ set -u
 HOOK="$(cd "$(dirname "$0")/.." && pwd)/hooks/issue-writeback.py"
 T=$(mktemp -d "${TMPDIR:-/tmp}/iwb.XXXX")
 export HOME="$T"
-# Fake gh: answers only `gh pr view` (resolving a PR not given by number). The PR of the current branch and of my-branch is o/r#455;
-# any other selector (e.g. a file name taken by mistake) gets no answer
+# Fake gh: answers only the REST lookup of a PR by head branch (resolving a PR not given by number) and refuses GraphQL, as a
+# cloud session does. The PR of the current branch (cur) and of my-branch is o/r#455; any other selector (e.g. a file name
+# taken by mistake) gets no PR
 mkdir -p "$T/bin"
-printf '#!/bin/bash\n[ "$1 $2" = "pr view" ] && case "$3" in -R|--json|my-branch) echo https://github.com/o/r/pull/455 ;; esac\n' > "$T/bin/gh"
+cat > "$T/bin/gh" <<'SH'
+#!/bin/bash
+[ "$1" = api ] && [ "$2" != graphql ] || { echo "HTTP 403: GitHub GraphQL is not available from Claude Code sessions" >&2; exit 1; }
+case "$2" in
+  "repos/o/r/pulls?"*"&head=o:cur"|"repos/o/r/pulls?"*"&head=o:my-branch")
+    echo '[{"state":"closed","html_url":"https://github.com/o/r/pull/460"},{"state":"open","html_url":"https://github.com/o/r/pull/455"}]' ;;
+  *) echo '[]' ;;
+esac
+SH
 chmod +x "$T/bin/gh"
 export PATH="$T/bin:$PATH"
+git init -q "$T/repo" && git -C "$T/repo" symbolic-ref HEAD refs/heads/cur
 
 # post <session> <tool_name> <tool_input(JSON)> <tool_response(JSON)>
 post() {
   python3 - "$@" <<'PY' | python3 "$HOOK"
-import json, sys
+import json, os, sys
 sid, tn, ti, tr = sys.argv[1:5]
-print(json.dumps({"hook_event_name": "PostToolUse", "session_id": sid, "cwd": "/",
+print(json.dumps({"hook_event_name": "PostToolUse", "session_id": sid, "cwd": os.environ["HOME"] + "/repo",
                   "tool_name": tn, "tool_input": json.loads(ti), "tool_response": json.loads(tr)}))
 PY
 }

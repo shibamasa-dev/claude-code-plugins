@@ -140,6 +140,8 @@ mkdir -p "$T/plug in"; cp "$(dirname "$HOOK")"/*.py "$T/plug in/"
 RUNNER=$(python3 -c 'import json,re,sys; r=json.load(open(sys.argv[1]))["hookSpecificOutput"]["permissionDecisionReason"]; print(re.search(r"Run `(python3 .*? run)`", r).group(1))' "$T/last_out")
 row 'the runner in the denial runs as written from a plugin path with a space' "$( (cd "$W" && sh -c "$RUNNER" >/dev/null 2>&1; word $?) )" zero
 row 'recorded pass: gh pr create' "$(create c4)" pass
+row 'recorded pass: gh api' "$(create c4b "gh api repos/O/R/pulls -f title=t -f head=feat -f base=main -f body='$OK_BODY'")" pass
+row 'recorded pass: gh api after a git switch in the same call is not looked up' "$(create c4c "git switch feat && gh api repos/O/R/pulls -f title=t -f head=feat -f base=main -f body='$OK_BODY'" >/dev/null; said 'may change the branch')" yes
 row 'recorded pass: connector' "$(conn c5 O R feat)" pass
 row 'recorded pass: gh pr create --body-file - with a heredoc' "$(create c6 "gh pr create --title t --body-file - <<'EOF'
 $OK_BODY

@@ -2,6 +2,12 @@
 
 Changes to the guards plugin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the `version` in plugin.json.
 
+## [0.10.3] - 2027-01-01
+
+### Fixed
+- worktree-guard and git-freshness ask GitHub over REST instead of `gh pr list` / `gh pr view`, which fail in a cloud session (GraphQL is refused there). Before, a squash-merged worktree looked unmerged there, and the PR's base branch fell back to the default branch (#275).
+- git-freshness also acts after a merge through `gh api -X PUT repos/<owner>/<repo>/pulls/<n>/merge`. When the path holds a variable, it goes by the merge commit that the command printed (#275).
+
 ## [0.10.2] - 2026-12-06
 
 ### Fixed

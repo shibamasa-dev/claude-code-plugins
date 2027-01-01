@@ -2,6 +2,16 @@
 
 Changes to the workflow plugin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are plugin.json's `version`.
 
+## [0.23.3] - 2027-01-01
+
+### Fixed
+- dev-flow-gate: a PR created or merged through `gh api` is checked like one created or merged with `gh pr create` / `gh pr merge` or the connector: the body markers, the wait for review, and `## Result` before the merge. Before, both passed unchecked, and `gh api` is how a cloud session does them (GitHub refuses GraphQL there, and `gh pr` with it). Reading or updating an issue through `gh api` counts as confirming or writing `## Result`. `GET` calls are not blocked. The pr-checks gate sees these creations too (#275).
+- issue-goals and issue-writeback ask GitHub over REST instead of `gh api graphql` / `gh pr view`, so they also work in a cloud session. issue-goals takes each of its two lists from the 100 latest issues and PRs together (before: 100 and 50 issues) (#275).
+- knowledge-freshness: in a cloud session the default targets leave out `~/.claude/skills`. The skills there came with the cloud image and the user cannot edit them (#275).
+
+### Added
+- README: how to set the time zone of now-context in a cloud session (#275).
+
 ## [0.23.2] - 2026-12-23
 
 ### Fixed

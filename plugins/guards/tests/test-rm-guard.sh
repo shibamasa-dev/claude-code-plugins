@@ -77,18 +77,25 @@ row $'cat > /tmp/x.md <<EOF\nok\nEOF\nrm -rf ~/.claude/state/foo' 'a real delete
 echo
 echo '=== H: a squash-merged worktree (SHA differs from main) can be deleted when the PR head matches ==='
 # Point HOME at a temp dir and create a worktree under ~/.worktrees whose branch is 1 commit ahead of main.
-# Fake gh to switch between "there is / is no MERGED PR with this head" (no network access)
+# Fake gh to switch between "there is / is no merged PR with this head" (no network access). It answers the REST lookup
+# only and refuses GraphQL, as a cloud session does
 T0=${TMPDIR:-/tmp}; FH=$(mktemp -d "${T0%/}/wtguard-home.XXXX")   # drop the trailing / (a // in $HOME would judge differently from the real environment)
 git -C "$FH" init -q -b main repo && git -C "$FH/repo" commit -q --allow-empty -m base
 git -C "$FH/repo" worktree add -q -b feat/sq "$FH/.worktrees/sq"
 git -C "$FH/.worktrees/sq" commit -q --allow-empty -m work
 SQ_HEAD=$(git -C "$FH/.worktrees/sq" rev-parse HEAD)
-mkdir -p "$FH/bin-merged" "$FH/bin-other"
-printf '#!/bin/bash\necho %s\n' "$SQ_HEAD" > "$FH/bin-merged/gh"
-printf '#!/bin/bash\necho 0000000000000000000000000000000000000000\n' > "$FH/bin-other/gh"
-chmod +x "$FH/bin-merged/gh" "$FH/bin-other/gh"
+fake_gh() {  # fake_gh <name> <merged_at(JSON)> <head sha> <head branch>
+  mkdir -p "$FH/bin-$1"
+  printf '#!/bin/bash\n[ "$1 $2" = "api repos/{owner}/{repo}/commits/%s/pulls" ] || { echo "HTTP 403: GitHub GraphQL is not available from Claude Code sessions" >&2; exit 1; }\necho '"'"'[{"merged_at":%s,"head":{"sha":"%s","ref":"%s"}}]'"'"'\n' \
+    "$SQ_HEAD" "$2" "$3" "$4" > "$FH/bin-$1/gh"
+  chmod +x "$FH/bin-$1/gh"
+}
+fake_gh merged '"2026-12-31T14:40:01Z"' "$SQ_HEAD" feat/sq
+fake_gh other '"2026-12-31T14:40:01Z"' 0000000000000000000000000000000000000000 feat/sq
+fake_gh open null "$SQ_HEAD" feat/sq
 HOME="$FH" PATH="$FH/bin-merged:$PATH" row 'git worktree remove ~/.worktrees/sq' 'MERGED PR head matches HEAD'      'allow'
 HOME="$FH" PATH="$FH/bin-other:$PATH"  row 'git worktree remove ~/.worktrees/sq' 'MERGED PR head differs (extra commits)' 'deny'
+HOME="$FH" PATH="$FH/bin-open:$PATH"   row 'git worktree remove ~/.worktrees/sq' 'the PR with this head is not merged' 'deny'
 : > "$FH/.worktrees/sq/dirty.txt"
 HOME="$FH" PATH="$FH/bin-merged:$PATH" row 'git worktree remove ~/.worktrees/sq' 'head matches but there are uncommitted files'  'deny'
 

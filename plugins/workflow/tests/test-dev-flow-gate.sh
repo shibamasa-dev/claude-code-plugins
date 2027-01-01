@@ -200,6 +200,75 @@ post c10 mcp__github__issue_write '{"method":"update","owner":"O","repo":"R","is
 row '`## Notes for next time` is accepted' "$(pre c10 $MERGE "$(mi 29)")" allow
 
 echo
+echo '=== F: the same three stop points through gh api (REST, all a cloud session has) ==='
+# The shapes marked (real) are commands that ran, with repo, number, SHA and text replaced; the others are spellings from
+# the gh manual (`gh help api`)
+SHA=740e96528425ce9c24164ac8e67d2819887bea43
+python3 - "$OK_BODY" <<'PY'
+import json, sys
+json.dump({"title": "t", "head": "feat", "base": "main", "body": sys.argv[1]}, open("pr-ok.json", "w"))
+json.dump({"title": "t", "head": "feat", "base": "main", "body": "x"}, open("pr-ng.json", "w"))
+PY
+# What `POST .../pulls` prints without --jq: the PR as one JSON object, its body (which may name other PRs) after html_url
+pr_json() { python3 -c 'import json,sys; n=sys.argv[1]; print(json.dumps({"url":"https://api.github.com/repos/O/R/pulls/"+n,"html_url":"https://github.com/O/R/pull/"+n,"number":int(n),"body":"see https://github.com/O/R/pull/1"}))' "$1"; }
+api() { pre "$1" Bash "$(bash_in "$2")"; }
+row 'create (real): -f body lacks markers' "$(api f1 "gh api repos/O/R/pulls -f title=t -f head=feat -f base=main -f body='no marker'")" deny
+row 'create: -f body has markers' "$(api f1 "gh api repos/O/R/pulls -f title=t -f head=feat -f base=main -f body='$OK_BODY'")" allow
+row 'create (real): -F body=@file has markers' "$(api f1 'gh api repos/O/R/pulls -f title=t -f head=feat -f base=main -F body=@body-ok.md --jq .html_url')" allow
+row 'create: -X POST -F body=@file lacks markers' "$(api f1 'gh api -X POST repos/O/R/pulls -f title=t -f head=feat -f base=main -F body=@body-ng.md --jq .html_url')" deny
+row 'create: -F body=@$F, F set in the command' "$(api f1 'F=body-ok.md; gh api --method=POST "repos/O/R/pulls" -f title=t -f head=feat -f base=main -F body=@$F')" allow
+row 'create: -f body=@file sends that text, not the file' "$(api f1 'gh api repos/O/R/pulls -f title=t -f head=feat -f base=main -f body=@body-ok.md')" deny
+row 'create: --input file has markers' "$(api f1 'gh api repos/O/R/pulls --input pr-ok.json')" allow
+row 'create: --input file lacks markers' "$(api f1 'gh api repos/O/R/pulls --input pr-ng.json')" deny
+row 'create: --input - from a heredoc' "$(api f1 "gh api repos/O/R/pulls --input - <<'EOF'
+$(cat pr-ok.json)
+EOF")" allow
+row 'create: --input - from a pipe cannot be checked' "$(api f1 'jq -n "{}" | gh api repos/O/R/pulls --input -')" deny
+row 'create: -F body=@file that does not exist cannot be checked' "$(api f1 'gh api repos/O/R/pulls -f title=t -F body=@gone.md')" deny
+row 'create: -f body="$BODY" cannot be checked' "$(api f1 'gh api repos/O/R/pulls -f title=t -f body="$BODY"')" deny
+row 'create: no body' "$(api f1 'gh api repos/O/R/pulls -f title=t -f head=feat -f base=main')" deny
+row 'create: {owner}/{repo} and repos/$R' "$(api f1 'gh api repos/{owner}/{repo}/pulls -f title=t -f body=x')/$(api f1 'gh api repos/$R/pulls -f title=t -f body=x')" deny/deny
+row 'read (real): gh api repos/$R/pulls' "$(api f1 "gh api repos/\$R/pulls --jq '.[].number'")" allow
+row 'read: a PR, its files and a filtered list' "$(api f1 'gh api repos/O/R/pulls/9')/$(api f1 "gh api 'repos/O/R/pulls/9/files?per_page=100'")/$(api f1 'gh api "repos/O/R/pulls?state=all&head=O:feat"')" allow/allow/allow
+row 'read: -X GET with -f sends a query' "$(api f1 'gh api -X GET repos/O/R/pulls -f state=all')" allow
+row 'other writes on a PR (real): PATCH the body, a comment' "$(api f1 'gh api -X PATCH repos/O/R/pulls/9 -F body=@body-ng.md --jq .html_url')/$(api f1 'gh api repos/O/R/issues/9/comments -f body=x')" allow/allow
+
+made() { post "$1" Bash "$(bash_in "gh api repos/O/R/pulls -f title=t -f head=feat -f base=main -F body=@body-ok.md $2")" "$(bash_out "$3")"; }
+row 'created (whole JSON printed): next step injected' "$(made f2 '' "$(pr_json 40)")" inject
+row '  end without waiting' "$(stop f2)" block
+made f3 '' "$(pr_json 41)" >/dev/null
+post f3 Monitor '{"command":"gh api repos/O/R/pulls/41/reviews --jq length"}' '"started"' >/dev/null
+row '  end after starting to wait for that PR' "$(stop f3)" allow
+made f4 '--jq .html_url' 'https://github.com/O/R/pull/42' >/dev/null
+row 'created with --jq .html_url: end without waiting' "$(stop f4)" block
+made f5 '--jq .number' '43' >/dev/null
+row 'created with --jq .number: end without waiting' "$(stop f5)" block
+row 'created with --silent: says the wait cannot be checked' "$(ev PostToolUse f6 Bash "$(bash_in 'gh api repos/O/R/pulls --silent -F body=@body-ok.md')" "$(bash_out '')" | grep -q 'names no PR' && echo said || echo silent)" said
+post f7 Bash "$(bash_in 'gh api repos/O/R/pulls')" "$(bash_out "[$(pr_json 44)]")" >/dev/null
+row 'listing PRs records none of them' "$(stop f7)" allow
+
+MERGE_API="-f merge_method=merge -f sha=$SHA --jq .sha"
+row 'merge (real) without `## Result`' "$(api f2 "gh api -X PUT repos/O/R/pulls/40/merge $MERGE_API")" deny
+row 'merge (real) with the repo in a variable' "$(api f2 "R=O/R; gh api -X PUT repos/\$R/pulls/40/merge $MERGE_API")" deny
+row 'merge-async (real)' "$(api f2 "gh api -X PUT repos/O/R/pulls/40/merge-async -f merge_method=merge -f sha=$SHA -f merge_action=direct_merge --jq .status")" deny
+row 'merge spelled --method PUT, -XPUT, with a leading slash' "$(api f2 'gh api --method PUT /repos/O/R/pulls/40/merge')/$(api f2 'gh api -XPUT repos/O/R/pulls/40/merge')" deny/deny
+row 'asking whether it is merged (GET)' "$(api f2 'gh api repos/O/R/pulls/40/merge')" allow
+row 'merging another PR' "$(api f2 "gh api -X PUT repos/O/R/pulls/39/merge $MERGE_API")" allow
+row '  after it: a reminder about the PR of another session' "$(post f2 Bash "$(bash_in "gh api -X PUT repos/O/R/pulls/39/merge $MERGE_API")" "$(bash_out "$SHA")")" inject
+row 'a connector merge of a PR created with gh api' "$(pre f2 $MERGE "$(mi 40)")" deny
+post f2 Bash "$(bash_in "gh api repos/O/R/issues/5 --jq .body")" "$(bash_out 'no result yet')" >/dev/null
+row 'after reading an issue with no `## Result` (real)' "$(api f2 "gh api -X PUT repos/O/R/pulls/40/merge $MERGE_API")" deny
+post f2 Bash "$(bash_in "gh api repos/O/R/issues/5 --jq .body")" "$(bash_out $'x\n\n## Result\nok')" >/dev/null
+row 'after reading `## Result` (real: --jq .body)' "$(api f2 "gh api -X PUT repos/O/R/pulls/40/merge $MERGE_API")" allow
+post f4 Bash "$(bash_in "gh api repos/O/R/issues/5")" "$(bash_out '{"html_url":"https://github.com/O/R/issues/5","body":"x\n\n## Result\nok"}')" >/dev/null
+row 'after reading `## Result` in the whole JSON' "$(api f4 "gh api -X PUT repos/O/R/pulls/42/merge $MERGE_API")" allow
+printf 'x\n\n## Result\nok\n' > r2.md
+post f5 Bash "$(bash_in "gh api -X PATCH repos/O/R/issues/5 -F body=@r2.md -q .html_url")" "$(bash_out '')" >/dev/null
+row 'an update whose output does not show the issue is not recorded' "$(api f5 "gh api -X PUT repos/O/R/pulls/43/merge $MERGE_API")" deny
+post f5 Bash "$(bash_in "gh api -X PATCH repos/O/R/issues/5 -F body=@r2.md -q .html_url")" "$(bash_out 'https://github.com/O/R/issues/5')" >/dev/null
+row 'after writing `## Result` (real: PATCH -F body=@file)' "$(api f5 "gh api -X PUT repos/O/R/pulls/43/merge $MERGE_API")" allow
+
+echo
 echo '=== D: cleanup (SessionStart) ==='
 # touch -d is GNU-only (macOS touch lacks it), so set the mtime back with python
 python3 -c 'import os,sys,time; t=time.time()-40*86400; os.utime(sys.argv[1],(t,t))' "$CLAUDE_PLUGIN_DATA/dev-flow-gate/c1.json"

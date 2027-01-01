@@ -164,12 +164,14 @@ _GH_KEEPS_TREE_GROUPS = {"issue", "api", "auth", "label", "run", "search", "work
 
 def moved_before_create(command, cwd):
     """Whether a git or gh call that may change HEAD, the working tree or gh's default repo comes before
-    `gh pr create` in this Bash command (`git switch b && gh pr create`, `gh pr checkout 5 && gh pr create`): the check
-    would read the state as it is before the command runs."""
+    `gh pr create` (or its `gh api` form) in this Bash command (`git switch b && gh pr create`,
+    `gh pr checkout 5 && gh pr create`): the check would read the state as it is before the command runs."""
+    import dev_flow_gate as dfg  # it imports this module when a PR is created
     for call in cg.commands(command, {"git", "gh"}, cwd):
         args = call["args"]
         if call["exe"] == "gh":
-            if "pr" in args and "create" in args:
+            req = dfg.api_request(call)
+            if ("pr" in args and "create" in args) or (req and req["pulls"] and req["method"] == "POST"):
                 return False
             pos = [a for a in args if not a.startswith("-")][:2]
             if not (pos[:1] and pos[0] in _GH_KEEPS_TREE_GROUPS) and tuple(pos) not in _GH_KEEPS_TREE:

@@ -18,7 +18,7 @@ Claude Code の作業を、取り返しがつかなくなる前に止めるフ�
 | bash-guard | Bash の前 | ホーム・システムディレクトリへの再帰削除、未マージ worktree の削除（置き場は問わない。リポの中の `.claude/worktrees` なども）、既定ブランチ（origin に問い合わせ、繋がらなければ手元の origin/HEAD、それも無ければ main / master）より古いブランチからの push を止める。安全領域外の削除は macOS の `trash`（ゴミ箱）なら通す。マージ済みでクリーンな worktree の削除は通す。`--json` なしの `gh issue view --comments`（コメントが 0 件の issue では何も出ない。見るのは `gh` で始まるコマンドだけで、`env gh ...` などのラッパー越しは通る）と `pip freeze`（uv の venv では空になる。`uv pip freeze` を使う（有効な環境と別の環境を対象にするなら `--python <path>` を付ける）か、頭に `PIP_FREEZE_OK=1` を付ける）も止める（gh-comments-guard・pip-freeze-guard） |
 | bash-guard（publish-guard） | Bash の前、および GitHub コネクタの issue / PR 本文を書くツールの前 | `publish_patterns` を設定するまで動かない。公開しようとしている文面（タイトル・本文・本文ファイル・ヒアドキュメント）を、自分で登録した非公開値のパターンと照らす。公開リポ宛てで一致したら止め、何番目のパターンがどこで一致したかだけを伝える（一致した文字列は出さない）。非公開・internal のリポ宛ては何も出さずに通す。宛先のリポや公開範囲が分からないときは、注記を付けて通す |
 | repo-structure-guard | Write の前 | ルールファイルを置いたときだけ効く。リポ構成のルール違反の書き込み（`docs/` 直下の .md・`scripts/` 直下のスクリプトの新規作成）を止める |
-| git-freshness | Bash の後・GitHub コネクタでマージした後 | マージの後、PR のマージ先ブランチをいま開いていれば `--ff-only` で最新にする（マージ先が分からなければ既定ブランチ）。できないときは知らせるだけ（止めはしない）。コネクタのマージは、手元の clone が同じリポのときだけ |
+| git-freshness | Bash の後・GitHub コネクタでマージした後 | マージの後、PR のマージ先ブランチをいま開いていれば `--ff-only` で最新にする（マージ先が分からなければ既定ブランチ）。`gh pr merge`・`git merge`・`gh api -X PUT …/pulls/<n>/merge` のどれで行ったマージも対象。できないときは知らせるだけ（止めはしない）。コネクタのマージは、手元の clone が同じリポのときだけ |
 | link-check | Stop（デスクトップアプリのみ） | Claude の最後の返答に、デスクトップアプリのファイルペインで開けないファイルへのリンクがあれば、1 回だけ止めて直させる。存在しないファイル（別ブランチにしか無い、基準のフォルダを取り違えた相対パスなど）と、作業ディレクトリ・追加したディレクトリ・scratchpad の外のファイルが対象。数えるのはコードの外の Markdown リンク `[label](path)` だけで、URL・`#…` のアンカー・`#fragment`・`:行番号` は扱える。`link_check=observe` なら記録するだけ |
 
 ## 設定

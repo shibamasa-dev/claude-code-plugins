@@ -12,7 +12,8 @@
   - PostToolUse (merge)    : after merging a PR with no record (created in another session), reply with a one-line reminder to check
 
 It never reads GitHub on its own. It decides only from the tool calls in the session (name, input, result).
-It looks at both the connector (mcp__*__create_pull_request etc.) and gh.
+It looks at the connector (mcp__*__create_pull_request etc.), at gh's own subcommands, and at the same operations through
+`gh api` (REST: the only way `gh` creates or merges a PR in a cloud session, where GraphQL is refused).
 State lives in _state.state_dir("dev-flow-gate")/<session_id>.json.
 Whatever happens it never raises and exits 0 (deny and block are the only outputs that stop anything).
 """
@@ -266,16 +267,20 @@ def read_file(path, cwd):
         return None
 
 
+def literal_body(b, docs):
+    """A body written in the command itself. None when it is just a variable such as "$BODY", which cannot be inspected."""
+    m = HEREDOC_MARK_RE.search(b)
+    if m:
+        return docs[int(m.group(1))]  # --body "$(cat <<'EOF' ... EOF)". Only that heredoc's body
+    return None if re.fullmatch(r"\s*\$\{?\w+\}?\s*", b) else b
+
+
 def gh_body(opts, cwd, call):
     """The body passed to gh. None when it was passed in a way we cannot check (a variable, piped stdin, --fill, ...)."""
     docs = call["docs"]
     b = opt(opts, "-b", "--body")
     if b is not None:
-        m = HEREDOC_MARK_RE.search(b)
-        if m:
-            return docs[int(m.group(1))]  # --body "$(cat <<'EOF' ... EOF)". Only that heredoc's body
-        # A body that is just a variable such as "$BODY" cannot be inspected
-        return None if re.fullmatch(r"\s*\$\{?\w+\}?\s*", b) else b
+        return literal_body(b, docs)
     f = opt(opts, "-F", "--body-file")
     if f in ("-", "/dev/stdin"):
         # `-F - <<'EOF'`. Only look at the heredoc passed to this gh (a pipe and the like cannot be checked)
@@ -291,12 +296,140 @@ def body_file_of(opts, cwd):
     return f if os.path.isabs(f) else os.path.join(cwd or ".", f)
 
 
+# ----------------------------------------------------------- gh api parsing
+_API_SHORT = {"X": "method", "f": "raw-field", "F": "field", "H": "header", "q": "jq", "t": "template", "p": "preview"}
+_API_VALUE_OPTS = set(_API_SHORT.values()) | {"input", "hostname", "cache"}
+# The endpoints that do what `gh pr create`, `gh pr merge`, `gh issue edit` and `gh issue view` do. The repo is one path
+# part when it is a variable holding owner/name
+_API_PATH_RE = re.compile(r"/?repos/(?P<repo>[^/]+/[^/]+|[^/]*\$[^/]*)/"
+                          r"(?:(?P<pulls>pulls)|pulls/(?P<pr>[^/]+)/merge(?:-async)?|issues/(?P<issue>\d+))/?")
+
+
+def parse_api_args(args):
+    """(endpoint, [(long option name, value)]) of the arguments after `gh api`, in order. Switches are dropped."""
+    endpoint, opts, i = None, [], 0
+    while i < len(args):
+        a, name, val = args[i], None, None
+        i += 1
+        if a.startswith("--") and len(a) > 2:
+            name, eq, val = a[2:].partition("=")
+            if name not in _API_VALUE_OPTS:
+                continue
+            val = val if eq else None
+        elif a.startswith("-") and a not in ("-", "--"):
+            k = next((k for k, ch in enumerate(a) if ch in _API_SHORT), None)  # -X PUT, -XPUT, -X=PUT, -iX PUT
+            if k is None:
+                continue
+            name, rest = _API_SHORT[a[k]], a[k + 1:]
+            val = (rest[1:] if rest.startswith("=") else rest) if rest else None
+        else:
+            endpoint = endpoint or (a if a != "--" else None)
+            continue
+        if val is None:
+            val = args[i] if i < len(args) else ""
+            i += 1
+        opts.append((name, val))
+    return endpoint, opts
+
+
+def expand(text, env):
+    """text with the variables this command assigned itself filled in (`R=o/r; gh api repos/$R/pulls`). Others stay."""
+    for _ in range(3):  # a value may name another variable
+        new = re.sub(r"\$(?:\{(\w+)\}|(\w+))", lambda m: env.get(m.group(1) or m.group(2), m.group(0)), text)
+        if new == text:
+            break
+        text = new
+    return text
+
+
+def api_request(call):
+    """A gh call as {"method", "repo", "pulls", "pr", "issue", "opts"} when it is a `gh api` call to one of the
+    endpoints above, else None. repo is the one the path names; None for a {owner}/{repo} placeholder (gh fills it in)
+    and "" when it cannot be told."""
+    if call["args"][:1] != ["api"]:
+        return None
+    endpoint, opts = parse_api_args(call["args"][1:])
+    path = re.sub(r"^https://api\.github\.com/", "", expand(endpoint or "", call["env"])).split("?")[0]
+    m = _API_PATH_RE.fullmatch(path)
+    if not m:
+        return None
+    method = next((v.upper() for k, v in reversed(opts) if k == "method"), None)
+    if not method:  # like gh: parameters make it a POST
+        method = "POST" if any(k in ("field", "raw-field", "input") for k, _ in opts) else "GET"
+    repo = m.group("repo")
+    if repo in ("{owner}/{repo}", ":owner/:repo"):
+        repo = None
+    elif not re.fullmatch(r"[\w.-]+/[\w.-]+", repo):
+        repo = ""
+    return {**m.groupdict(), "method": method, "repo": repo, "opts": opts}
+
+
+def api_params(req, call, cwd):
+    """(params, body, body_file) a `gh api` request sends. params: its fields, or the JSON object of --input.
+    body: None when it was passed in a way we cannot check (a variable, piped stdin, a missing file), "" when there is
+    none. body_file: the file it is read from, as an absolute path."""
+    def read(path):
+        if path in ("-", "/dev/stdin"):
+            return (call["docs"][call["stdin"]] if call["stdin"] is not None else None), None
+        path = os.path.join(cwd or ".", os.path.expanduser(expand(path, call["env"])))
+        return read_file(path, cwd), path
+
+    source = next((v for k, v in reversed(req["opts"]) if k == "input"), None)
+    if source is not None:  # gh then sends the fields in the query string, not in the body
+        raw, path = read(source)
+        try:
+            params = json.loads(raw)
+            return params, str(params.get("body") or ""), path
+        except Exception:
+            return {}, None, path
+    params, body, path = {}, "", None
+    for k, v in req["opts"]:
+        key, eq, val = v.partition("=")
+        if k not in ("field", "raw-field") or not eq:
+            continue
+        params[key] = val
+        if key == "body":
+            if k == "field" and val.startswith("@"):
+                body, path = read(val[1:])
+            else:
+                body, path = literal_body(expand(val, call["env"]), call["docs"]), None
+    return params, body, path
+
+
+def api_call(call, cwd):
+    """(kind, info) as in gh_calls for a `gh api` call, or None when it is none of those operations."""
+    req = api_request(call)
+    if not req:
+        return None
+    here = call["cwd"]
+    named = req["repo"] if req["repo"] is not None else (call["env"].get("GH_REPO") or os.environ.get("GH_REPO"))
+    repo = (named if named is not None else (repo_from_cwd(here) if here else None)) or None
+    if req["pulls"] and req["method"] == "POST":
+        params, body, path = api_params(req, call, here or cwd)
+        head = params.get("head")
+        head = expand(head, call["env"]) if isinstance(head, str) else None
+        return "pr_create", {"repo": repo, "body": body, "head": head.split(":")[-1] if head else None, "cwd": here,
+                             "head_named": head, "body_file": path, "repo_named": named or None, "api": True}
+    if req["pr"] and req["method"] == "PUT":
+        return "pr_merge", {"repo": repo, "selector": req["pr"], "cwd": here}
+    if req["issue"] and repo and req["method"] in ("GET", "PATCH"):
+        edit = req["method"] == "PATCH"
+        return "issue_edit" if edit else "issue_view", {
+            "ref": f"{repo}#{req['issue']}".lower(), "api": True,
+            "body": api_params(req, call, here or cwd)[1] if edit else None}
+    return None
+
+
 def gh_calls(command, cwd):
     """[(kind, info)] kind is one of pr_create / pr_merge / issue_edit / issue_view
 
     The repo is resolved in the same order as gh: -R -> GH_REPO set before this gh -> inherited GH_REPO -> origin of the directory gh runs in."""
     out = []
     for call in gh_commands(command, cwd):
+        if call["args"][:1] == ["api"]:
+            found = api_call(call, cwd)
+            out += [found] if found else []
+            continue
         pos, opts = parse_args(call["args"])
         if len(pos) < 2:
             continue
@@ -419,7 +552,8 @@ NEXT_STEP = (f"{TAG} PR created. Next, wait for review and CI (dev-flow step 5; 
 def pre_create_check(body):
     if body is None:
         return deny(f"{TAG} Cannot check the PR body. Pass the body with --body or --body-file "
-                    "(--fill, --editor, --web, a variable, or stdin other than a heredoc cannot be checked).")
+                    "(--fill, --editor, --web, a variable, or stdin other than a heredoc cannot be checked). "
+                    "With `gh api`, write the body to a file in an earlier command and pass `-F body=@<file>`.")
     missing = body_missing(body)
     if missing:
         return deny(f"{TAG} The PR body is missing these lines (dev-flow step 4):\n- " + "\n- ".join(missing)
@@ -452,7 +586,8 @@ def pre_merge_check(ref, st):
                 " `## Result` in that issue's body (dev-flow step 7)."
                 " Merging would auto-close it with nothing recorded. Get the current body with issue_read,"
                 " append `## Result`, write it back with issue_write (update), then merge."
-                " If it is already there, reading it again with issue_read lets the merge through.")
+                " If it is already there, reading it again with issue_read lets the merge through."
+                " `gh api` on repos/<owner>/<repo>/issues/<number> (GET, or PATCH with the body) counts the same.")
 
 
 def on_pre_tool_use(inp):
@@ -498,6 +633,26 @@ def on_pre_tool_use(inp):
         if notes:
             return note(notes)
     return None
+
+
+def created_ref(text, info):
+    """The PR a creation printed: its URL, or for `gh api` (whose --jq may print the number alone) a line with only a
+    number. None when the output names no PR."""
+    m = PR_URL_RE.search(text)
+    if m:
+        return f"{m.group(1)}#{m.group(2)}".lower()
+    nums = re.findall(r"^#?(\d+)[ \t]*$", text, re.M) if info.get("api") and info["repo"] else []
+    return f"{info['repo']}#{nums[0]}".lower() if len(nums) == 1 else None
+
+
+def issue_text(text, info):
+    """What an issue read printed. `gh api` without --jq prints the issue as JSON: take its body."""
+    if info.get("api"):
+        try:
+            return json.loads(text)["body"] or ""
+        except Exception:
+            pass
+    return text
 
 
 def record_pr(st, ref, body, head):
@@ -561,18 +716,21 @@ def on_post_tool_use(inp):
         out = None
         for kind, info in gh_calls(cmd, cwd):
             if kind == "pr_create":
-                m = PR_URL_RE.search(text_of(tr))
-                if m:
+                ref = created_ref(text_of(tr), info)
+                if ref:
                     with State(sid) as st:
-                        record_pr(st, f"{m.group(1)}#{m.group(2)}".lower(), info["body"] or "", info["head"])
+                        record_pr(st, ref, info["body"] or "", info["head"])
                     out = inject(NEXT_STEP)
+                elif info.get("api"):
+                    out = inject(NEXT_STEP + " The output names no PR, so this hook cannot remind you later if the"
+                                             " wait is forgotten: print `.html_url` when creating a PR with `gh api`.")
             elif kind in ("issue_edit", "issue_view"):
                 if kind == "issue_edit":
                     # gh issue edit prints the issue URL on success
                     num = info["ref"].rsplit("#", 1)[1]
                     text = info["body"] if re.search(rf"/issues/{num}(?!\d)", text_of(tr)) else ""
                 else:
-                    text = text_of(tr)
+                    text = issue_text(text_of(tr), info)
                 if has_result(text):
                     with State(sid) as st:
                         if info["ref"] not in st.d["results"]:

@@ -25,7 +25,9 @@ Current rules:
                        - GitHub connector (mcp__*__merge_pull_request): whether the merge commit SHA
                          from the result landed in origin of the local branch. Acts only when the cwd's
                          origin is the merged owner/repo (merging another repo's PR leaves the checkout alone)
-                       - gh pr merge: baseRefName from `gh pr view`; if unavailable, the repo's default branch
+                       - gh pr merge, and a merge through `gh api -X PUT repos/<o>/<r>/pulls/<n>/merge` (the only
+                         form a cloud session allows): the PR's base branch, asked over REST; if unavailable, the
+                         repo's default branch. When that path holds a variable, as the connector: the SHA printed
                        - git merge: the repo's default branch (origin/HEAD)
 
 Design promises:
@@ -40,10 +42,14 @@ import re
 import shlex
 import subprocess
 import sys
+from urllib.parse import quote
 
 _CWD = None
 _RESPONSE = None
 
+# `GET .../merge` only asks whether a PR is merged, so the PUT is part of the match
+API_MERGE_RE = re.compile(r"\bgh\s+api\b(?=[^;&|\n]*\s(?:-X|--method)[\s=]*[\"']?PUT\b)"
+                          r"[^;&|\n]*?\brepos/([^\s\"']+)/pulls/([^\s\"'/]+)/merge(?:-async)?(?![\w/-])", re.I)
 MERGE_RE = re.compile(r"\b(gh\s+pr\s+merge\b|git\s+merge(?!-)(?!\s+--(abort|continue|quit)))")
 COMMIT_RE = re.compile(r"\bgit\s+commit\b")
 
@@ -181,28 +187,52 @@ def _gh_merge_target(args: str):
 
 
 def _gh_base(cwd, sel, repo):
-    """Look up the PR's merge-target branch with gh pr view. None if unavailable."""
-    cmd = ["gh", "pr", "view"] + ([sel] if sel else []) + (["-R", repo] if repo else []) \
-        + ["--json", "baseRefName", "-q", ".baseRefName"]
+    """Look up the PR's merge-target branch over REST (`gh pr view` needs GraphQL, which a cloud session refuses).
+    None if unavailable. sel: a number, a URL, a branch, or None for the branch checked out."""
+    parts = repo.strip().rstrip("/").split("/") if repo else []
+    origin = _origin_host_slug(cwd)
+    # gh fills {owner}/{repo} in from the directory, but not the host. An ssh alias is no host: leave that to gh
+    host = parts[0] if len(parts) == 3 else origin[0] if origin and not repo else ""
+    slug = "/".join(parts[-2:]) or "{owner}/{repo}"
+    num = re.match(r"^(?:#?|https?://\S+/pull/)(\d+)(?:[/?#].*)?$", sel or "")
+    if num:
+        path = f"pulls/{num.group(1)}"
+    else:
+        branch = sel or _current_branch(cwd)
+        if not branch or branch == "HEAD":
+            return None
+        # A head without an owner is a branch of the clone's origin (a fork, when the PR goes to its parent)
+        head = branch if ":" in branch else f"{origin[1].split('/')[0] if origin else '{owner}'}:{branch}"
+        path = "pulls?state=all&per_page=100&head=" + quote(head, safe=":{}")
+    cmd = ["gh", "api", f"repos/{slug}/{path}"] \
+        + (["--hostname", host] if "." in host and "github.com" not in host else [])
     try:
         r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=15)
-    except (subprocess.TimeoutExpired, OSError):
+        prs = json.loads(r.stdout) if r.returncode == 0 else []
+        prs = [prs] if isinstance(prs, dict) else prs
+        # Newest first. gh takes the open PR of a branch before a closed one
+        return next((p["base"]["ref"] for p in [p for p in prs if p["state"] == "open"] + prs), None)
+    except (subprocess.TimeoutExpired, OSError, ValueError, KeyError, TypeError):
         return None
-    name = r.stdout.strip()
-    return name if r.returncode == 0 and name and "\n" not in name else None
 
 
 def rule_post_merge_pull(command: str):
-    m = MERGE_RE.search(command)
-    if not m:
+    a = API_MERGE_RE.search(command)
+    if not a and not MERGE_RE.search(command):
         return None
     cwd = _cwd()
     if cwd is None:
         return None
     try:
         g = GH_MERGE_RE.search(command)
-        if g:
-            sel, repo = _gh_merge_target(g.group(1))
+        if a or g:
+            if a:
+                repo, sel = (None if a.group(1) == "{owner}/{repo}" else a.group(1)), a.group(2)
+                if "$" in a.group(0):  # which PR, or whose, is in a variable: go by the commits the output names
+                    out = _RESPONSE.get("stdout") if isinstance(_RESPONSE, dict) else _RESPONSE
+                    return _pull_if_landed(cwd, re.findall(r"\b[0-9a-f]{40}\b", str(out)))
+            else:
+                sel, repo = _gh_merge_target(g.group(1))
             if repo and not _same_repo(cwd, repo):
                 return None  # only merged a PR in another repo
             base = _gh_base(cwd, sel, repo) or _default_branch(cwd)
@@ -248,14 +278,20 @@ def rule_post_merge_pull_mcp(tool_input: dict):
         sha = _merge_sha(_RESPONSE)
         if not sha:
             return _pull_branch(_default_branch(cwd))
-        branch = _current_branch(cwd)
-        if not branch or branch == "HEAD":
-            return None
-        _git(["fetch", "--quiet", "origin", "--", branch], cwd)
-        if _git(["merge-base", "--is-ancestor", sha, f"refs/remotes/origin/{branch}"], cwd).returncode != 0:
-            return None  # the merge target is not the local branch
+        return _pull_if_landed(cwd, [sha])
     except (subprocess.TimeoutExpired, OSError):
         return None
+
+
+def _pull_if_landed(cwd, shas):
+    """Catch up the local branch when one of the commits is in origin's copy of it (it is the merge target)."""
+    branch = _current_branch(cwd)
+    if not shas or not branch or branch == "HEAD":
+        return None
+    _git(["fetch", "--quiet", "origin", "--", branch], cwd)
+    if not any(_git(["merge-base", "--is-ancestor", s, f"refs/remotes/origin/{branch}"], cwd).returncode == 0
+               for s in shas[:20]):
+        return None  # the merge target is not the local branch
     return _pull_branch(branch)
 
 
