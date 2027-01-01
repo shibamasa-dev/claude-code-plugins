@@ -454,6 +454,8 @@ class Figures(Base):
                           self.figure_outline(ref, kind))
 
     def test_a_name_in_plain_text_is_not_a_figure(self):
+        self.assertEqual(ids(self.check_body("> 予定: images/role.drawio", "images/role.drawio")[1], "fail"),
+                         {"figures-zero"})
         for body in ("[planned figure, not made: images/role-split.png]", "図は images/role-split.png に置く予定です。",
                      "`![役割](images/role-split.png)` と書く予定です。", "[役割の図](images/role-split.png)",
                      '<a href="images/role-split.png">役割の図</a>', "> 予定: images/role-split.png"):
@@ -481,7 +483,13 @@ class Figures(Base):
             ("images/role (1).png", "![役割](<images/role (1).png>)"),
             (path, "[![役割](images/role-split.png)](https://example.com/)"),
             (path, "![役割][split]\n\n[split]: images/role-split.png"),
+            (path, "![役割][split]\n\n[split]: <images/role-split.png>"),
             (path, '<img alt="役割" src="images/role-split.png">'),
+            (path, '<img alt="総務 > 各部" src="images/role-split.png">'),
+            (path, "![役割 [図 [1]] 案](images/role-split.png)"),
+            (path, '{{< figure\n  src="images/role-split.png"\n>}}'),
+            (path, '{{ figure(src="images/role-split.png") }}'),
+            ("images/役割.png", "![役割](images/%E5%BD%B9%E5%89%B2.png)"),
             (path, '<figure>\n<img\n  src="images/role-split.png">\n</figure>'),
             (path, '<picture><source srcset="images/role-split.png"></picture>'),
             ("parts/role.html", "<!-- html: parts/role.html -->"),
@@ -505,6 +513,19 @@ class Figures(Base):
                 self.assertNotIn("figure-list", ids(out, "report"))
                 self.assertRegex(out, r"(?m)^report figures: 1$")
 
+    def test_a_caption_counts_next_to_every_way_to_embed(self):
+        for embed in ("![役割][split]", "![split]", "![[images/role.png]]", '{{< figure src="images/role.png" >}}',
+                      '{{< figure\n  src="images/role.png"\n>}}', "{% image images/role.png %}", "@[speakerdeck](abc123)", "https://example.com/deck",
+                      '<picture><source srcset="images/role.png"></picture>'):
+            with self.subTest(embed):
+                rc, out = self.check_body(embed + "\n\n図1：役割の分担\n\n[split]: images/role.png", "役割の分担")
+                self.assertEqual(rc, 0, out)
+                self.assertNotIn("figure-list", ids(out, "report"))
+        for mention in ("![役割][undefined]", "`![[images/role.png]]`", "[split]"):
+            with self.subTest(mention):
+                _, out = self.check_body(mention + "\n\n図1：役割の分担\n\n[split]: images/role.png", "役割の分担")
+                self.assertEqual(ids(out, "fail"), {"figures-zero"}, out)
+
     def test_an_image_whose_local_file_is_missing_is_reported_and_still_counts(self):
         # the build may put the file in place, so a missing one is a line to look at, not a failure
         rc, out = self.check_body("![役割](images/role-split.png)")
@@ -512,11 +533,17 @@ class Figures(Base):
         self.assertEqual(re.findall(r"(?m)^report figure-file: '([^']+)'", out), ["images/role-split.png"])
         os.mkdir(os.path.join(self.tmp, "images"))
         self.write("images/role split.png", "x")
-        for body in ("![役割](images/role%20split.png)", '![役割](<images/role split.png> "題")',
-                     '<img src="images/role split.png">'):
+        for body in ("![役割](images/role%20split.png)", "![役割](images/role%20split.png =250x)",
+                     "![役割 [図](1) 案](images/role%20split.png)", "![役割](images/role%20split\\.png)", '![役割](<images/role split.png> "題")',
+                     '<img src="images/role split.png">', "![役割][split]\n\n[split]: <images/role split.png>"):
             with self.subTest(body):
                 _, out = self.check_body(body)
                 self.assertNotIn("figure-file", ids(out, "report"))
+
+    def test_an_image_left_open_does_not_stall_the_check(self):
+        doc = self.write("doc.md", "# 題\n\n## 1. 提言\n\n![役割](%s\n" % ("<x>" * 40))
+        cmd = [sys.executable, SCRIPT, "check", doc, "--outline", self.figure_outline("images/role-split.png")]
+        self.assertEqual(subprocess.run(cmd, capture_output=True, timeout=20).returncode, 1)
 
     def test_embeds_that_name_no_local_file_get_no_missing_file_report(self):
         for body in ("![役割](https://example.com/role.png)", "![役割](/images/role.png)", "![役割](data:image/png;base64,AAAA)",
@@ -537,7 +564,8 @@ class Trial(Base):
 
     def test_approve_refuses_a_trial_and_leaves_the_outline_as_it_is(self):
         for line in ("- trial: trying the flow", "- trial:", "trial: trying the flow", "- Trial： trying the flow",
-                     "- **trial**: trying the flow"):
+                     "- **trial**: trying the flow", "-trial: trying the flow", "+ trial: trying the flow",
+                     "- `trial`: trying the flow", "- trial run: trying the flow"):
             with self.subTest(line):
                 path = self.trial(line)
                 with open(path, encoding="utf-8") as f:
@@ -547,6 +575,15 @@ class Trial(Base):
                 self.assertEqual(ids(out, "fail"), {"approval"})
                 with open(path, encoding="utf-8") as f:
                     self.assertEqual(f.read(), before)
+
+    def test_a_trial_line_in_any_section_counts(self):
+        path = self.outline("outline-consult.md")
+        with open(path, "a", encoding="utf-8") as f:
+            f.write("\n## Applied from the guide\n\n- trial: trying the flow\n")
+        _, out = self.check("doc-pass.md", path)
+        self.assertEqual(ids(out, "fail"), {"approval"}, out)
+        rc, out = run("approve", path)
+        self.assertEqual(rc, 1, out)
 
     def test_a_trial_fails_the_approval_and_the_rest_is_still_checked(self):
         rc, out = self.check("doc-pass.md", self.trial())
