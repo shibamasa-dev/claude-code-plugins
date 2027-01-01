@@ -142,6 +142,11 @@ row 'the runner in the denial runs as written from a plugin path with a space' "
 row 'recorded pass: gh pr create' "$(create c4)" pass
 row 'recorded pass: gh api' "$(create c4b "gh api repos/O/R/pulls -f title=t -f head=feat -f base=main -f body='$OK_BODY'")" pass
 row 'recorded pass: gh api after a git switch in the same call is not looked up' "$(create c4c "git switch feat && gh api repos/O/R/pulls -f title=t -f head=feat -f base=main -f body='$OK_BODY'" >/dev/null; said 'may change the branch')" yes
+api_create() { create "$1" "gh api repos/O/R/pulls -f title=t $2 -f base=main -f body='$OK_BODY'"; }
+row 'recorded pass: gh api, the head typed as {branch}' "$(api_create c4d "-F head='{branch}'")" pass
+row 'recorded pass: gh api, the head typed as {owner}:{branch}' "$(api_create c4e "-F head='{owner}:{branch}'")" pass
+row 'recorded pass: gh api, the head read from git' "$(api_create c4f '-f head="$(git branch --show-current)"')/$(api_create c4g '-f head=$(git rev-parse --abbrev-ref HEAD)')" pass/pass
+row 'gh api -f sends {branch} as it is: not the branch checked out' "$(api_create c4h "-f head='{branch}'")" unresolved
 row 'recorded pass: connector' "$(conn c5 O R feat)" pass
 row 'recorded pass: gh pr create --body-file - with a heredoc' "$(create c6 "gh pr create --title t --body-file - <<'EOF'
 $OK_BODY

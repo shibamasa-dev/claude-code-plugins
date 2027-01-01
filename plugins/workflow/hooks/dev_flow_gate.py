@@ -27,7 +27,7 @@ import time
 from datetime import datetime
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from _shell import HEREDOC_MARK_RE, commands  # noqa: E402
+from _shell import BRANCH_SUBST_RE, HEREDOC_MARK_RE, commands  # noqa: E402
 from _state import state_dir  # noqa: E402
 
 STATE_DIR = state_dir("dev-flow-gate")
@@ -407,7 +407,15 @@ def api_call(call, cwd):
     if req["pulls"] and req["method"] == "POST":
         params, body, path = api_params(req, call, here or cwd)
         head = params.get("head")
-        head = expand(head, call["env"]) if isinstance(head, str) else None
+        if isinstance(head, str):
+            head = expand(head, call["env"])
+            if ("field", f"head={params['head']}") in req["opts"]:  # gh fills these in for -F, not for -f
+                head = re.sub(r"\{(owner|repo)\}",
+                              lambda m: (repo or "/").split("/")[m.group(1) == "repo"] or m.group(0), head)
+                head = head.replace("{branch}", branch_from_cwd(here) or "{branch}") if here else head
+            head = BRANCH_SUBST_RE.sub(lambda m: (here and branch_from_cwd(here)) or m.group(0), head)
+        else:
+            head = None
         return "pr_create", {"repo": repo, "body": body, "head": head.split(":")[-1] if head else None, "cwd": here,
                              "head_named": head, "body_file": path, "repo_named": named or None, "api": True}
     if req["pr"] and req["method"] == "PUT":

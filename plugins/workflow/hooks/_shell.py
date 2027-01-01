@@ -14,8 +14,11 @@ HEREDOC_RE = re.compile(r"(?<!<)<<(?!<)(-?)[ \t]*(['\"]?)(\w+)\2([^\n]*)\n(.*?)\
 HEREDOC_MARK_RE = re.compile(r"<<__HEREDOC_(\d+)__")
 SHELL_C_RE = re.compile(r"-[A-Za-z]*c[A-Za-z]*")  # sh -c, bash -lc, zsh -ic, ...
 ASSIGN_RE = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*)=(.*)$", re.S)
-# Spellings of "the current directory" (and its repo's top level) that can be followed statically
-_SUBST_RE = re.compile(r"\$\(\s*pwd\s*\)|`\s*pwd\s*`|\$\(\s*git\s+rev-parse\s+--show-toplevel\s*\)")
+# "The branch checked out", read from git in the command itself
+BRANCH_SUBST_RE = re.compile(r"\$\(\s*git\s+(?:branch\s+--show-current|rev-parse\s+--abbrev-ref\s+HEAD)\s*\)")
+# Spellings of "the current directory" (and its repo's top level, and its branch) that can be followed statically
+_SUBST_RE = re.compile(r"\$\(\s*pwd\s*\)|`\s*pwd\s*`|\$\(\s*git\s+rev-parse\s+--show-toplevel\s*\)|"
+                       + BRANCH_SUBST_RE.pattern)
 _PH_RE = re.compile(r"__SHELL_SUBST_(\d+)__")
 _PWD_RE = re.compile(r"\$\{PWD\}|\$PWD(?!\w)|\$\(\s*pwd\s*\)|`\s*pwd\s*`")
 _TOP_RE = re.compile(r"\$\(\s*git\s+rev-parse\s+--show-toplevel\s*\)")
