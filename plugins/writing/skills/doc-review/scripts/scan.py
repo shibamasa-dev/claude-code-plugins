@@ -56,7 +56,7 @@ EITHER_WORD = re.compile(r"どちらの|どちらも|両方|両案|いずれの�
 MONEY = re.compile(r"[0-9][0-9,.〜]* ?(?:万円|円|ドル)|[$¥€][0-9][0-9,.]*|\b[0-9][0-9,.]* ?(?:USD|JPY|EUR)\b")
 
 KANJI_DIGITS = {"一": 1, "二": 2, "三": 3, "四": 4, "五": 5, "六": 6, "七": 7, "八": 8, "九": 9}
-FRONT = "front matter"
+FRONT = "front matter"  # the text before the first chapter, not YAML front matter
 
 
 def article_number(raw):
@@ -83,9 +83,13 @@ def article_of(m):
 
 def read_lines(path):
     """Return (line number, text, is heading) for the body, and the figures each line's include comments name.
-    Code blocks and HTML comments are left out of the body."""
+    Code blocks, HTML comments and YAML front matter (a first line '---' up to the next '---') are left out of the
+    body; front matter lines are blanked, so line numbers stay those of the file."""
     with open(path, encoding="utf-8") as f:
         raw = f.read().splitlines()
+    end = next((i for i, text in enumerate(raw) if i and text.rstrip() == "---"), 0)
+    if end and raw[0].rstrip() == "---":
+        raw[:end + 1] = [""] * (end + 1)
     lines, includes, fence, in_comment = [], {}, None, False
     for no, text in enumerate(raw, 1):
         m = FENCE.match(text)

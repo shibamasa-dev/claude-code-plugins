@@ -439,6 +439,181 @@ class Check(Base):
         self.assertEqual(rc, 2)
 
 
+class Figures(Base):
+    """A planned figure counts when the document shows it, not when its name is only mentioned."""
+
+    def figure_outline(self, ref, kind="Figures"):
+        path = self.write("outline.md", OUTLINE % ("", "1. 提言 | judgment | 入れる",
+                                                   "\n## %s\n\n- %s | chapter 1 | 役割の分担\n" % (kind, ref)))
+        rc, out = run("approve", path)
+        self.assertEqual(rc, 0, out)
+        return path
+
+    def check_body(self, body, ref="images/role-split.png", kind="Figures"):
+        return self.check(self.write("doc.md", "# 題\n\n## 1. 提言\n\n入れる。\n\n%s\n" % body),
+                          self.figure_outline(ref, kind))
+
+    def test_a_name_in_plain_text_is_not_a_figure(self):
+        self.assertEqual(ids(self.check_body("> 予定: images/role.drawio", "images/role.drawio")[1], "fail"),
+                         {"figures-zero"})
+        for body in ("[planned figure, not made: images/role-split.png]", "図は images/role-split.png に置く予定です。",
+                     "`![役割](images/role-split.png)` と書く予定です。", "[役割の図](images/role-split.png)",
+                     '<a href="images/role-split.png">役割の図</a>', "> 予定: images/role-split.png"):
+            with self.subTest(body):
+                rc, out = self.check_body(body)
+                self.assertEqual(rc, 1, out)
+                self.assertEqual(ids(out, "fail"), {"figures-zero"})
+                self.assertIn("figure-list", ids(out, "report"))
+                self.assertIn("report figures: 0", out)
+
+    def test_a_caption_in_plain_text_with_no_figure_is_not_a_figure(self):
+        rc, out = self.check_body("[planned figure, not made: 役割の分担]", ref="役割の分担")
+        self.assertEqual(ids(out, "fail"), {"figures-zero"}, out)
+
+    def test_a_name_next_to_another_figure_is_not_that_figure(self):
+        rc, out = self.check_body("![別の図](images/other.png)\n\n[planned figure, not made: images/role-split.png]")
+        self.assertEqual(rc, 0, out)  # the document does show a figure
+        self.assertIn("figure-list", ids(out, "report"))
+
+    def test_every_way_to_embed_a_planned_figure_counts(self):
+        path, url = "images/role-split.png", "https://example.com/deck/player?slide=4"
+        cases = (
+            (path, "![役割](images/role-split.png)"),
+            (path, '![役割](images/role-split.png "役割の分担")'),
+            ("images/role (1).png", "![役割](<images/role (1).png>)"),
+            (path, "[![役割](images/role-split.png)](https://example.com/)"),
+            (path, "![役割][split]\n\n[split]: images/role-split.png"),
+            (path, "![役割][split]\n\n[split]: <images/role-split.png>"),
+            (path, '<img alt="役割" src="images/role-split.png">'),
+            (path, '<img alt="総務 > 各部" src="images/role-split.png">'),
+            (path, "![役割 [図 [1]] 案](images/role-split.png)"),
+            (path, '{{< figure\n  src="images/role-split.png"\n>}}'),
+            (path, '{{ figure(src="images/role-split.png") }}'),
+            ("images/役割.png", "![役割](images/%E5%BD%B9%E5%89%B2.png)"),
+            (path, '<figure>\n<img\n  src="images/role-split.png">\n</figure>'),
+            (path, '<picture><source srcset="images/role-split.png"></picture>'),
+            ("parts/role.html", "<!-- html: parts/role.html -->"),
+            (path, "![[images/role-split.png]]"),
+            (path, '{{< figure src="images/role-split.png" >}}'),
+            (url, '<iframe src="%s"></iframe>' % url),
+            (url, url),  # a URL alone on its line, which article platforms turn into an embed
+            ("abc123", "@[speakerdeck](abc123)"),
+            ("役割の分担", "![役割の分担](images/role-split.png)"),
+            ("役割の分担", "![役割](images/role-split.png)\n\n図1：役割の分担"),
+            ("役割の分担", "<figure>\n<svg></svg>\n<figcaption>図1 役割の分担</figcaption>\n</figure>"),
+            ("役割の分担", "```mermaid\nflowchart LR\n  A --> B\n```\n\n図1：役割の分担"),
+            ("役割の分担", '<iframe src="%s"></iframe>\n\n役割の分担（4 枚目）' % url),
+            ("費用は 1.25", "![費用](images/cost.png)\n\n図1：費用は 1.25 倍"),
+            ("役割の分担", "> 総務が決め、各部が使う。\n\n役割の分担（社内規程より）"),
+        )
+        for ref, body in cases:
+            with self.subTest(body):
+                rc, out = self.check_body(body, ref, "Clippings")
+                self.assertEqual(rc, 0, out)
+                self.assertNotIn("figure-list", ids(out, "report"))
+                self.assertRegex(out, r"(?m)^report figures: 1$")
+
+    def test_a_caption_counts_next_to_every_way_to_embed(self):
+        for embed in ("![役割][split]", "![split]", "![[images/role.png]]", '{{< figure src="images/role.png" >}}',
+                      '{{< figure\n  src="images/role.png"\n>}}', "{% image images/role.png %}", "@[speakerdeck](abc123)", "https://example.com/deck",
+                      '<picture><source srcset="images/role.png"></picture>'):
+            with self.subTest(embed):
+                rc, out = self.check_body(embed + "\n\n図1：役割の分担\n\n[split]: images/role.png", "役割の分担")
+                self.assertEqual(rc, 0, out)
+                self.assertNotIn("figure-list", ids(out, "report"))
+        for mention in ("![役割][undefined]", "`![[images/role.png]]`", "[split]"):
+            with self.subTest(mention):
+                _, out = self.check_body(mention + "\n\n図1：役割の分担\n\n[split]: images/role.png", "役割の分担")
+                self.assertEqual(ids(out, "fail"), {"figures-zero"}, out)
+
+    def test_an_image_whose_local_file_is_missing_is_reported_and_still_counts(self):
+        # the build may put the file in place, so a missing one is a line to look at, not a failure
+        rc, out = self.check_body("![役割](images/role-split.png)")
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(re.findall(r"(?m)^report figure-file: '([^']+)'", out), ["images/role-split.png"])
+        os.mkdir(os.path.join(self.tmp, "images"))
+        self.write("images/role split.png", "x")
+        for body in ("![役割](images/role%20split.png)", "![役割](images/role%20split.png =250x)",
+                     "![役割 [図](1) 案](images/role%20split.png)", "![役割](images/role%20split\\.png)", '![役割](<images/role split.png> "題")',
+                     '<img src="images/role split.png">', "![役割][split]\n\n[split]: <images/role split.png>"):
+            with self.subTest(body):
+                _, out = self.check_body(body)
+                self.assertNotIn("figure-file", ids(out, "report"))
+
+    def test_an_image_left_open_does_not_stall_the_check(self):
+        doc = self.write("doc.md", "# 題\n\n## 1. 提言\n\n![役割](%s\n" % ("<x>" * 40))
+        cmd = [sys.executable, SCRIPT, "check", doc, "--outline", self.figure_outline("images/role-split.png")]
+        self.assertEqual(subprocess.run(cmd, capture_output=True, timeout=20).returncode, 1)
+
+    def test_embeds_that_name_no_local_file_get_no_missing_file_report(self):
+        for body in ("![役割](https://example.com/role.png)", "![役割](/images/role.png)", "![役割](data:image/png;base64,AAAA)",
+                     "<!-- html: parts/role.html -->", '<iframe src="https://example.com/"></iframe>',
+                     "```mermaid\nflowchart LR\n```", "<svg></svg>"):
+            with self.subTest(body):
+                _, out = self.check_body(body)
+                self.assertNotIn("figure-file", ids(out, "report"))
+
+
+class Trial(Base):
+    """`trial:` marks an outline nobody approved. It shows in every command's output and never counts as a yes."""
+
+    def trial(self, line="- trial: trying the flow on a sample post", name="outline-consult.md", approve=False):
+        path = self.outline(name, approve=approve)
+        self.edit(path, "- guide: none", "- guide: none\n" + line)
+        return path
+
+    def test_approve_refuses_a_trial_and_leaves_the_outline_as_it_is(self):
+        for line in ("- trial: trying the flow", "- trial:", "trial: trying the flow", "- Trial： trying the flow",
+                     "- **trial**: trying the flow", "-trial: trying the flow", "+ trial: trying the flow",
+                     "- `trial`: trying the flow", "- trial run: trying the flow"):
+            with self.subTest(line):
+                path = self.trial(line)
+                with open(path, encoding="utf-8") as f:
+                    before = f.read()
+                rc, out = run("approve", path)
+                self.assertEqual(rc, 1, out)
+                self.assertEqual(ids(out, "fail"), {"approval"})
+                with open(path, encoding="utf-8") as f:
+                    self.assertEqual(f.read(), before)
+
+    def test_a_trial_line_in_any_section_counts(self):
+        path = self.outline("outline-consult.md")
+        with open(path, "a", encoding="utf-8") as f:
+            f.write("\n## Applied from the guide\n\n- trial: trying the flow\n")
+        _, out = self.check("doc-pass.md", path)
+        self.assertEqual(ids(out, "fail"), {"approval"}, out)
+        rc, out = run("approve", path)
+        self.assertEqual(rc, 1, out)
+
+    def test_a_trial_fails_the_approval_and_the_rest_is_still_checked(self):
+        rc, out = self.check("doc-pass.md", self.trial())
+        self.assertEqual(rc, 1, out)
+        self.assertEqual(ids(out, "fail"), {"approval"})
+        self.assertRegex(out, r"(?m)^fail approval: unapproved trial")
+        self.assertIn("report figures: 2", out)
+
+    def test_an_approval_line_does_not_turn_a_trial_into_an_approval(self):
+        rc, out = self.check("doc-pass.md", self.trial(approve=True))
+        self.assertEqual(rc, 1, out)
+        self.assertRegex(out, r"(?m)^fail approval: unapproved trial")
+
+    def test_a_trial_does_not_exempt_a_document_without_figures(self):
+        path = self.trial()
+        with open(path, encoding="utf-8") as f:
+            text = re.sub(r"## Figures.*?(?=## Changes)", "", f.read(), flags=re.S)
+        self.write("outline-consult.md", text.replace("- guide: none", "- guide: none\n- figures: none (短い回答)"))
+        rc, out = self.check("doc-zero-figures.md", path)
+        self.assertEqual(ids(out, "fail"), {"approval", "figures-zero"})
+
+    def test_the_skeleton_says_it_is_a_trial(self):
+        doc = os.path.join(FIX, "doc-pass.md")
+        rc, out = run("skeleton", doc, "--outline", self.trial())
+        self.assertEqual(rc, 0, out)
+        self.assertIn("Unapproved trial", out)
+        _, out = run("skeleton", doc, "--outline", self.outline("outline-consult.md"))
+        self.assertNotIn("Unapproved trial", out)
+
+
 class Elements(Base):
     """Report lines for the rules of references/elements.md that can be counted: figure and table numbers, open-item
     markers, heading levels. They only report; a document that trips them still passes."""
@@ -587,7 +762,26 @@ class Skeleton(Base):
         self.assertIn("[clipping: 漏えいの原因の内訳（出典の表の切り抜き）]", out)
         self.assertIn("共有の保管庫を持つツールを、経理チームから入れることをお勧めします。", out)
         self.assertNotIn("共有の保管庫を持つパスワード管理ツールを経理チームから入れる", out)  # the outline's conclusion
-        self.assertNotIn("ご相談への回答です", out)  # the lead blockquote is not the lead paragraph
+        self.assertIn("> ご相談への回答です。", out)  # the opening is given whole, its blockquote included
+
+    def test_the_opening_is_printed_whole(self):
+        # an article that opens with a one-line quote: the facts the chapters rest on come in the paragraphs after it
+        opening = ("「昨日決めたことを、もう忘れています」\n\n朝の 9 時、画面にはそう出ていました。\n\n> 前日のメモの引用です。\n\n"
+                   "- 決めたことは 3 つ\n- 残っていたのは 1 つ\n\n<!-- 書き手のメモ -->\n\n原因は、メモをどこにも残していないことでした。\n")
+        doc = self.write("doc.md", "# 題\n\n%s\n## 1. 流れ\n\n本文の主張です。\n\n二段落目の説明です。\n" % opening)
+        rc, out = run("skeleton", doc, "--outline", self.outline("outline-inform.md"))
+        self.assertEqual(rc, 0, out)
+        for line in opening.splitlines():
+            if line and not line.startswith("<!--"):
+                self.assertIn(line, out)
+        self.assertNotIn("書き手のメモ", out)
+        self.assertNotIn("二段落目の説明です。", out)  # the chapters stay a skeleton
+
+    def test_a_planned_figure_named_only_in_text_is_not_listed(self):
+        doc = self.write("doc.md", "# 題\n\n## 1. 流れ\n\n本文の主張です。\n\n[planned figure, not made: img/flow.svg]\n")
+        rc, out = run("skeleton", doc, "--outline", self.outline("outline-inform.md"))
+        self.assertEqual(rc, 0, out)
+        self.assertNotIn("[figure:", out)
 
     def test_heading_inside_a_code_block_is_not_a_subsection(self):
         doc = self.write("doc.md", "# 題\n\n## 1. 流れ\n\n本文の主張です。\n\n```markdown\n### 例\n\n逆の推奨をする例文です。\n```\n")

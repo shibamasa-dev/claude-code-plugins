@@ -12,7 +12,7 @@ Layers marked (scan) are where `scan.py` prints something. Its output points at 
 |---|---|---|---|---|---|
 | 1 Reader and purpose | heavy | heavy | look | look | look |
 | 2 What is in it | heavy | look | skip | look | look |
-| 3 Facts and sources | heavy | heavy | skip (legal review is another job) | light: numbers and quotes only | look |
+| 3 Facts and sources | heavy | heavy | skip (legal review is another job) | look: numbers, quotes, and what the title, the headings and the conclusion claim | look |
 | 4 Structure | look | heavy | inverted | look | look |
 | 5 Paragraphs | look | look | skip | look | look |
 | 6 Names | heavy | heavy | inverted | look | look |

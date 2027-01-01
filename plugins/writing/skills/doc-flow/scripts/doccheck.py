@@ -17,14 +17,17 @@ callers and tests rely on; the text after the colon is for people.
 Exit status: 0 no failures, 1 at least one failure, 2 a file could not be read or the arguments are wrong.
 
 Fail ids: approval, outline, figures-zero, chapters.
-Report ids: chapter-wording, figure-list, conclusion-chapter, conclusion-first-chapter, changes-after-approval,
-prose-chars, tables, headings, figures, prose-per-figure; and, only when there is a finding, the rules of
+Report ids: chapter-wording, figure-list, figure-file, conclusion-chapter, conclusion-first-chapter,
+changes-after-approval, prose-chars, tables, headings, figures, prose-per-figure; and, only when there is a finding, the rules of
 references/elements.md that can be counted: heading-skip, open-items, xref-undefined, xref-duplicate; and
 conclusion-strength, when the paragraph holding the conclusion anchor drops a hedge the outline's conclusion has
 or adds a word of certainty it lacks (a prompt for step 7's comparison, not a judgment of the meaning).
 
 The optional `size: short` line takes part in the approval hash only when it is present, so an outline approved
 without it keeps its approval, and adding it after approval needs the gate again.
+
+A `trial:` line marks an outline nobody approved, for a trial run of the flow. While it is there, approve refuses the
+outline, check fails `approval` whatever approved: line the file holds, and skeleton says "Unapproved trial".
 
 Known types are the files in references/ other than argument-shapes.md, examples.md and elements.md; known shapes are the
 "## <name>: ..." headings of argument-shapes.md. A promoted reference is known as soon as it is added.
@@ -51,11 +54,13 @@ import argparse
 import contextlib
 import datetime
 import hashlib
+import html
 import json
 import os
 import re
 import sys
 import unicodedata
+import urllib.parse
 
 try:
     import fcntl
@@ -87,6 +92,8 @@ HEDGES = re.compile(r"可能性|見込|考えられ|と考え|だろう|でし�
                     r"\b(?:may|might|could|likely|probably|possibly|expect\w*|if|unless|suggests?)\b", re.I)
 STRONG = re.compile(r"必ず|確実|間違いなく|絶対|断言|唯一|べきです|べきである|すぐに|全社|全員|"
                     r"\b(?:always|certainly|definitely|guarantee\w*|must|never|only|immediately)\b", re.I)
+# Read with any list marker, space, bold or code marks, and as "trial run:", so a mark written loosely is not missed.
+TRIAL = re.compile(r"^[-*+_`\s]*trial(?:\s+run)?[*_`]*\s*:[*_`]*\s*(.*)$", re.I)
 APPROVED = re.compile(r"^approved:\s*(\d{4}-\d{2}-\d{2})\s+([0-9a-f]{12})\s*$", re.M)
 FENCE = re.compile(r"^\s*(`{3,}|~{3,})(.*)$")
 
@@ -188,13 +195,16 @@ def argument_hash(o):
 
 
 def parse_outline(text):
-    out = {"keys": {}, "chapters": [], "figures": [], "changes": [], "applied": []}
+    out = {"keys": {}, "chapters": [], "figures": [], "changes": [], "applied": [], "trial": None}
     section = None
     for raw in text.splitlines():
         line = raw.strip()
         if line.startswith("## "):
             section = line[3:].strip().lower()
             continue
+        trial = TRIAL.match(norm(line))  # in any section: a mark in the wrong place must not pass unseen
+        if trial:
+            out["trial"] = "unapproved trial (%s)" % (trial.group(1) or "no reason given")
         if section is None:
             m = re.match(r"^[-*]\s*([A-Za-z][A-Za-z ]*?)\s*:\s*(.*)$", line)
             if m:
@@ -345,14 +355,91 @@ def strip_fences(text):
 
 def standard_embeds(text):
     """Figures embedded the standard ways: Markdown images, <figure> blocks, <img>/<svg> outside a <figure>,
-    fenced mermaid blocks. Blockquotes are not counted (documents use them for leads and asides)."""
+    fenced mermaid blocks. Blockquotes are not counted (documents use them for leads and asides), nor is an image
+    written as inline code."""
     mermaid = mermaid_blocks(text)
-    prose = strip_fences(text)
+    prose = INLINE_CODE.sub("", strip_fences(text))
     figures = len(re.findall(r"<figure\b", prose, re.I))
     rest = re.sub(r"<figure\b.*?</figure>", "", prose, flags=re.I | re.S)
     images = len(re.findall(r"!\[[^\]]*\]\([^)]+\)", rest))
     loose = len(re.findall(r"<(?:img|svg)\b", rest, re.I))
     return mermaid + figures + images + loose
+
+
+# ---------- planned figures ----------
+
+# What shows something at its place in the document: a Markdown image, an HTML or JSX tag with attributes (not a link),
+# an include line, and the embed syntax of article platforms and site generators (![[file]], @[service](id),
+# {{< name >}}, {{ name(...) }}, {% name %}). A file name anywhere else is a mention.
+IMAGE = re.compile(r"!\[(?:[^\[\]]|\[(?:[^\[\]]|\[[^\[\]]*\])*\])*\]"
+                   r"\(((?:<[^>\n]*>|<(?![^>\n]*>)|[^()<]|\([^()]*\))*)\)")  # group 1: the target, with its title
+TAG = r"<(?!a\s)[A-Za-z][\w.-]*\s(?=[^>]*=)(?:\"[^\"]*\"|'[^']*'|[^>\"'])*>"
+PLATFORM = r"!\[\[[^\]]+\]\]|@\[[^\]]*\]\([^)]*\)|\{\{[\s\S]*?\}\}|\{%[\s\S]*?%\}"
+EMBED = re.compile(IMAGE.pattern + "|" + TAG + "|" + PLATFORM, re.I)
+IMAGE_REF = re.compile(r"!\[([^\]]*)\](?:\[([^\]]*)\])?(?![\[(])")  # ![alt][id] or ![id]
+LINK_DEF = re.compile(r"^ {0,3}\[([^\]]+)\]:\s*(?:<([^>\n]*)>|(\S+))", re.M)
+BARE_URL = re.compile(r"^[ \t]*<?(https?://[^\s>]+)>?[ \t]*$", re.M)  # alone on its line: platforms turn it into an embed
+# A planned figure named by its file or URL, not by its caption
+FILE_REF = re.compile(r"://|\.(?:png|jpe?g|gif|svg|webp|avif|html?|pdf|mp4|webm|mov)$|/[^/\s]+\.[a-z]\w*$", re.I)
+# Captioned too, besides element_lines' objects and reference-style images
+FRAME = re.compile(r"^[ \t]*>|<(?:iframe|video|audio|object|embed|picture)\b|" + PLATFORM + "|" + BARE_URL.pattern,
+                   re.I | re.M)
+
+
+def image_refs(text, whole):
+    """(alt, target) of the reference-style images in text; the targets may be defined anywhere in the document."""
+    targets = {i.lower(): angled or url for i, angled, url in LINK_DEF.findall(strip_fences(whole))}
+    found = ((m.group(1), targets.get((m.group(2) or m.group(1)).lower())) for m in IMAGE_REF.finditer(text))
+    return [(alt, url) for alt, url in found if url]
+
+
+def captions(text, whole):
+    """Text that names a figure: the lines next to one (an image, a table, a code block, a frame, an embed, a quoted
+    excerpt), and the text of <figure> and caption elements."""
+    lines, objects = element_lines(text)
+    bare = [INLINE_CODE.sub("", line) for line in lines]
+    objects = [o or bool(image_refs(line, whole)) for o, line in zip(objects, bare)]
+    prose = "\n".join(bare)
+    for m in FRAME.finditer(prose):  # an embed may run over several lines
+        for i in range(prose.count("\n", 0, m.start()), prose.count("\n", 0, m.end()) + 1):
+            objects[i] = True
+    near = [line for i, line in enumerate(lines)
+            if line.strip() and (objects[i] or any(objects[j] for j in neighbors(lines, objects, i)))]
+    joined = "\n".join(lines)
+    near += re.findall(r"<figure\b.*?</figure>", joined, re.I | re.S)
+    return near + [m.group(2) for m in HTML_CAPTION.finditer(joined)]
+
+
+def shows(ref, text, whole):
+    """Whether text (the document `whole`, or a chapter of it) shows the figure the outline plans as ref. A name in
+    running text, in a link or in code does not count; a caption counts only next to what it names."""
+    prose = INLINE_CODE.sub("", strip_fences(text))
+    marks = [m.group(0) for m in EMBED.finditer(prose)] + INCLUDE.findall(prose) + BARE_URL.findall(prose)
+    marks += [part for image in image_refs(prose, whole) for part in image]
+    if any(ref in mark or ref in urllib.parse.unquote(mark) for mark in marks):
+        return True
+    return not FILE_REF.search(ref) and any(ref in caption for caption in captions(text, whole))
+
+
+def missing_files(text, folder):
+    """Images whose relative path names no file next to the document. Only reported: the build may put the file in
+    place. Nothing is said about what names no local file by itself: a URL, a data: URI, a path from the site's root,
+    an include line (the build resolves it), a frame, an inline <svg> or a mermaid block."""
+    prose = INLINE_CODE.sub("", strip_fences(text))
+    paths = [m.group(1).strip() for m in IMAGE.finditer(prose)]
+    paths = [p[1:p.index(">")] if p.startswith("<") and ">" in p else re.sub(r"\s+(?:[\"'(]|=\d*x).*$", "", p, flags=re.S)
+             for p in paths]
+    paths += [url for _, url in image_refs(prose, text)]
+    paths += [m.group(2) for m in re.finditer(r"<img\b[^>]*?\ssrc\s*=\s*([\"'])(.*?)\1", prose, re.I)]
+    out = []
+    for path in dict.fromkeys(paths):
+        local = html.unescape(re.sub(r"\\([!-/:-@\[-`{-~])", r"\1", path))
+        local = urllib.parse.unquote(re.sub(r"[?#].*$", "", local))
+        if not local or re.match(r"[A-Za-z][A-Za-z0-9+.-]*:|[/{]", local):
+            continue
+        if not os.path.isfile(os.path.join(folder, path)) and not os.path.isfile(os.path.join(folder, local)):
+            out.append(("figure-file", "'%s' is embedded, and no such file is next to the document" % path))
+    return out
 
 
 DELIMITER_CELL = re.compile(r"^:?-+:?$")
@@ -537,6 +624,10 @@ def cmd_approve(args):
         for p in probs:
             print("fail outline: %s" % p)
         return 1
+    if o["trial"]:
+        print("fail approval: %s: an outline with a trial: line is not approved. When the user has said yes to this "
+              "outline, take the line out and run approve again" % o["trial"])
+        return 1
     date = args.date or datetime.date.today().isoformat()
     line = "approved: %s %s" % (date, argument_hash(o))
     if APPROVED.search(text):
@@ -570,8 +661,11 @@ def cmd_check(args):
     fails, reports = [], []
 
     m = APPROVED.search(otext)
-    approved = bool(m) and m.group(2) == argument_hash(o)
-    if not m:
+    approved = bool(m) and m.group(2) == argument_hash(o) and not o["trial"]
+    if o["trial"]:
+        fails.append(("approval", "%s: nobody approved this outline, and the document is not one to send"
+                      % o["trial"]))
+    elif not m:
         fails.append(("approval", "the outline has no approved: line (run approve after the user says yes)"))
     elif not approved:
         fails.append(("approval", "the argument changed after approval on %s (shape, question, reader, scope, "
@@ -580,8 +674,7 @@ def cmd_check(args):
     for p in outline_problems(o):
         fails.append(("outline", p))
 
-    prose = strip_fences(dtext)
-    found = [f for f in o["figures"] if f["ref"] and f["ref"] in prose]
+    found = [f for f in o["figures"] if f["ref"] and shows(f["ref"], dtext, dtext)]
     embeds = standard_embeds(dtext)
     figures = len(found) if found else embeds
     if figures == 0 and not (figures_none(o) and approved):
@@ -614,6 +707,7 @@ def cmd_check(args):
             elif conclusion_strength(k.get("conclusion", ""), para):
                 reports.append(("conclusion-strength", conclusion_strength(k.get("conclusion", ""), para)))
 
+    reports += missing_files(dtext, os.path.dirname(os.path.abspath(args.document)))
     reports += heading_skips(dtext) + open_items(dtext) + xref_problems(dtext)
     reports.append(("changes-after-approval", str(len(o["changes"]))))
     chars = prose_chars(dtext)
@@ -698,13 +792,16 @@ def cmd_skeleton(args):
         return 2
     k = o["keys"]
     out = ["# %s" % (title or front_title), "", "Reader: %s" % k.get("reader", ""),
-           "After reading: %s" % k.get("after reading", ""), ""]
+           "After reading: %s" % k.get("after reading", "")]
+    out += [o["trial"][0].upper() + o["trial"][1:], ""] if o["trial"] else [""]
     for i, ch in enumerate(chapters):
         if i:
             out.append("## %s" % ch["heading"] + (" (full text)" if i in full else ""))
         raw = "\n".join(ch["lines"])
-        listed = [f for f in o["figures"] if f["ref"] and f["ref"] in strip_fences(raw)]
-        if i in full:  # the body as written, without writer comments; listed figures still named
+        listed = [f for f in o["figures"] if f["ref"] and shows(f["ref"], raw, dtext)]
+        # As written, without writer comments, and listed figures still named. The opening is always given whole:
+        # the chapters rest on the facts it states.
+        if i in full or not i:
             out.append(re.sub(r"<!--.*?-->", "", raw, flags=re.S).strip())
             out += ["[%s: %s]" % (f["kind"], f["what"] or f["ref"]) for f in listed] + [""]
             continue
