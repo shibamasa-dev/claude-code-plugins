@@ -254,6 +254,7 @@ row "inside bash -c '...'" "$(pre c7 Bash "$(bash_in "bash -c 'gh pr merge 26 -R
 row 'inside ( ... )' "$(pre c7 Bash "$(bash_in '(cd . && gh pr merge 26 -R O/R)')")" deny
 row 'inside (( ... ); ...), a subshell in a subshell' "$(pre c7 Bash "$(bash_in '((gh pr merge 26 -R O/R); true)')")" deny
 row 'between quoted (( and ))' "$(pre c7 Bash "$(bash_in "echo '(('; gh pr merge 26 -R O/R; echo '))'")")" deny
+row 'bash -c between quoted (( and ))' "$(pre c7 Bash "$(bash_in "echo '(('; bash -c 'gh pr merge 26 -R O/R'; echo '))'")")" deny
 row 'gh pr merge continued with a trailing \\' "$(pre c7 Bash "$(bash_in $'gh pr merge 26 \\\n  -R O/R')")" deny
 row 'gh pr merge after a newline' "$(pre c7 Bash "$(bash_in $'git fetch\ngh pr merge 26 -R O/R')")" deny
 # The repo, number and branch as the shell would pass them to gh: variables set in the same command

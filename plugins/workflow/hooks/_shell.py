@@ -38,6 +38,7 @@ _NAME_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 _APPEND_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*(?:\[[^\]]*\]\+?|\+)=")  # N+=x, N[0]=x
 _ARITH_SET_RE = re.compile(r"([A-Za-z_]\w*)\s*(?:\+\+|--|(?:<<|>>|[-+*/%&|^])?=(?!=))|(?:\+\+|--)\s*([A-Za-z_]\w*)")
 _PIPE_RE = re.compile(r"(?<!\|)\|(?!\|)")
+_SHELLS = ("sh", "bash", "zsh", "dash")
 _LITERAL_DOLLAR = "\ue000"  # stands for a $ inside single quotes, which the shell does not expand
 _KEYWORDS = {"!", "{", "}", "if", "then", "else", "elif", "do", "while", "until", "time"}
 
@@ -314,7 +315,8 @@ def commands(command, exes, cwd=None, _depth=0, _vars=None):
     are expanded with (without the assignments in front of the call itself: the shell expands the words first). Both hold
     each value as it was when it was assigned (`A=$N; N=6` leaves A alone). A variable whose value cannot be told is left
     out, so it stays as written: one set by a builtin such as read, in a pipeline or in arithmetic, or changed by the loop
-    around the call. An assignment in a branch that does not run (`false && N=6`) is still taken as run.
+    around the call. Still read wrongly: an assignment in a branch that does not run (`false && N=6`) is taken as run, and
+    `"$((N++))"` in double quotes or >>= |= &= in (( )) leave the old value.
 
     Heredoc bodies are pulled out before lexing (so a ' or # in the body cannot break it). stdin is the index of the
     heredoc passed to that call with `<<`. cwd is the directory that it runs in (follows earlier `cd`s; None if unknown).
@@ -325,6 +327,7 @@ def commands(command, exes, cwd=None, _depth=0, _vars=None):
         return []
     toks, docs = lexed
     cmds, cur, piped = [], [], set()  # piped: indexes in cmds of the commands next to a |
+    names = {*exes, *_SHELLS}
     arith, depth = None, 0  # where in cmds an open (( started, and how many of its "(" are open
     for t in toks:
         if t and set(t) <= set(";&|()\n"):
@@ -335,7 +338,7 @@ def commands(command, exes, cwd=None, _depth=0, _vars=None):
             left = depth - t.count(")")
             if arith is not None and left < 2:
                 # (( ... )) is arithmetic; ((a); b) is a subshell in a subshell, and a quoted '((' is neither
-                if left <= 0 and "))" in t and not any(os.path.basename(w) in exes for x in cmds[arith:] for w in x):
+                if left <= 0 and "))" in t and not any(os.path.basename(w) in names for x in cmds[arith:] for w in x):
                     cmds[arith:] = [["let", *x] if isinstance(x, list) else x for x in cmds[arith:]]
                 arith = None
             depth = left + t.count("(")
@@ -413,7 +416,7 @@ def commands(command, exes, cwd=None, _depth=0, _vars=None):
         env = now
         exe = os.path.basename(rest[0])
         k = next((j for j, a in enumerate(rest[1:], 1) if SHELL_C_RE.fullmatch(a)), None)
-        if exe in ("sh", "bash", "zsh", "dash") and k and _depth < 3:
+        if exe in _SHELLS and k and _depth < 3:
             k += 1 if rest[k + 1:k + 2] == ["--"] else 0  # sh -c -- '...'
             if k + 1 < len(rest):
                 # "..." is expanded by this shell, '...' by the child, which has only the exported variables
