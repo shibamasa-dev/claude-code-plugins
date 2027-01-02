@@ -197,6 +197,7 @@ read_as() {
 }
 V='gh issue view "$N" -R O/R'
 row 'a copy of a variable' "$(read_as "N=5; M=\$N; ${V/N/M}")" 5
+row 'a copy made by the export that sets the variable: the value before it' "$(read_as "export N=5 M=\$N; ${V/N/M}")" none
 row 'a loop that leaves the variable alone' "$(read_as "N=5; for i in 1 2; do $V; done")" 5
 # Which value the call gets is not sure: the variable is named again, in whatever way, so it stays as written
 row 'N assigned twice' "$(read_as "N=5; N=6; $V")" none

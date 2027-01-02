@@ -327,10 +327,11 @@ def commands(command, exes, cwd=None, _depth=0, _vars=None, _unsure=frozenset())
             cwd = dirs.pop() if dirs and not _no_redirects(c[1:]) else None
             continue
         if c and c[0] == "export":
+            before = sure(exported)  # the shell expands every argument before export sets any of them
             for t in c[1:]:
                 m = ASSIGN_RE.match(t)
                 if m:
-                    exported[m.group(1)] = expand(m.group(2), sure(exported))
+                    exported[m.group(1)] = expand(m.group(2), before)
             continue
         env, rest, chdir = unwrap(c)
         now = dict(exported)
