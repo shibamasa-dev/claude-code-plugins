@@ -219,6 +219,8 @@ yes|N is made readonly, its value kept|N=5; readonly N; $V
 yes|N is set by declare|declare N=5; $V
 yes|N is counted up only after the call|N=5; $V; ((N++))
 yes|N is compared in arithmetic|N=5; ((N < 7)) && $V
+no|N is shifted|N=5; ((N<<=1)); $V
+no|N is appended to by declare|N=5; declare N+=1; $V
 no|N is set by a C-style for|N=5; for ((N=6; N<9; N++)); do $V; done
 yes|((N=6)) in quoted text|N=5; echo "((N=6))"; $V
 yes|a case pattern inside a subshell|(N=5; case x in a) : ;; esac; $V)
@@ -251,6 +253,7 @@ row 'GH_REPO exported on an earlier line' "$(pre c7 Bash "$(bash_in 'export GH_R
 row "inside bash -c '...'" "$(pre c7 Bash "$(bash_in "bash -c 'gh pr merge 26 -R O/R'")")" deny
 row 'inside ( ... )' "$(pre c7 Bash "$(bash_in '(cd . && gh pr merge 26 -R O/R)')")" deny
 row 'inside (( ... ); ...), a subshell in a subshell' "$(pre c7 Bash "$(bash_in '((gh pr merge 26 -R O/R); true)')")" deny
+row 'between quoted (( and ))' "$(pre c7 Bash "$(bash_in "echo '(('; gh pr merge 26 -R O/R; echo '))'")")" deny
 row 'gh pr merge continued with a trailing \\' "$(pre c7 Bash "$(bash_in $'gh pr merge 26 \\\n  -R O/R')")" deny
 row 'gh pr merge after a newline' "$(pre c7 Bash "$(bash_in $'git fetch\ngh pr merge 26 -R O/R')")" deny
 # The repo, number and branch as the shell would pass them to gh: variables set in the same command

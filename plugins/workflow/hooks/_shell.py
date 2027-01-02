@@ -36,7 +36,7 @@ _SETTERS = {"read", "unset", "mapfile", "readarray", "getopts"}
 _DECLARERS = {"export", "declare", "typeset", "local", "readonly"}  # NAME=value sets it; a bare NAME keeps its value
 _NAME_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 _APPEND_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*(?:\[[^\]]*\]\+?|\+)=")  # N+=x, N[0]=x
-_ARITH_SET_RE = re.compile(r"([A-Za-z_]\w*)\s*(?:\+\+|--|[-+*/%]?=(?!=))|(?:\+\+|--)\s*([A-Za-z_]\w*)")
+_ARITH_SET_RE = re.compile(r"([A-Za-z_]\w*)\s*(?:\+\+|--|(?:<<|>>|[-+*/%&|^])?=(?!=))|(?:\+\+|--)\s*([A-Za-z_]\w*)")
 _PIPE_RE = re.compile(r"(?<!\|)\|(?!\|)")
 _LITERAL_DOLLAR = "\ue000"  # stands for a $ inside single quotes, which the shell does not expand
 _KEYWORDS = {"!", "{", "}", "if", "then", "else", "elif", "do", "while", "until", "time"}
@@ -334,7 +334,8 @@ def commands(command, exes, cwd=None, _depth=0, _vars=None):
             cur = []
             left = depth - t.count(")")
             if arith is not None and left < 2:
-                if left <= 0 and "))" in t:  # (( ... )) is arithmetic; ((a); b) is a subshell in a subshell
+                # (( ... )) is arithmetic; ((a); b) is a subshell in a subshell, and a quoted '((' is neither
+                if left <= 0 and "))" in t and not any(os.path.basename(w) in exes for x in cmds[arith:] for w in x):
                     cmds[arith:] = [["let", *x] if isinstance(x, list) else x for x in cmds[arith:]]
                 arith = None
             depth = left + t.count("(")
@@ -383,6 +384,8 @@ def commands(command, exes, cwd=None, _depth=0, _vars=None):
                 m = ASSIGN_RE.match(t)
                 if m:
                     exported[m.group(1)] = expand(m.group(2), exported)
+                elif "=" in t:  # N+=x, N[0]=x
+                    exported = _without(exported, _written([c[0], t]))
                 if c[0] == "export" or "-x" in c:
                     passed.add(m.group(1) if m else t)
             continue
