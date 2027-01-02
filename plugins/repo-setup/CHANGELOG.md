@@ -2,6 +2,14 @@
 
 Change history of the repo-setup plugin (named devtools up to 0.2.2). Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the `version` in plugin.json.
 
+## [0.19.1] - 2027-01-02
+
+### Changed
+- codebase-doctor: verification layer 6 (feedback loop) is covered when CI runs the repo's checks on every change. Missing agent permissions, or an install that ignores the lock, no longer make the layer missing; they stay findings of their own checks (#191).
+
+### Fixed
+- codebase-doctor: the layer section says when a layer is covered and when it is missing, so runs that see the same facts give the same verdict. A layer is judged by what is wired; one only suspected to be broken stays covered, marked `not confirmed by a run`, and one the doctor ran and saw unable to run is missing. There is no partial state (#191).
+
 ## [0.19.0] - 2027-01-02
 
 ### Added
