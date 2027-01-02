@@ -60,6 +60,7 @@ row 'gh: --body-file has markers' "$(pre a Bash "$(bash_in 'gh pr create -R O/R 
 row 'gh: --body-file lacks markers' "$(pre a Bash "$(bash_in 'cd . && gh pr create -R O/R -t t -F body-ng.md')")" deny
 # The path as the shell would pass it to gh: a variable set in the same command, and ~ (HOME is $T here)
 row 'gh: --body-file $S/..., S set in the command, has markers' "$(pre a Bash "$(bash_in "S=$T; gh pr create -R O/R -t t --body-file \"\$S/body-ok.md\"")")" allow
+row 'gh: --body-file $S, S built from its own value' "$(pre a Bash "$(bash_in "S=$T; S=\$S/body-ok.md; gh pr create -R O/R -t t --body-file \$S")")" allow
 row 'gh: --body-file ~/... has markers' "$(pre a Bash "$(bash_in 'cd / && gh pr create -R O/R -t t --body-file ~/body-ok.md')")" allow
 # says <text> <command>: whether the hook denies the command with a reason that contains text
 says() { case "$(ev PreToolUse a Bash "$(bash_in "$2")")" in *'"deny"'*"$1"*) echo said ;; *) echo silent ;; esac; }
@@ -183,6 +184,12 @@ row 'gh issue view with the number in a variable confirms #5' "$(pre c4d $MERGE 
 mk c4e "$OK_BODY" 23
 post c4e Bash "$(bash_in 'R=O/R; gh issue edit 5 --repo $R --body-file r.md')" "$(bash_out 'https://github.com/O/R/issues/5')" >/dev/null
 row 'gh issue edit with the repo in a variable records #5' "$(pre c4e $MERGE "$(mi 23)")" allow
+# A variable keeps the value it had when it was assigned: this reads issue 5, not 6
+for i in 5 6; do
+  mk "c4g$i" "${OK_BODY/Closes #5/Closes #$i}" 23
+  post "c4g$i" Bash "$(bash_in 'N=5; ISSUE=$N; N=6; gh issue view "$ISSUE" -R O/R')" "$(bash_out $'title: x\n--\nbody\n\n## Result\nok')" >/dev/null
+done
+row 'a copy of a variable changed later confirms #5/not #6' "$(pre c4g5 $MERGE "$(mi 23)")/$(pre c4g6 $MERGE "$(mi 23)")" allow/deny
 post c4f Bash "$(bash_in "B=feat; gh pr create -R O/R -H \$B -t t -b '$OK_BODY'")" "$(bash_out 'https://github.com/O/R/pull/23')" >/dev/null
 row 'created with the head in a variable, merged by branch name' "$(pre c4f Bash "$(bash_in 'gh pr merge feat -R O/R')")" deny
 mk c5 $'Refs #5\nArch-Review: not-needed — x' 24
@@ -212,6 +219,7 @@ row 'the repo in a variable set in the command (--repo $R)' "$(pre c7 Bash "$(ba
 row 'the repo in a variable set in the command (GH_REPO=$R)' "$(pre c7 Bash "$(bash_in 'R=O/R; GH_REPO=$R gh pr merge 26')")" deny
 row 'the same through gh api with {owner}/{repo}' "$(pre c7 Bash "$(bash_in 'R=O/R; GH_REPO=$R gh api -X PUT repos/{owner}/{repo}/pulls/26/merge')")" deny
 row 'the PR number in a variable set in the command' "$(pre c7 Bash "$(bash_in 'N=26; gh pr merge "$N" -R O/R')")" deny
+row 'a variable copied inside bash -c from one set outside' "$(pre c7 Bash "$(bash_in "export N=26; bash -c 'M=\$N; gh pr merge \$M -R O/R'")")" deny
 row 'the repo in a variable set elsewhere names no PR' "$(pre c7 Bash "$(bash_in 'gh pr merge 26 --repo $ELSEWHERE')")" allow
 row 'command -v gh does not run gh' "$(pre c7 Bash "$(bash_in 'command -v gh && echo ok')")" allow
 

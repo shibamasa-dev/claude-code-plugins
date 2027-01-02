@@ -27,7 +27,7 @@ import time
 from datetime import datetime
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from _shell import BRANCH_SUBST_RE, HEREDOC_MARK_RE, commands  # noqa: E402
+from _shell import BRANCH_SUBST_RE, HEREDOC_MARK_RE, commands, expand  # noqa: E402
 from _state import state_dir  # noqa: E402
 
 STATE_DIR = state_dir("dev-flow-gate")
@@ -332,25 +332,11 @@ def parse_api_args(args):
     return endpoint, opts
 
 
-def expand(text, env):
-    """text with the variables this command assigned itself (call["vars"]) filled in (`R=o/r; gh api repos/$R/pulls`).
-    Others stay."""
-    for _ in range(3):  # a value may name another variable
-        new = re.sub(r"\$(?:\{(\w+)\}|(\w+))", lambda m: env.get(m.group(1) or m.group(2), m.group(0)), text)
-        if new == text:
-            break
-        text = new
-    return text
-
-
 def named_repo(call, opts=None):
     """The repo a gh call names itself: -R / --repo in opts (see parse_args), else GH_REPO set for it, else the inherited
     one. None when it names none (gh then takes origin). A variable set elsewhere stays as written, so it matches no repo."""
-    for r in (opt(opts or {}, "-R", "--repo"), call["env"].get("GH_REPO"), os.environ.get("GH_REPO")):
-        r = expand(r or "", call["vars"])
-        if r:
-            return r
-    return None
+    return (expand(opt(opts or {}, "-R", "--repo") or "", call["vars"]) or call["env"].get("GH_REPO")
+            or os.environ.get("GH_REPO") or None)
 
 
 def api_request(call):
