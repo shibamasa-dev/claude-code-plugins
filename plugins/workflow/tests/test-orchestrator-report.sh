@@ -90,6 +90,8 @@ row 'same PR twice in one session: told the first time only' \
   "$([ "$first $second" = 'inject none' ] && echo ok || echo "bad")" ok
 row 'gh issue close -c <comment> before the number' \
   "$(bash_post s-c4 "$T/repo" "gh issue close -c done 12 -R o/r" '')" inject
+row 'gh issue close with the repo in a variable set in the command' \
+  "$(bash_post s-c4b "$T/other" 'R=o/r; gh issue close 12 --repo $R' '')" inject
 row 'a connector update_pull_request that failed (is_error)' \
   "$(post s-c5 "$T/repo" mcp__github__update_pull_request '{"owner":"o","repo":"r","pullNumber":7,"title":"x"}' '{"is_error":true,"content":"MCP error: not found"}')" none
 out=$(python3 - "$T/repo" <<'PY2' | python3 "$HOOK"

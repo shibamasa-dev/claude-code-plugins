@@ -258,10 +258,25 @@ def lex(command):
         return None
 
 
-def commands(command, exes, cwd=None, _depth=0):
+def expand(text, env):
+    """text with the variables in env (the ones the command assigned itself) filled in. Others stay as written."""
+    return re.sub(r"\$(?:\{(\w+)\}|(\w+))", lambda m: env.get(m.group(1) or m.group(2), m.group(0)), text)
+
+
+def _ambiguous(toks):
+    """Names that the command assigns and writes bare (not as $N) somewhere else too: a second N=, read N, for N in,
+    N+=1, ((N++)), ... Which value a call gets is then not worked out. A word that only looks like one counts as well."""
+    text = "\n".join(toks)
+    return {n for n in (m.group(1) for m in map(ASSIGN_RE.match, toks) if m)
+            if len(re.findall(r"(?<![\w$./-])(?<!\$\{)%s(?!\w)" % n, text)) > 1}
+
+
+def commands(command, exes, cwd=None, _depth=0, _vars=None, _unsure=frozenset()):
     """Return the calls to the executables in `exes` (basenames) in a Bash command as
-    [{"exe", "args", "env", "vars", "stdin", "docs", "cwd"}]. env is what the call runs with; vars is what its arguments
-    are expanded with (without the assignments in front of the call itself: the shell expands the words first).
+    [{"exe", "args", "env", "vars", "sure", "stdin", "docs", "cwd"}]. env is what the call runs with; vars is what its
+    arguments are expanded with (without the assignments in front of the call itself: the shell expands the words first);
+    sure is vars without the _ambiguous() names. A value copied from another variable is filled in when it is assigned,
+    and only from a sure one.
 
     Heredoc bodies are pulled out before lexing (so a ' or # in the body cannot break it). stdin is the index of the
     heredoc passed to that call with `<<`. cwd is the directory that it runs in (follows earlier `cd`s; None if unknown).
@@ -280,7 +295,11 @@ def commands(command, exes, cwd=None, _depth=0):
         else:
             cur.append(t)
     cmds.append(cur)
-    out, exported = [], {}
+    out, exported = [], dict(_vars or {})
+    unsure = _ambiguous(toks) | _unsure
+
+    def sure(variables):
+        return {k: v for k, v in variables.items() if k not in unsure}
     dirs, saved = [], []  # the pushd stack; (cwd, stack) saved at each "(" and restored at its ")"
     for c in cmds:
         if isinstance(c, list):
@@ -308,30 +327,31 @@ def commands(command, exes, cwd=None, _depth=0):
             cwd = dirs.pop() if dirs and not _no_redirects(c[1:]) else None
             continue
         if c and c[0] == "export":
+            before = sure(exported)  # the shell expands every argument before export sets any of them
             for t in c[1:]:
                 m = ASSIGN_RE.match(t)
                 if m:
-                    exported[m.group(1)] = m.group(2)
+                    exported[m.group(1)] = expand(m.group(2), before)
             continue
         env, rest, chdir = unwrap(c)
+        now = dict(exported)
+        for k, v in env.items():
+            now[k] = expand(v, sure(now))
         here = cwd if chdir is None else resolve_dir(chdir, cwd)  # env -C <dir> runs it there (unknown: None)
         if chdir == _UNKNOWN_DIR and rest and os.path.basename(rest[0]) not in exes:
             # env options that could not be read for sure: the command is the next word naming a watched executable
             k = next((j for j, t in enumerate(rest) if os.path.basename(t) in exes), None)
             rest = rest[k:] if k is not None else rest
         if not rest:
-            exported.update(env)  # a line with only `A=B` sets a shell variable (passed to children if the name was exported)
+            exported = now  # a line with only `A=B` sets a shell variable (passed to children if the name was exported)
             continue
-        env = {**exported, **env}
+        env = now
         exe = os.path.basename(rest[0])
         k = next((j for j, a in enumerate(rest[1:], 1) if SHELL_C_RE.fullmatch(a)), None)
         if exe in ("sh", "bash", "zsh", "dash") and k and _depth < 3:
             k += 1 if rest[k + 1:k + 2] == ["--"] else 0  # sh -c -- '...'
             if k + 1 < len(rest):
-                for call in commands(rest[k + 1], exes, here, _depth + 1):
-                    call["env"] = {**env, **call["env"]}
-                    call["vars"] = {**env, **call["vars"]}
-                    out.append(call)
+                out += commands(rest[k + 1], exes, here, _depth + 1, env, unsure)
             continue
         if exe not in exes:
             continue
@@ -342,6 +362,6 @@ def commands(command, exes, cwd=None, _depth=0):
                 stdin = int(m.group(1))
             else:
                 args.append(a)
-        out.append({"exe": exe, "args": args, "env": env, "vars": dict(exported), "stdin": stdin,
-                    "docs": docs, "cwd": here})
+        out.append({"exe": exe, "args": args, "env": env, "vars": dict(exported), "sure": sure(exported),
+                    "stdin": stdin, "docs": docs, "cwd": here})
     return out

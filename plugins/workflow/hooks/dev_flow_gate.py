@@ -27,7 +27,7 @@ import time
 from datetime import datetime
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from _shell import BRANCH_SUBST_RE, HEREDOC_MARK_RE, commands  # noqa: E402
+from _shell import BRANCH_SUBST_RE, HEREDOC_MARK_RE, commands, expand  # noqa: E402
 from _state import state_dir  # noqa: E402
 
 STATE_DIR = state_dir("dev-flow-gate")
@@ -332,15 +332,11 @@ def parse_api_args(args):
     return endpoint, opts
 
 
-def expand(text, env):
-    """text with the variables this command assigned itself (call["vars"]) filled in (`R=o/r; gh api repos/$R/pulls`).
-    Others stay."""
-    for _ in range(3):  # a value may name another variable
-        new = re.sub(r"\$(?:\{(\w+)\}|(\w+))", lambda m: env.get(m.group(1) or m.group(2), m.group(0)), text)
-        if new == text:
-            break
-        text = new
-    return text
+def named_repo(call, opts=None):
+    """The repo a gh call names itself: -R / --repo in opts (see parse_args), else GH_REPO set for it, else the inherited
+    one. None when it names none (gh then takes origin). A variable set elsewhere stays as written, so it matches no repo."""
+    return (expand(opt(opts or {}, "-R", "--repo") or "", call["sure"]) or call["env"].get("GH_REPO")
+            or os.environ.get("GH_REPO") or None)
 
 
 def api_request(call):
@@ -403,7 +399,7 @@ def api_call(call, cwd):
     if not req:
         return None
     here = call["cwd"]
-    named = req["repo"] if req["repo"] is not None else (call["env"].get("GH_REPO") or os.environ.get("GH_REPO"))
+    named = req["repo"] if req["repo"] is not None else named_repo(call)
     repo = (named if named is not None else (repo_from_cwd(here) if here else None)) or None
     if req["pulls"] and req["method"] == "POST":
         params, body, path = api_params(req, call, here or cwd)
@@ -443,20 +439,20 @@ def gh_calls(command, cwd):
         if len(pos) < 2:
             continue
         here = call["cwd"]
-        repo = (opt(opts, "-R", "--repo") or call["env"].get("GH_REPO") or os.environ.get("GH_REPO")
-                or (repo_from_cwd(here) if here else None))
+        named = named_repo(call, opts)
+        repo = named or (repo_from_cwd(here) if here else None)
+        sel = expand(pos[2], call["sure"]) if len(pos) > 2 else None  # the PR or issue: a number, a URL or a branch
         if pos[0] == "pr" and pos[1] == "create":
+            head = expand(opt(opts, "-H", "--head") or "", call["sure"]) or None
             out.append(("pr_create", {"repo": repo, "body": gh_body(opts, here or cwd, call),
-                                      "head": opt(opts, "-H", "--head") or (branch_from_cwd(here) if here else None),
+                                      "head": head or (branch_from_cwd(here) if here else None),
                                       # What the call itself names (None: gh takes origin / the checked-out branch)
-                                      "cwd": here, "head_named": opt(opts, "-H", "--head"),
+                                      "cwd": here, "head_named": head,
                                       "body_file": body_file_of(opts, here or cwd, call),
-                                      "repo_named": (opt(opts, "-R", "--repo") or call["env"].get("GH_REPO")
-                                                     or os.environ.get("GH_REPO"))}))
+                                      "repo_named": named}))
         elif pos[0] == "pr" and pos[1] == "merge":
-            out.append(("pr_merge", {"repo": repo, "selector": pos[2] if len(pos) > 2 else None, "cwd": here}))
-        elif pos[0] == "issue" and pos[1] in ("edit", "view") and len(pos) > 2:
-            sel = pos[2]
+            out.append(("pr_merge", {"repo": repo, "selector": sel, "cwd": here}))
+        elif pos[0] == "issue" and pos[1] in ("edit", "view") and sel:
             um = re.fullmatch(r"https://github\.com/([\w.-]+/[\w.-]+)/issues/(\d+)", sel)
             if um:
                 ref = f"{um.group(1)}#{um.group(2)}".lower()

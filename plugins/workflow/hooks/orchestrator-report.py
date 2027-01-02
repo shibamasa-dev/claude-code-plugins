@@ -85,8 +85,7 @@ def targets_from_bash(cmd, cwd, tr):
     out = []
     for call, pos, opts in calls:
         here = call["cwd"] or cwd
-        repo = (dfg.opt(opts, "-R", "--repo") or call["env"].get("GH_REPO") or os.environ.get("GH_REPO")
-                or (dfg.repo_from_cwd(here) if here else None))
+        repo = dfg.named_repo(call, opts) or (dfg.repo_from_cwd(here) if here else None)
         sel = pos[2] if len(pos) > 2 else None
         if pos[0] == "pr":
             if pos[1] == "create":
