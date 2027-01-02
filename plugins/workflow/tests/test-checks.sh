@@ -225,6 +225,9 @@ edit one
 row 'cd to a variable' "$(create e1 "cd \"\$DIR\" && gh pr create --title t --body '$OK_BODY'")" unresolved
 row 'gh -R names another repo' "$(create e2 "gh pr create -R other/repo --title t --body '$OK_BODY'")" unresolved
 row 'gh -R names this repo' "$(create e3 "gh pr create -R O/R --title t --body '$OK_BODY'")" deny
+row 'gh --repo names this repo through a variable set in the command' "$(create e3b "R=O/R; gh pr create --repo \$R --title t --body '$OK_BODY'")" deny
+row 'gh --repo names a repo through a variable set elsewhere' "$(create e3c "gh pr create --repo \$ELSEWHERE --title t --body '$OK_BODY'")" unresolved
+row 'gh --head names this branch through a variable set in the command' "$(create e3d "B=feat; gh pr create --head \$B --title t --body '$OK_BODY'")" deny
 row 'gh --head names another branch' "$(create e4 "gh pr create --head other --title t --body '$OK_BODY'")" unresolved
 row 'gh --head names this branch in origin (owner:branch)' "$(create e5 "gh pr create --head O:feat --title t --body '$OK_BODY'")" deny
 row 'gh --head names the same branch name in another owner fork' "$(create e5b "gh pr create --head me:feat --title t --body '$OK_BODY'")" unresolved

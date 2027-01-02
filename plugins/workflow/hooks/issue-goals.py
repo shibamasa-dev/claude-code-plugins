@@ -50,7 +50,7 @@ def created_from_bash(cmd, cwd, tr, dfg):
     for call in dfg.gh_commands(cmd, cwd):
         pos, opts = dfg.parse_args(call["args"])
         if pos[:2] == ["issue", "create"]:
-            named = dfg.opt(opts, "-R", "--repo") or call["env"].get("GH_REPO") or os.environ.get("GH_REPO")
+            named = dfg.named_repo(call, opts)
             # -R takes OWNER/REPO, HOST/OWNER/REPO or a URL: keep the last two parts. Without it, cwd's origin is not
             # compared (a fork clone creates in its upstream, a renamed repo answers with its new name)
             repos.append("/".join(re.sub(r"\.git$", "", named.rstrip("/")).split("/")[-2:]) if named else None)

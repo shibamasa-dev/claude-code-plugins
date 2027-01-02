@@ -95,6 +95,8 @@ row '  lists a recent standalone issue (#241, closed)' "$(has '#241 .*(closed)')
 row '  a PR in the REST issue list is not listed (#250)' "$(has '#250 ')" no
 row '  leaves the new issue out of both lists' "$(has '^  #249 ')" no
 row '  gives the sub_issue_id to attach it' "$(has 'sub_issue_id #249 is 7000000249')" yes
+bash_post 'R=shibamasa-dev/claude-code-plugins; gh issue create -R $R --title t --body b' "$URL249"
+row 'gh issue create with the repo in a variable set in the command' "$(verdict)" inject
 post mcp__github__issue_write "$MCP_IN" "$MCP_OUT"
 row 'connector issue_write create' "$(verdict)" inject
 row '  lists open goal #175' "$(has '#175 ')" yes

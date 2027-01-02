@@ -9,6 +9,9 @@ Changes to the workflow plugin. The format follows [Keep a Changelog](https://ke
 - dev-flow: step 3 does the same when the user corrects something Claude wrote (#221).
 - context-diet: a table of when to question a rule (a new model generation, a mistake that recurred, rules that contradict each other or describe something gone) and what to run (#220).
 
+### Fixed
+- dev-flow-gate: the repo (`-R`, `--repo`, `GH_REPO`), the PR or issue, and the head branch of a `gh` call are read when they are variables set in the same command. Before, `R=<owner/repo>; gh pr merge 12 --repo $R` passed without `## Result`, and `gh pr create --repo $R` skipped the local-checks gate (#291). orchestrator-report and issue-goals read the repo the same way and are fixed with it.
+
 ## [0.23.5] - 2027-01-02
 
 ### Fixed

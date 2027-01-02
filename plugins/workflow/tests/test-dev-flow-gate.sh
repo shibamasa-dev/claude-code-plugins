@@ -174,6 +174,17 @@ row 'after confirming with gh issue view (gh pr merge by branch name)' "$(pre c4
 mk c4b "$OK_BODY" 23
 post c4b Bash "$(bash_in 'gh issue view -c 5 -R O/R')" "$(bash_out $'title: x\n--\nbody\n\n## Result\nok')" >/dev/null
 row 'gh issue view -c (a switch there, not a value) still confirms #5' "$(pre c4b Bash "$(bash_in 'gh pr merge feat -R O/R')")" allow
+mk c4c "$OK_BODY" 23
+post c4c Bash "$(bash_in 'R=O/R; gh issue view 5 --repo $R')" "$(bash_out $'title: x\n--\nbody\n\n## Result\nok')" >/dev/null
+row 'gh issue view with the repo in a variable confirms #5' "$(pre c4c $MERGE "$(mi 23)")" allow
+mk c4d "$OK_BODY" 23
+post c4d Bash "$(bash_in 'N=5; gh issue view $N -R O/R')" "$(bash_out $'title: x\n--\nbody\n\n## Result\nok')" >/dev/null
+row 'gh issue view with the number in a variable confirms #5' "$(pre c4d $MERGE "$(mi 23)")" allow
+mk c4e "$OK_BODY" 23
+post c4e Bash "$(bash_in 'R=O/R; gh issue edit 5 --repo $R --body-file r.md')" "$(bash_out 'https://github.com/O/R/issues/5')" >/dev/null
+row 'gh issue edit with the repo in a variable records #5' "$(pre c4e $MERGE "$(mi 23)")" allow
+post c4f Bash "$(bash_in "B=feat; gh pr create -R O/R -H \$B -t t -b '$OK_BODY'")" "$(bash_out 'https://github.com/O/R/pull/23')" >/dev/null
+row 'created with the head in a variable, merged by branch name' "$(pre c4f Bash "$(bash_in 'gh pr merge feat -R O/R')")" deny
 mk c5 $'Refs #5\nArch-Review: not-needed — x' 24
 row 'a PR with only Refs is not stopped' "$(pre c5 $MERGE "$(mi 24)")" allow
 row 'a PR not created in this session is not stopped' "$(pre c5 $MERGE "$(mi 99)")" allow
@@ -196,6 +207,12 @@ row "inside bash -c '...'" "$(pre c7 Bash "$(bash_in "bash -c 'gh pr merge 26 -R
 row 'inside ( ... )' "$(pre c7 Bash "$(bash_in '(cd . && gh pr merge 26 -R O/R)')")" deny
 row 'gh pr merge continued with a trailing \\' "$(pre c7 Bash "$(bash_in $'gh pr merge 26 \\\n  -R O/R')")" deny
 row 'gh pr merge after a newline' "$(pre c7 Bash "$(bash_in $'git fetch\ngh pr merge 26 -R O/R')")" deny
+# The repo, number and branch as the shell would pass them to gh: variables set in the same command
+row 'the repo in a variable set in the command (--repo $R)' "$(pre c7 Bash "$(bash_in 'R=O/R; gh pr merge 26 --repo $R')")" deny
+row 'the repo in a variable set in the command (GH_REPO=$R)' "$(pre c7 Bash "$(bash_in 'R=O/R; GH_REPO=$R gh pr merge 26')")" deny
+row 'the same through gh api with {owner}/{repo}' "$(pre c7 Bash "$(bash_in 'R=O/R; GH_REPO=$R gh api -X PUT repos/{owner}/{repo}/pulls/26/merge')")" deny
+row 'the PR number in a variable set in the command' "$(pre c7 Bash "$(bash_in 'N=26; gh pr merge "$N" -R O/R')")" deny
+row 'the repo in a variable set elsewhere names no PR' "$(pre c7 Bash "$(bash_in 'gh pr merge 26 --repo $ELSEWHERE')")" allow
 row 'command -v gh does not run gh' "$(pre c7 Bash "$(bash_in 'command -v gh && echo ok')")" allow
 
 mk c8 "$OK_BODY" 27

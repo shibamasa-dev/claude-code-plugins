@@ -343,6 +343,16 @@ def expand(text, env):
     return text
 
 
+def named_repo(call, opts=None):
+    """The repo a gh call names itself: -R / --repo in opts (see parse_args), else GH_REPO set for it, else the inherited
+    one. None when it names none (gh then takes origin). A variable set elsewhere stays as written, so it matches no repo."""
+    for r in (opt(opts or {}, "-R", "--repo"), call["env"].get("GH_REPO"), os.environ.get("GH_REPO")):
+        r = expand(r or "", call["vars"])
+        if r:
+            return r
+    return None
+
+
 def api_request(call):
     """A gh call as {"method", "repo", "pulls", "pr", "issue", "opts"} when it is a `gh api` call to one of the
     endpoints above, else None. repo is the one the path names; None for a {owner}/{repo} placeholder (gh fills it in)
@@ -403,7 +413,7 @@ def api_call(call, cwd):
     if not req:
         return None
     here = call["cwd"]
-    named = req["repo"] if req["repo"] is not None else (call["env"].get("GH_REPO") or os.environ.get("GH_REPO"))
+    named = req["repo"] if req["repo"] is not None else named_repo(call)
     repo = (named if named is not None else (repo_from_cwd(here) if here else None)) or None
     if req["pulls"] and req["method"] == "POST":
         params, body, path = api_params(req, call, here or cwd)
@@ -443,20 +453,20 @@ def gh_calls(command, cwd):
         if len(pos) < 2:
             continue
         here = call["cwd"]
-        repo = (opt(opts, "-R", "--repo") or call["env"].get("GH_REPO") or os.environ.get("GH_REPO")
-                or (repo_from_cwd(here) if here else None))
+        named = named_repo(call, opts)
+        repo = named or (repo_from_cwd(here) if here else None)
+        sel = expand(pos[2], call["vars"]) if len(pos) > 2 else None  # the PR or issue: a number, a URL or a branch
         if pos[0] == "pr" and pos[1] == "create":
+            head = expand(opt(opts, "-H", "--head") or "", call["vars"]) or None
             out.append(("pr_create", {"repo": repo, "body": gh_body(opts, here or cwd, call),
-                                      "head": opt(opts, "-H", "--head") or (branch_from_cwd(here) if here else None),
+                                      "head": head or (branch_from_cwd(here) if here else None),
                                       # What the call itself names (None: gh takes origin / the checked-out branch)
-                                      "cwd": here, "head_named": opt(opts, "-H", "--head"),
+                                      "cwd": here, "head_named": head,
                                       "body_file": body_file_of(opts, here or cwd, call),
-                                      "repo_named": (opt(opts, "-R", "--repo") or call["env"].get("GH_REPO")
-                                                     or os.environ.get("GH_REPO"))}))
+                                      "repo_named": named}))
         elif pos[0] == "pr" and pos[1] == "merge":
-            out.append(("pr_merge", {"repo": repo, "selector": pos[2] if len(pos) > 2 else None, "cwd": here}))
-        elif pos[0] == "issue" and pos[1] in ("edit", "view") and len(pos) > 2:
-            sel = pos[2]
+            out.append(("pr_merge", {"repo": repo, "selector": sel, "cwd": here}))
+        elif pos[0] == "issue" and pos[1] in ("edit", "view") and sel:
             um = re.fullmatch(r"https://github\.com/([\w.-]+/[\w.-]+)/issues/(\d+)", sel)
             if um:
                 ref = f"{um.group(1)}#{um.group(2)}".lower()
