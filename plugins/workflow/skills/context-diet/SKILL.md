@@ -179,9 +179,18 @@ Size does not show whether a rule still helps. Ask when one of these happens, no
 
 | When | What to do |
 |---|---|
-| A new model generation is in use | `/doctor prompt-audit` (Claude Code v2.1.283 or later). It reports instructions written for older models and proposes edits |
-| A mistake recurred although a rule covers it | Check that the rule was loaded (`/context all`, under "Memory files"; for a rule in a skill, whether the skill ran). If it was not, fix where it lives. If it was, rewrite it, enforce it with a hook or a test, or remove it. Don't add a second rule |
+| A new model generation is in use | `/doctor prompt-audit`. It reports instructions written for older models and proposes edits |
+| A mistake recurred although a rule covers it | Check that the rule was loaded (see below). If it was not, fix where it lives. If it was, rewrite it, enforce it with a hook or a test, or remove it. Don't add a second rule |
 | Rules contradict each other, or one describes something gone | `/doctor prompt-audit` (add a path to check one file), then fix or delete the text |
+
+**Was it loaded?** It depends on where the rule lives:
+
+- A file loaded at launch: `/context all`, under "Memory files"
+- A `CLAUDE.md` in a subdirectory: not listed there, because it loads when Claude works in that directory. Look for the `Loaded` line with its path in the terminal
+- A rule with `paths:`: it loads only when Claude works on a matching file, so check that the session did. An `InstructionsLoaded` hook logs every load
+- A rule in a skill: whether the skill ran
+
+**If `/doctor prompt-audit` is not available** (it needs Claude Code v2.1.283 or later, and the bundled `claude-api` skill not turned off by `skillOverrides` or `disableBundledSkills`): have the user turn it back on, or read the files for the same problems yourself and report "audit not run".
 
 ## Scheduled runs
 

@@ -190,6 +190,37 @@ for i in 5 6; do
   post "c4g$i" Bash "$(bash_in 'N=5; ISSUE=$N; N=6; gh issue view "$ISSUE" -R O/R')" "$(bash_out $'title: x\n--\nbody\n\n## Result\nok')" >/dev/null
 done
 row 'a copy of a variable changed later confirms #5/not #6' "$(pre c4g5 $MERGE "$(mi 23)")/$(pre c4g6 $MERGE "$(mi 23)")" allow/deny
+# seen5 <command>: whether the command, whose output has `## Result`, counts as having read O/R#5
+k5=0
+seen5() {
+  mk "c4h$k5" "$OK_BODY" 23
+  post "c4h$k5" Bash "$(bash_in "$1")" "$(bash_out $'title: x\n--\nbody\n\n## Result\nok')" >/dev/null
+  case "$(pre "c4h$k5" $MERGE "$(mi 23)")" in allow) echo yes ;; *) echo no ;; esac
+}
+V='gh issue view "$N" -R O/R'
+while IFS='|' read -r want name cmd; do
+  k5=$((k5 + 1))
+  row "$name" "$(seen5 "${cmd//PIPE/|}")" "$want"
+done <<EOF
+yes|N set again in a subshell: still 5|N=5; (N=6); $V
+no|N set only in a subshell: unset after it|(N=5); $V
+yes|N set and used in the same subshell|(N=5; $V)
+no|N set in a pipeline|N=6; N=5 PIPE cat; $V
+no|N is a for variable|N=5; for N in 6; do $V; done
+no|N is read|N=5; read -r N <<< 6; $V
+no|N is read in a while loop after a pipe|N=5; gh issue list PIPE while read -r N; do $V; done
+no|N is unset|N=5; unset N; $V
+no|N is declared again|N=5; declare N=6; $V
+no|N is set by printf -v|N=5; printf -v N 6; $V
+no|N is appended to|N=5; N+=1; $V
+no|N is counted up|N=5; ((N++)); $V
+no|N changes at the end of the loop that uses it|N=5; while [ \$N -lt 7 ]; do $V; N=\$((N+1)); done
+yes|a loop that leaves N alone|N=5; for i in 1 2; do $V; done
+no|bash -c does not get a variable that is not exported|R=O/R; bash -c 'gh issue view 5 -R \$R'
+yes|bash -c gets an exported one|R=O/R; export R; bash -c 'gh issue view 5 -R \$R'
+yes|bash -c gets one set in front of it|R=O/R bash -c 'gh issue view 5 -R \$R'
+yes|in double quotes the outer shell fills it in|R=O/R; bash -c "gh issue view 5 -R \$R"
+EOF
 post c4f Bash "$(bash_in "B=feat; gh pr create -R O/R -H \$B -t t -b '$OK_BODY'")" "$(bash_out 'https://github.com/O/R/pull/23')" >/dev/null
 row 'created with the head in a variable, merged by branch name' "$(pre c4f Bash "$(bash_in 'gh pr merge feat -R O/R')")" deny
 mk c5 $'Refs #5\nArch-Review: not-needed — x' 24
@@ -220,6 +251,7 @@ row 'the repo in a variable set in the command (GH_REPO=$R)' "$(pre c7 Bash "$(b
 row 'the same through gh api with {owner}/{repo}' "$(pre c7 Bash "$(bash_in 'R=O/R; GH_REPO=$R gh api -X PUT repos/{owner}/{repo}/pulls/26/merge')")" deny
 row 'the PR number in a variable set in the command' "$(pre c7 Bash "$(bash_in 'N=26; gh pr merge "$N" -R O/R')")" deny
 row 'a variable copied inside bash -c from one set outside' "$(pre c7 Bash "$(bash_in "export N=26; bash -c 'M=\$N; gh pr merge \$M -R O/R'")")" deny
+row 'a variable in bash -c "..." is filled in by the outer shell' "$(pre c7 Bash "$(bash_in 'R=O/R; bash -c "gh pr merge 26 -R $R"')")" deny
 row 'the repo in a variable set elsewhere names no PR' "$(pre c7 Bash "$(bash_in 'gh pr merge 26 --repo $ELSEWHERE')")" allow
 row 'command -v gh does not run gh' "$(pre c7 Bash "$(bash_in 'command -v gh && echo ok')")" allow
 

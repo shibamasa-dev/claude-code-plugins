@@ -31,6 +31,14 @@ _WRAPPERS = {
     "sudo": {"-u", "--user", "-g", "--group", "-h", "--host", "-p", "--prompt", "-C", "-D", "--chdir"},
     "stdbuf": {"-i", "-o", "-e"},
 }
+# Builtins that set the variables named in their arguments (for and printf -v: only the first name)
+_SETTERS = {"read", "unset", "mapfile", "readarray", "getopts", "let", "export", "declare", "typeset", "local", "readonly"}
+_NAME_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+_APPEND_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*(?:\[[^\]]*\]\+?|\+)=")  # N+=x, N[0]=x
+_ARITH_RE = re.compile(r"\(\((.*?)\)\)", re.S)
+_ARITH_SET_RE = re.compile(r"([A-Za-z_]\w*)\s*(?:\+\+|--|[-+*/%]?=(?!=))|(?:\+\+|--)\s*([A-Za-z_]\w*)")
+_PIPE_RE = re.compile(r"(?<!\|)\|(?!\|)")
+_LITERAL_DOLLAR = "\ue000"  # stands for a $ inside single quotes, which the shell does not expand
 _KEYWORDS = {"!", "{", "}", "if", "then", "else", "elif", "do", "while", "until", "time"}
 
 
@@ -184,14 +192,15 @@ def strip_comments(command):
     """Drop `# ...` to the end of the line where `#` starts a word outside quotes, as the shell does.
     A `#` inside a word (`docs/a#b.md`) or inside quotes stays (shlex would cut the word and the rest of the line).
     Also tags each unquoted redirection operator at the start of a word (`>`, `2>`, `>>`, `<`, ...) with REDIR_TAG, so
-    callers can tell it from a quoted '>' once the quotes are gone. `<<` (heredoc markers, here-strings) is left alone."""
+    callers can tell it from a quoted '>' once the quotes are gone. `<<` (heredoc markers, here-strings) is left alone.
+    A $ inside single quotes becomes _LITERAL_DOLLAR; commands() puts it back."""
     out, i, quote, n = [], 0, None, len(command)
     subst, boundary = 0, True  # open $( ... ) count; whether the next character starts a word
     while i < n:
         ch = command[i]
         was, boundary = boundary, False
         if quote:
-            out.append(ch)
+            out.append(_LITERAL_DOLLAR if ch == "$" and quote == "'" else ch)
             if ch == "\\" and quote == '"' and i + 1 < n:
                 out.append(command[i + 1])
                 i += 1
@@ -259,15 +268,49 @@ def lex(command):
 
 
 def expand(text, env):
-    """text with the variables in env (the ones the command assigned itself) filled in. Others stay as written."""
-    return re.sub(r"\$(?:\{(\w+)\}|(\w+))", lambda m: env.get(m.group(1) or m.group(2), m.group(0)), text)
+    """text with the variables in env (the ones the command assigned itself) filled in. Others, and \\$N, stay as written."""
+    return re.sub(r"(?<!\\)\$(?:\{(\w+)\}|(\w+))", lambda m: env.get(m.group(1) or m.group(2), m.group(0)), text)
+
+
+def _without(variables, names):
+    return {k: v for k, v in variables.items() if k not in names}
+
+
+def _written(c):
+    """Names of the variables that one simple command sets, as an assignment or through a builtin."""
+    env, rest, _ = unwrap(c)
+    if not rest:
+        return set(env)
+    if rest[0] in ("for", "select"):
+        words = rest[1:2]
+    elif rest[0] == "printf":
+        words = rest[2:3] if rest[1:2] == ["-v"] else []
+    elif rest[0] in _SETTERS:
+        words = rest[1:]
+    else:
+        words = rest[:1] if _APPEND_RE.match(rest[0]) else []
+    return {m.group(0) for m in map(_NAME_RE.match, words) if m}
+
+
+def _loop_writes(cmds):
+    """Names set in a loop body; cmds starts at its `do`."""
+    names, depth = set(), 0
+    for c in cmds:
+        if isinstance(c, list):
+            depth += (c[:1] == ["do"]) - (c[:1] == ["done"])
+            if not depth:
+                break
+            names |= _written(c)
+    return names
 
 
 def commands(command, exes, cwd=None, _depth=0, _vars=None):
     """Return the calls to the executables in `exes` (basenames) in a Bash command as
     [{"exe", "args", "env", "vars", "stdin", "docs", "cwd"}]. env is what the call runs with; vars is what its arguments
     are expanded with (without the assignments in front of the call itself: the shell expands the words first). Both hold
-    each value as it was when it was assigned (`A=$N; N=6` leaves A alone).
+    each value as it was when it was assigned (`A=$N; N=6` leaves A alone). A variable whose value cannot be told is left
+    out, so it stays as written: one set by a builtin such as read, in a pipeline or in arithmetic, or changed by the loop
+    around the call. An assignment in a branch that does not run (`false && N=6`) is still taken as run.
 
     Heredoc bodies are pulled out before lexing (so a ' or # in the body cannot break it). stdin is the index of the
     heredoc passed to that call with `<<`. cwd is the directory that it runs in (follows earlier `cd`s; None if unknown).
@@ -277,27 +320,36 @@ def commands(command, exes, cwd=None, _depth=0, _vars=None):
     if lexed is None:
         return []
     toks, docs = lexed
-    cmds, cur = [], []
+    cmds, cur, piped = [], [], set()  # piped: indexes in cmds of the commands next to a |
     for t in toks:
         if t and set(t) <= set(";&|()\n"):
+            if _PIPE_RE.search(t):
+                piped |= {len(cmds), len(cmds) + 1}
             cmds.append(cur)
             cur = []
             cmds += [p for p in t if p in "()"]  # a subshell opens and closes here
         else:
             cur.append(t)
     cmds.append(cur)
-    out, exported = [], dict(_vars or {})
-    dirs, saved = [], []  # the pushd stack; (cwd, stack) saved at each "(" and restored at its ")"
-    for c in cmds:
-        if isinstance(c, list):
-            c = strip_redirections(c)
+    counted = {a or b for m in _ARITH_RE.finditer(command) for a, b in _ARITH_SET_RE.findall(m.group(1))}
+    out, exported = [], _without(_vars or {}, counted)  # exported: the variables the command set so far
+    passed = set(exported)  # names that a child process gets
+    dirs, saved, loops = [], [], []  # the pushd stack; the state saved at each "(" and restored at its ")"; open loops
+    for i, c in enumerate(cmds):
         if c == "(":
-            saved.append((cwd, list(dirs)))
+            saved.append((cwd, list(dirs), dict(exported), set(passed)))
             continue
         if c == ")":
             if saved:  # an unmatched ) (a case pattern) changes nothing
-                cwd, dirs = saved.pop()
+                cwd, dirs, exported, passed = saved.pop()
             continue
+        raw = strip_redirections(c)
+        c = [t.replace(_LITERAL_DOLLAR, "$") for t in raw]
+        if c[:1] == ["do"]:  # the body may run again after its last line, or not at all
+            loops.append(_loop_writes(cmds[i:]))
+            exported = _without(exported, loops[-1])
+        elif c[:1] == ["done"] and loops:
+            exported = _without(exported, loops.pop())
         if c and c[0] == "cd":
             cwd = resolve_cd(_no_redirects(c[1:]), cwd)
             continue
@@ -313,13 +365,17 @@ def commands(command, exes, cwd=None, _depth=0, _vars=None):
         if c and c[0] == "popd":
             cwd = dirs.pop() if dirs and not _no_redirects(c[1:]) else None
             continue
-        if c and c[0] == "export":
+        if c and c[0] == "export" and i not in piped:
             for t in c[1:]:
                 m = ASSIGN_RE.match(t)
                 if m:
                     exported[m.group(1)] = expand(m.group(2), exported)
+                passed.add(m.group(1) if m else t)
+            exported = _without(exported, counted)
             continue
         env, rest, chdir = unwrap(c)
+        if rest or i in piped:
+            exported = _without(exported, _written(c))  # not followed: what read, unset, N=6 | ... leave in it
         now = dict(exported)
         for k, v in env.items():
             now[k] = expand(v, now)
@@ -329,7 +385,8 @@ def commands(command, exes, cwd=None, _depth=0, _vars=None):
             k = next((j for j, t in enumerate(rest) if os.path.basename(t) in exes), None)
             rest = rest[k:] if k is not None else rest
         if not rest:
-            exported = now  # a line with only `A=B` sets a shell variable (passed to children if the name was exported)
+            if i not in piped:
+                exported = _without(now, counted)  # a line with only `A=B` sets a shell variable
             continue
         env = now
         exe = os.path.basename(rest[0])
@@ -337,7 +394,11 @@ def commands(command, exes, cwd=None, _depth=0, _vars=None):
         if exe in ("sh", "bash", "zsh", "dash") and k and _depth < 3:
             k += 1 if rest[k + 1:k + 2] == ["--"] else 0  # sh -c -- '...'
             if k + 1 < len(rest):
-                out += commands(rest[k + 1], exes, here, _depth + 1, env)
+                # "..." is expanded by this shell, '...' by the child, which has only the exported variables
+                script = expand(raw[len(raw) - len(rest) + k + 1], exported).replace(_LITERAL_DOLLAR, "$")
+                child = {n: v for n, v in now.items() if n in passed or n in os.environ}
+                child.update({n: now[n] for n in unwrap(c)[0]})
+                out += commands(script, exes, here, _depth + 1, child)
             continue
         if exe not in exes:
             continue
