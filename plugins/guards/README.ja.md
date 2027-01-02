@@ -23,7 +23,7 @@ Claude Code の作業を、取り返しがつかなくなる前に止めるフ�
 
 ### bash-guard が動けないとき
 
-bash-guard 自体が失敗すると（途中で落ちる、`python3` が無い、タイムアウトする）、Bash のコマンドはチェックなしで実行されず、すべて止まる。常駐のセッションでも同じ。Claude には `failed; blocking because onFailure is "block"`（タイムアウトのときは `timed out; …`）とエラーの内容が出る。Claude Code 2.1.295 以降が必要。Edit と Write、GitHub コネクタのツールは使える。
+bash-guard 自体が失敗すると（途中で落ちる、`python3` が無い、タイムアウトする）、その Bash のコマンドはチェックなしで実行されず、止まる。`python3` が無いなど、どのコマンドにも当てはまる原因なら、Bash はすべて止まる。常駐のセッションでも同じ。Claude には `failed; blocking because onFailure is "block"`（タイムアウトのときは `timed out; …`）とエラーの内容が出る。Claude Code 2.1.295 以降が必要。Edit と Write、GitHub コネクタのツールは使える。
 
 直すには、エラーが示す原因を取り除く（`python3` を入れるなど）か、セッションの外のターミナルでプラグインを更新し、セッションを起動し直す。
 
@@ -32,7 +32,7 @@ claude plugin marketplace update shibamasa-plugins
 claude plugin update guards@shibamasa-plugins
 ```
 
-直った版がまだ出ていなければ、`claude plugin disable guards@shibamasa-plugins` でプラグインを無効にし、セッションを起動し直す。このプラグインのフックはすべて止まる。
+直った版がまだ出ていなければ、`claude plugin disable guards@shibamasa-plugins` でプラグインを無効にし、セッションを起動し直す。このプラグインのフックはすべて止まる。project か local のスコープで入れたときは、これらのコマンドをそのリポのフォルダで実行する。
 
 ## 設定
 

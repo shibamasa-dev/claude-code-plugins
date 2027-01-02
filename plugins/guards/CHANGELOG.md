@@ -5,7 +5,7 @@ Changes to the guards plugin. The format follows [Keep a Changelog](https://keep
 ## [0.11.0] - 2027-01-02
 
 ### Changed
-- When bash-guard itself cannot run (it crashes, `python3` is missing, or it times out), the Bash command is now blocked; before, it ran unchecked. Every Bash command stays blocked, in always-on sessions too, until the cause is fixed or you update or disable the plugin from a terminal outside the session (see "When bash-guard cannot run" in the README). Needs Claude Code 2.1.295 or later. Write and the GitHub connector's tools are not blocked this way (#288).
+- When bash-guard itself cannot run (it crashes, `python3` is missing, or it times out), the Bash command is now blocked; before, it ran unchecked. When the cause affects every command, all Bash stays blocked, in always-on sessions too, until it is fixed or you update or disable the plugin from a terminal outside the session (see "When bash-guard cannot run" in the README). Needs Claude Code 2.1.295 or later. Write and the GitHub connector's tools are not blocked this way (#288).
 
 ## [0.10.3] - 2027-01-01
 

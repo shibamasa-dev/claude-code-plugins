@@ -23,7 +23,7 @@ Hooks that stop Claude Code before it does something you can't undo.
 
 ### When bash-guard cannot run
 
-If bash-guard itself fails (it crashes, `python3` is missing, or it times out), every Bash command is blocked instead of running unchecked, in always-on sessions too. Claude sees `failed; blocking because onFailure is "block"` (`timed out; …` after a timeout), followed by the error. This needs Claude Code 2.1.295 or later. Edit and Write keep working, and so do the GitHub connector's tools.
+If bash-guard itself fails (it crashes, `python3` is missing, or it times out), the Bash command is blocked instead of running unchecked. When the cause affects every command, as with a missing `python3`, all Bash stops, in always-on sessions too. Claude sees `failed; blocking because onFailure is "block"` (`timed out; …` after a timeout), followed by the error. This needs Claude Code 2.1.295 or later. Edit and Write keep working, and so do the GitHub connector's tools.
 
 To recover, fix what the error names (for example, install `python3`), or update the plugin from a terminal outside the session and restart the session:
 
@@ -32,7 +32,7 @@ claude plugin marketplace update shibamasa-plugins
 claude plugin update guards@shibamasa-plugins
 ```
 
-If no fixed version is out yet, turn the plugin off with `claude plugin disable guards@shibamasa-plugins` and restart the session. That turns off all of its hooks.
+If no fixed version is out yet, turn the plugin off with `claude plugin disable guards@shibamasa-plugins` and restart the session. That turns off all of its hooks. If you installed the plugin at project or local scope, run these commands in that repo's folder.
 
 ## Configuration
 
