@@ -112,6 +112,13 @@ for d in skills .github; do
   case_ "ja-path-${d#.}"; mkdir -p "$R/$d"; echo x > "$R/$d/手順書.md"; commit ja
   row "a document with a Japanese name under $d/: heavy" "$(is "$(verdict)" heavy)" ok
 done
+case_ ja-arrow; mkdir -p "$R/skills"; echo x > "$R/skills/手順 => メモ.md"; commit ja
+row 'a new Japanese name with " => " in it, under skills/: heavy' "$(is "$(verdict)" heavy)" ok
+case_ ja-arrow-ren; mkdir -p "$R/skills"; git -C "$R" mv docs/guide.md "skills/手順 => メモ.md"; commit ja
+row 'docs/guide.md renamed to that name: heavy' "$(is "$(verdict)" heavy)" ok
+case_ ja-ren-ascii; git -C "$R" mv docs/guide.md docs/手引き.md; commit ja; git -C "$R" branch -qf ja-base
+git -C "$R" mv docs/手引き.md docs/guide.py; commit ja
+row 'a Japanese .md renamed to an ASCII .py: heavy' "$(is "$(cd "$R" && git diff --numstat ja-base HEAD | bash "$CL" | head -1)" heavy)" ok
 case_ ja-named; mkdir -p "$R/資料"; echo x > "$R/資料/SKILL.md"; commit ja
 row 'SKILL.md in a Japanese directory: heavy' "$(is "$(verdict)" heavy)" ok
 
