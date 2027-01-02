@@ -215,6 +215,13 @@ no|N is set by printf -v|N=5; printf -v N 6; $V
 no|N is appended to|N=5; N+=1; $V
 no|N is counted up|N=5; ((N++)); $V
 no|N changes at the end of the loop that uses it|N=5; while [ \$N -lt 7 ]; do $V; N=\$((N+1)); done
+yes|N is made readonly, its value kept|N=5; readonly N; $V
+yes|N is set by declare|declare N=5; $V
+yes|N is counted up only after the call|N=5; $V; ((N++))
+yes|N is compared in arithmetic|N=5; ((N < 7)) && $V
+no|N is set by a C-style for|N=5; for ((N=6; N<9; N++)); do $V; done
+yes|((N=6)) in quoted text|N=5; echo "((N=6))"; $V
+yes|a case pattern inside a subshell|(N=5; case x in a) : ;; esac; $V)
 yes|a loop that leaves N alone|N=5; for i in 1 2; do $V; done
 no|bash -c does not get a variable that is not exported|R=O/R; bash -c 'gh issue view 5 -R \$R'
 yes|bash -c gets an exported one|R=O/R; export R; bash -c 'gh issue view 5 -R \$R'
@@ -243,6 +250,7 @@ row 'through a wrapper (timeout -s KILL 30 gh pr merge)' "$(pre c7 Bash "$(bash_
 row 'GH_REPO exported on an earlier line' "$(pre c7 Bash "$(bash_in 'export GH_REPO=O/R; gh pr merge 26 --squash')")" deny
 row "inside bash -c '...'" "$(pre c7 Bash "$(bash_in "bash -c 'gh pr merge 26 -R O/R'")")" deny
 row 'inside ( ... )' "$(pre c7 Bash "$(bash_in '(cd . && gh pr merge 26 -R O/R)')")" deny
+row 'inside (( ... ); ...), a subshell in a subshell' "$(pre c7 Bash "$(bash_in '((gh pr merge 26 -R O/R); true)')")" deny
 row 'gh pr merge continued with a trailing \\' "$(pre c7 Bash "$(bash_in $'gh pr merge 26 \\\n  -R O/R')")" deny
 row 'gh pr merge after a newline' "$(pre c7 Bash "$(bash_in $'git fetch\ngh pr merge 26 -R O/R')")" deny
 # The repo, number and branch as the shell would pass them to gh: variables set in the same command

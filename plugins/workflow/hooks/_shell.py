@@ -31,11 +31,11 @@ _WRAPPERS = {
     "sudo": {"-u", "--user", "-g", "--group", "-h", "--host", "-p", "--prompt", "-C", "-D", "--chdir"},
     "stdbuf": {"-i", "-o", "-e"},
 }
-# Builtins that set the variables named in their arguments (for and printf -v: only the first name)
-_SETTERS = {"read", "unset", "mapfile", "readarray", "getopts", "let", "export", "declare", "typeset", "local", "readonly"}
+# Builtins that set the variables named in their arguments, to a value that is not followed
+_SETTERS = {"read", "unset", "mapfile", "readarray", "getopts"}
+_DECLARERS = {"export", "declare", "typeset", "local", "readonly"}  # NAME=value sets it; a bare NAME keeps its value
 _NAME_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 _APPEND_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*(?:\[[^\]]*\]\+?|\+)=")  # N+=x, N[0]=x
-_ARITH_RE = re.compile(r"\(\((.*?)\)\)", re.S)
 _ARITH_SET_RE = re.compile(r"([A-Za-z_]\w*)\s*(?:\+\+|--|[-+*/%]?=(?!=))|(?:\+\+|--)\s*([A-Za-z_]\w*)")
 _PIPE_RE = re.compile(r"(?<!\|)\|(?!\|)")
 _LITERAL_DOLLAR = "\ue000"  # stands for a $ inside single quotes, which the shell does not expand
@@ -287,6 +287,10 @@ def _written(c):
         words = rest[2:3] if rest[1:2] == ["-v"] else []
     elif rest[0] in _SETTERS:
         words = rest[1:]
+    elif rest[0] in _DECLARERS:
+        words = [w for w in rest[1:] if "=" in w]
+    elif rest[0] == "let":
+        words = [a or b for a, b in _ARITH_SET_RE.findall(" ".join(rest[1:]))]
     else:
         words = rest[:1] if _APPEND_RE.match(rest[0]) else []
     return {m.group(0) for m in map(_NAME_RE.match, words) if m}
@@ -321,26 +325,35 @@ def commands(command, exes, cwd=None, _depth=0, _vars=None):
         return []
     toks, docs = lexed
     cmds, cur, piped = [], [], set()  # piped: indexes in cmds of the commands next to a |
+    arith, depth = None, 0  # where in cmds an open (( started, and how many of its "(" are open
     for t in toks:
         if t and set(t) <= set(";&|()\n"):
             if _PIPE_RE.search(t):
                 piped |= {len(cmds), len(cmds) + 1}
             cmds.append(cur)
             cur = []
+            left = depth - t.count(")")
+            if arith is not None and left < 2:
+                if left <= 0 and "))" in t:  # (( ... )) is arithmetic; ((a); b) is a subshell in a subshell
+                    cmds[arith:] = [["let", *x] if isinstance(x, list) else x for x in cmds[arith:]]
+                arith = None
+            depth = left + t.count("(")
+            if arith is None and "((" in t:
+                arith, depth = len(cmds), t.count("(")
             cmds += [p for p in t if p in "()"]  # a subshell opens and closes here
         else:
             cur.append(t)
     cmds.append(cur)
-    counted = {a or b for m in _ARITH_RE.finditer(command) for a, b in _ARITH_SET_RE.findall(m.group(1))}
-    out, exported = [], _without(_vars or {}, counted)  # exported: the variables the command set so far
+    out, exported = [], dict(_vars or {})  # exported: the variables the command set so far
     passed = set(exported)  # names that a child process gets
-    dirs, saved, loops = [], [], []  # the pushd stack; the state saved at each "(" and restored at its ")"; open loops
+    dirs, saved = [], []  # the pushd stack; the state saved at each "(" and restored at its ")"
+    loops, cases = [], []  # what each open loop sets; how many "(" were open at each `case`
     for i, c in enumerate(cmds):
         if c == "(":
             saved.append((cwd, list(dirs), dict(exported), set(passed)))
             continue
         if c == ")":
-            if saved:  # an unmatched ) (a case pattern) changes nothing
+            if saved and cases[-1:] != [len(saved)]:  # the ) of a case pattern changes nothing
                 cwd, dirs, exported, passed = saved.pop()
             continue
         raw = strip_redirections(c)
@@ -365,15 +378,21 @@ def commands(command, exes, cwd=None, _depth=0, _vars=None):
         if c and c[0] == "popd":
             cwd = dirs.pop() if dirs and not _no_redirects(c[1:]) else None
             continue
-        if c and c[0] == "export" and i not in piped:
+        if c and c[0] in _DECLARERS and i not in piped:
             for t in c[1:]:
                 m = ASSIGN_RE.match(t)
                 if m:
                     exported[m.group(1)] = expand(m.group(2), exported)
-                passed.add(m.group(1) if m else t)
-            exported = _without(exported, counted)
+                if c[0] == "export" or "-x" in c:
+                    passed.add(m.group(1) if m else t)
             continue
         env, rest, chdir = unwrap(c)
+        if rest[:1] == ["case"]:
+            cases.append(len(saved))
+        elif rest[:1] == ["esac"] and cases:
+            cases.pop()
+        elif rest[:1] == ["let"]:  # (( )) is no subshell, so what it sets is also gone from the state to restore
+            saved = [(*state[:2], _without(state[2], _written(c)), state[3]) for state in saved]
         if rest or i in piped:
             exported = _without(exported, _written(c))  # not followed: what read, unset, N=6 | ... leave in it
         now = dict(exported)
@@ -386,7 +405,7 @@ def commands(command, exes, cwd=None, _depth=0, _vars=None):
             rest = rest[k:] if k is not None else rest
         if not rest:
             if i not in piped:
-                exported = _without(now, counted)  # a line with only `A=B` sets a shell variable
+                exported = now  # a line with only `A=B` sets a shell variable
             continue
         env = now
         exe = os.path.basename(rest[0])
