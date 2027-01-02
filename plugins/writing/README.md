@@ -2,7 +2,7 @@
 
 English | [日本語](README.ja.md)
 
-Skills for writing documents for outside readers, and for reviewing any document others decide or work from.
+Skills for writing documents for outside readers, for reviewing any document others decide or work from, and for drafting short public posts.
 
 ## Install
 
@@ -15,8 +15,9 @@ Skills for writing documents for outside readers, and for reviewing any document
 
 | Skill | Use it for |
 |---|---|
-| `doc-flow` | Writing a document someone outside the team will read: a research report or a proposal for a client, a user guide (an installation guide, an operating manual), a long-form public article (a tech blog post, an essay, a how-to; not social posts), or a slide deck (a conference talk, a decision deck, a client proposal deck, training). It owns the order of the work and the gates, and leaves sentence and layout checks to the check skills you have installed |
+| `doc-flow` | Writing a document someone outside the team will read: a research report or a proposal for a client, a user guide (an installation guide, an operating manual), a long-form public article (a tech blog post, an essay, a how-to; for a short post use `social-post`), or a slide deck (a conference talk, a decision deck, a client proposal deck, training). It owns the order of the work and the gates, and leaves sentence and layout checks to the check skills you have installed |
 | `doc-review` | Reviewing a finished document that someone other than its writer will decide or work from, inside the company or outside (a report, a proposal, a cost or architecture explainer, an installation guide or operating manual, a contract, a blog article, a slide deck) and its figures, above the sentence, against the same references `doc-flow` writes with. doc-flow's step 9 calls it; use it on its own for a document written by hand, by someone else, by another skill or before doc-flow, and for a page already out that is being edited. It starts unasked for these; for a README, a spec, an issue, a PR, instructions for agents or notes to self, only when you ask |
+| `social-post` | Drafting a short public post from your material: a single post, a thread, a quote post or a reply, on X or a similar network. It returns the exact text and the action for your approval and never posts. When the material supports only a generic take, it says so and asks for what is missing |
 
 `doc-flow` runs ten steps:
 
@@ -34,6 +35,13 @@ Skills for writing documents for outside readers, and for reviewing any document
 ### Rules per element
 
 `references/elements.md` says how each element is written, whatever the document type: headings, paragraphs and emphasis, sentences (who acts decides the voice; plain, concrete words), lists, tables, figures, data charts (a claim line and a measured-what line above, partial data drawn apart), screenshots, clippings and embeds, code and commands, citations and quotes, links, terms and abbreviations, open items, document metadata, figure and table numbers, and numbers, units and dates. Each element has its rules and when not to use it. The type's reference says whether a type needs an element, how much of it and where; the project's `writing-guide.md` holds the values a project chooses (date format, figure labels, cover fields, terms) under Notation and layout. When they disagree, the project's guide wins, then your own guide, then the type's reference, then `elements.md`.
+
+### social-post
+
+- What a post must give its reader: how something works, what it costs, what follows from it, a rule to apply, or a disagreement with its reason. A notice (a date, an outage, a release) needs only the fact
+- The voice comes from the same places as an article's: your own voice file or skill, or `## Voice` in `writing-guide.md`. With none, it writes plainly and says so
+- `postcount.py` counts each post [the way X does](https://docs.x.com/fundamentals/counting-characters), so a Japanese draft is stopped at about 140 characters, not 280
+- The sentences go to the same skill as in the table below; when it is not installed, they are reported as not checked
 
 ### Cases the references do not cover yet
 
@@ -86,13 +94,18 @@ The article kinds, the per-section plan and the page rules in `references/blog-a
 
 ## Configuration
 
-No settings and no hooks.
+No hooks, and one setting:
+
+| Key | Default | Meaning |
+|---|---|---|
+| `post_char_limit` | `280` | The longest post `social-post` lets through, as X counts it: a Latin letter is 1, a Japanese, Chinese or Korean character or an emoji 2, a URL 23. Raise it only for an account that [can write longer posts](https://help.x.com/en/using-x/x-premium) (up to 25,000) |
 
 ### Where files go
 
 | What | Where |
 |---|---|
 | The document | where you keep it |
+| A post's draft, while it is counted | the session scratchpad. The text you approve is in the conversation |
 | `writing-guide.md` (scoped lessons, notation and layout values, reader assumptions, an article's voice, real before/after pairs) | the folder that holds your documents; the nearest one up to the repo root is used. Commit it with the documents |
 | Your own guide, `~/.claude/writing/writing-guide.md` (what you promoted for all of your projects; the same sections as a project guide except Readers) | always this path, created the first time you promote something to it. It is your document, not plugin data: uninstalling the plugin leaves it |
 | `outline.md`, `material.md`, `argument-read.md` | `.context/writing/<document name>/` in the document's repo (`.context/` is added to `.git/info/exclude`). Outside a git repo, next to the document as `<document name>.outline.md` and so on |
@@ -102,8 +115,10 @@ No settings and no hooks.
 
 - `doc-review` is meant to start before a document goes out without being asked, and that depends on Claude seeing its description. With many skills installed, Claude Code [drops the descriptions of the skills you use least](https://code.claude.com/docs/en/skills#skill-descriptions-are-cut-short) and lists only their names; then ask for the review yourself, or raise `skillListingBudgetFraction` in your settings. The plugin has no hook that reminds you: it cannot tell which of the pages and files you publish others decide or work from
 - The checks come from documents for outside readers. How well the review works on documents for readers inside the company was not measured
-- Document types: research reports (`references/research-report.md`), proposals (`references/proposal.md`), user guides (`references/user-guide.md`: installation guides and operating manuals; used for writing only, `doc-review` reviews them without a type reference), blog articles (`references/blog-article.md`) and slide decks (`references/slides.md`), picked by the outline's `type`. Social posts (X, short announcements) are not covered. Any other type or shape is written as `other (<name>)` and gets no type- or shape-specific guidance until it is promoted
+- Document types: research reports (`references/research-report.md`), proposals (`references/proposal.md`), user guides (`references/user-guide.md`: installation guides and operating manuals; used for writing only, `doc-review` reviews them without a type reference), blog articles (`references/blog-article.md`) and slide decks (`references/slides.md`), picked by the outline's `type`. Short public posts are not a document type; `social-post` drafts them. Any other type or shape is written as `other (<name>)` and gets no type- or shape-specific guidance until it is promoted
 - The gap log counts only identical lessons (after normalizing width, case and spacing and dropping a closing period; other symbols count); lessons worded differently are compared by Claude when it reads the log. A document is recognized by its question line only, so one whose question changes before it is approved again is counted twice
+- `social-post` is for writing from material, not for only shortening a text you wrote: in a blind trial on ten made-up requests (two judges) its replies were mostly preferred when it wrote from notes, and Claude without it was preferred when it cut a finished draft to fit. The trial was small, most margins were slight, and both kept to the limit every time
+- `postcount.py` knows X's rules only; for another network `social-post` looks up the limit and says the script did not check it. It knows no list of top-level domains, so a name such as `Node.js` counts as a link (23) although X may not make it one; it names what it counted so. A URL with non-ASCII letters in it also counts more than on X. X does not say whether a post over 280 is weighted the same way; the script assumes it is
 - `doccheck.py` reads Markdown. A document built into HTML is checked from its Markdown source
 - `scan.py` reads Markdown or text. Its patterns are for Japanese and English documents; a figure is read only when the document includes it as an HTML or SVG file. Whether a name is the reader's word, whether a statement has a source and whether two figures can be told apart are judgment, asked by the layer questions
 - HTML comments outside code blocks are skipped, so headings and images inside them do not count, and nor do images or `mermaid` blocks shown inside a code block. The one exception is an include line, a one-line `<!-- name: file -->`

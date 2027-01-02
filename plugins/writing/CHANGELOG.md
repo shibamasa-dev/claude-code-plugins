@@ -2,6 +2,16 @@
 
 Changes to the writing plugin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the `version` in plugin.json.
 
+## [0.17.0] - 2027-01-02
+
+### Added
+- `social-post`, a skill that drafts a short public post (a single post, a thread, a quote post, a reply) from the user's material and returns the exact text and action for approval. It never posts. It says so when the material supports only a generic take (#287)
+- `postcount.py`, which counts a post the way X does: a Japanese, Chinese or Korean character or an emoji is 2, a URL 23. A Japanese draft is over at about 140 characters (#287)
+- `post_char_limit`, the plugin's first setting (default 280) (#287)
+
+### Changed
+- `doc-flow` names `social-post` where it says that short posts are out of its scope (#287)
+
 ## [0.16.0] - 2027-01-01
 
 ### Added

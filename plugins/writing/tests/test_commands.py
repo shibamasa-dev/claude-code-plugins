@@ -1,4 +1,4 @@
-"""The commands the two SKILL.md files document start from a plugin folder whose path has a space and a '$' in it.
+"""The commands the SKILL.md files document start from a plugin folder whose path has a space and a '$' in it.
 
 Claude Code replaces ${CLAUDE_PLUGIN_ROOT} and ${CLAUDE_PLUGIN_DATA} in the text of a skill before Claude reads it, so
 the test replaces them in the text too, instead of setting them in the environment. Each command is then run up to its
@@ -27,7 +27,7 @@ class Commands(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             root, data = os.path.join(d, "my $HOME plugins", "writing"), os.path.join(d, "my $HOME data", "writing-inline")
             shutil.copytree(SKILLS, os.path.join(root, "skills"))
-            for skill, count in (("doc-flow", 4), ("doc-review", 5)):
+            for skill, count in (("doc-flow", 4), ("doc-review", 5), ("social-post", 1)):
                 commands = documented(skill)
                 self.assertEqual(len(commands), count)
                 for line in commands:

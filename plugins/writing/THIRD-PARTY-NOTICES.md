@@ -1,6 +1,6 @@
 # Third-party notices
 
-The writing plugin is MIT-licensed (see the repository's LICENSE). Two files in it are adapted, in part, from a work under the Apache License 2.0.
+The writing plugin is MIT-licensed (see the repository's LICENSE). Some files in it are adapted, in part, from works under the Apache License 2.0.
 
 ## minorun-blog-skill
 
@@ -15,6 +15,14 @@ The upstream NOTICE file, verbatim:
 minorun-blog-skill
 Copyright 2026 Minoru Onda
 ```
+
+## twitter-text
+
+- Source: https://github.com/twitter/twitter-text (commit 30e2430d90cff3b46393ea54caf511441983c260)
+- Copyright: Twitter, Inc. and other contributors
+- License: Apache License 2.0 (full text below)
+- Used in: `skills/social-post/scripts/postcount.py` (the character ranges and weights of `config/v3.json`) and `tests/test_postcount.py` (ten texts and their expected lengths from `conformance/validate.yml`).
+- Changes: none to the values. The code that counts is written for this plugin and is simpler than the library.
 
 ### Apache License 2.0
 
