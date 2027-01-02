@@ -9,15 +9,16 @@ Read by codebase-doctor for the layer section of its report. A layer is defined 
 | 3. Example-based tests | behavior is right on chosen inputs | in the test run |
 | 4. Exhaustive verification | a property holds on all inputs or states (model checking, proofs, generated inputs) | in design or the test run |
 | 5. Runtime verification | the running system behaves as expected and problems are visible | in production |
-| 6. Feedback loop | the checks above run fast and the same way everywhere, and agents can act on their results | on every change |
+| 6. Feedback loop | CI runs the checks above without anyone starting them | on every change |
 | 7. Judgment | rules, skills and review cover only what no layer above can decide, and are evaluated | in review |
 
 A tag such as `[L5]` on a check heading in SKILL.md names the layers that check's PASS gives evidence for.
 
 ## Covered or missing
 
-- **Covered**: the repo shows something that gives the layer's whole guarantee, and it runs where the Runs column says. A PASS on a check tagged with the layer is evidence toward it, not proof; name the evidence by path.
-- **Missing**: nothing in the repo gives the guarantee, or it exists but never runs (a linter no command or CI step calls).
+- **Covered**: the repo shows something that gives the layer's whole guarantee, and something calls it where the Runs column says (a documented command, a hook, a CI step). Judge what is wired, not whether it would pass: a layer you only suspect is broken stays covered, its row says `not confirmed by a run` with the reason, and the cause goes under its own check. A PASS on a check tagged with the layer is evidence toward it, not proof; name the evidence by path.
+- **Missing**: nothing in the repo gives the guarantee, nothing calls it (a linter no command or CI step runs), or you ran it with the repo's own configuration and it could not run (tests that fail on import, an install that stops). Tests that run and fail are a finding of Check 6, not a missing layer. There is no partial state.
+- **Layer 6** is covered when CI runs the repo's checks on every change, and missing when it does not (no CI, CI that calls none of the checks, CI that only runs on a schedule or by hand). No type check, no agent permissions, an install that ignores the lock, or one broken step beside others that work are findings of their own checks. Once CI is wired to run them on every change, only an install or setup step of the CI that you ran and saw stop, so that no check can run, makes the layer missing.
 - **Layer 4** is in a phase's minimum only where the project has state machines, protocols or concurrency that example tests can't cover; elsewhere it is neither reported nor proposed.
 
 The layer section is not scored.
