@@ -281,19 +281,19 @@ def gh_body(opts, cwd, call):
     b = opt(opts, "-b", "--body")
     if b is not None:
         return literal_body(b, docs)
-    f = opt(opts, "-F", "--body-file")
-    if f in ("-", "/dev/stdin"):
+    if opt(opts, "-F", "--body-file") in ("-", "/dev/stdin"):
         # `-F - <<'EOF'`. Only look at the heredoc passed to this gh (a pipe and the like cannot be checked)
         return docs[call["stdin"]] if call["stdin"] is not None else None
-    return read_file(f, cwd)
+    return read_file(body_file_of(opts, cwd, call), cwd)
 
 
-def body_file_of(opts, cwd):
-    """The file gh reads the PR body from (--body-file / -F), as an absolute path; None for stdin or no file."""
+def body_file_of(opts, cwd, call):
+    """The file gh reads the PR body from (--body-file / -F), as an absolute path; None for stdin or no file.
+    Variables the command assigned itself and ~ are filled in, as the shell does before gh sees the path."""
     f = opt(opts, "-F", "--body-file")
     if opt(opts, "-b", "--body") is not None or not f or f in ("-", "/dev/stdin"):
         return None
-    return f if os.path.isabs(f) else os.path.join(cwd or ".", f)
+    return os.path.join(cwd or ".", os.path.expanduser(expand(f, call["vars"])))
 
 
 # ----------------------------------------------------------- gh api parsing
@@ -450,7 +450,7 @@ def gh_calls(command, cwd):
                                       "head": opt(opts, "-H", "--head") or (branch_from_cwd(here) if here else None),
                                       # What the call itself names (None: gh takes origin / the checked-out branch)
                                       "cwd": here, "head_named": opt(opts, "-H", "--head"),
-                                      "body_file": body_file_of(opts, here or cwd),
+                                      "body_file": body_file_of(opts, here or cwd, call),
                                       "repo_named": (opt(opts, "-R", "--repo") or call["env"].get("GH_REPO")
                                                      or os.environ.get("GH_REPO"))}))
         elif pos[0] == "pr" and pos[1] == "merge":
@@ -558,7 +558,24 @@ NEXT_STEP = (f"{TAG} PR created. Next, wait for review and CI (dev-flow step 5; 
 
 
 # ------------------------------------------------------------------- events
-def pre_create_check(body):
+def why_unreadable(path):
+    """Why no PR body could be read from the file at path, for the deny message."""
+    try:
+        with open(path, encoding="utf-8") as f:
+            f.read()
+    except FileNotFoundError:
+        if "$" in path or "`" in path:
+            return "the hook cannot resolve the variable or substitution in this path. Pass the literal path"
+        return ("no such file. This hook runs before the command, so a file that the same command writes is not there "
+                "yet: write it in an earlier command, then create the PR")
+    except Exception as e:
+        return getattr(e, "strerror", None) or f"{type(e).__name__}: {e}"
+    return "it is not a JSON object"  # readable, so only `gh api --input` gets here
+
+
+def pre_create_check(body, body_file=None):
+    if body is None and body_file:
+        return deny(f"{TAG} Cannot check the PR body in {body_file}: {why_unreadable(body_file)}.")
     if body is None:
         return deny(f"{TAG} Cannot check the PR body. Pass the body with --body or --body-file "
                     "(--fill, --editor, --web, a variable, or stdin other than a heredoc cannot be checked). "
@@ -625,7 +642,7 @@ def on_pre_tool_use(inp):
         st, notes = None, []
         for kind, info in gh_calls(cmd, cwd):
             if kind == "pr_create":
-                res = pre_create_check(info["body"])
+                res = pre_create_check(info["body"], info["body_file"])
                 if res:
                     return res
                 chk = local_checks(inp, info["cwd"], info["repo_named"], info["head_named"], info["body"],

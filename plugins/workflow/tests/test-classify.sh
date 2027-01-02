@@ -98,6 +98,24 @@ row 'docs/guide.md moved to skills/guide.md: heavy' "$(is "$(verdict)" heavy)" o
 row '  ...numstat really printed rename notation' "$(is "$(cd "$R" && git diff --numstat origin/main...HEAD | grep -c ' => ')" 1)" ok
 
 echo
+echo '=== non-ASCII paths (git quotes them: core.quotepath is on by default) ==='
+case_ ja-docs; mkdir -p "$R/資料"; echo x > "$R/資料/手順書.md"; echo x > "$R/docs/設計メモ.md"; commit ja
+row 'documents with Japanese paths only: light' "$(is "$(verdict)" light)" ok
+row '  ...numstat really printed both paths in quotes' "$(is "$(cd "$R" && git diff --numstat origin/main...HEAD | grep -c '"$')" 2)" ok
+case_ ja-ren-doc; git -C "$R" mv docs/guide.md docs/手引き.md; commit ja
+row 'docs/guide.md renamed to a Japanese .md: light' "$(is "$(verdict)" light)" ok
+case_ ja-ren-code; git -C "$R" mv docs/guide.md docs/手引き.py; commit ja
+row 'docs/guide.md renamed to a Japanese .py: heavy' "$(is "$(verdict)" heavy)" ok
+case_ ja-code; echo 'print(1)' > "$R/docs/集計.py"; commit ja
+row 'a .py file with a Japanese name: heavy' "$(is "$(verdict)" heavy)" ok
+for d in skills .github; do
+  case_ "ja-path-${d#.}"; mkdir -p "$R/$d"; echo x > "$R/$d/手順書.md"; commit ja
+  row "a document with a Japanese name under $d/: heavy" "$(is "$(verdict)" heavy)" ok
+done
+case_ ja-named; mkdir -p "$R/資料"; echo x > "$R/資料/SKILL.md"; commit ja
+row 'SKILL.md in a Japanese directory: heavy' "$(is "$(verdict)" heavy)" ok
+
+echo
 echo '=== empty diff ==='
 case_ empty; commit empty
 row 'a branch whose diff is empty: heavy' "$(is "$(verdict)" heavy)" ok

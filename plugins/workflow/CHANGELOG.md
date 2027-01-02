@@ -2,6 +2,12 @@
 
 Changes to the workflow plugin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are plugin.json's `version`.
 
+## [0.23.5] - 2027-01-02
+
+### Fixed
+- pr-review-triage: `classify.sh` reads the paths git puts in quotes (any path with non-ASCII characters, under the default `core.quotepath`). A docs-only diff with such a path was rated heavy (#282).
+- dev-flow-gate: `gh pr create --body-file` and `gh issue edit --body-file` are read when the path uses a variable assigned in the same command, or `~`. When the body file of a PR cannot be read, the message names the path and the reason; for a missing file it says to write the file in an earlier command, because the hook runs before the command does (#282).
+
 ## [0.23.4] - 2027-01-02
 
 ### Fixed

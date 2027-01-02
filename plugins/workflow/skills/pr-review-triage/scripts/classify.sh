@@ -18,6 +18,8 @@ NF >= 3 {
   path = $3
   # Read git rename notation (dir/{a => b}.md, a => b) by the new name
   if (path ~ / => /) { gsub(/[{][^}]* => /, "", path); gsub(/[}]/, "", path); sub(/.* => /, "", path) }
+  # git quotes a path with non-ASCII characters ("docs/\346\227\245.md"). Its ASCII part, all we look at, is not escaped
+  gsub(/^"|"$/, "", path)
   files++
   if ($1 == "-" || $2 == "-") bin[++nbin] = path   # binaries have no line counts
   else total += $1 + $2

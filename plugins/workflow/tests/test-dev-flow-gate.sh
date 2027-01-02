@@ -58,6 +58,19 @@ row 'gh: --body lacks markers' "$(pre a Bash "$(bash_in "gh pr create -R O/R -t 
 printf '%s\n' "$OK_BODY" > body-ok.md; printf 'x\n' > body-ng.md
 row 'gh: --body-file has markers' "$(pre a Bash "$(bash_in 'gh pr create -R O/R -t t --body-file body-ok.md')")" allow
 row 'gh: --body-file lacks markers' "$(pre a Bash "$(bash_in 'cd . && gh pr create -R O/R -t t -F body-ng.md')")" deny
+# The path as the shell would pass it to gh: a variable set in the same command, and ~ (HOME is $T here)
+row 'gh: --body-file $S/..., S set in the command, has markers' "$(pre a Bash "$(bash_in "S=$T; gh pr create -R O/R -t t --body-file \"\$S/body-ok.md\"")")" allow
+row 'gh: --body-file ~/... has markers' "$(pre a Bash "$(bash_in 'cd / && gh pr create -R O/R -t t --body-file ~/body-ok.md')")" allow
+# says <text> <command>: whether the hook denies the command with a reason that contains text
+says() { case "$(ev PreToolUse a Bash "$(bash_in "$2")")" in *'"deny"'*"$1"*) echo said ;; *) echo silent ;; esac; }
+NEW_FILE="cat > $T/new.md <<'EOF'
+$OK_BODY
+EOF
+gh pr create -R O/R -t t --body-file $T/new.md"
+row 'gh: --body-file written by the same command: names the path, why' "$(says "$T/new.md: no such file" "$NEW_FILE")" said
+row 'gh: --body-file under a variable set elsewhere: names it, why' "$(says '$ELSEWHERE/body.md: the hook cannot resolve the variable' 'gh pr create -R O/R -t t --body-file $ELSEWHERE/body.md')" said
+row 'gh: --body-file is a directory: the reason from the OS' "$(says "$T: Is a directory" "gh pr create -R O/R -t t --body-file $T")" said
+row 'gh api: --input is not JSON: names the path, why' "$(says "body-ok.md: it is not a JSON object" 'gh api repos/O/R/pulls --input body-ok.md')" said
 row 'gh: after a command -v gh guard, --body lacks markers' "$(pre a Bash "$(bash_in "command -v gh >/dev/null && gh pr create --title t --body nothing")")" deny
 row 'gh: markers in --body via $(cat <<EOF ...)' "$(pre a Bash "$(bash_in "gh pr create -R O/R -t t --body \"\$(cat <<'EOF'
 $OK_BODY
