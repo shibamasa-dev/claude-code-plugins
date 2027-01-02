@@ -102,6 +102,17 @@ row "a map whose headings are indented (up to 3 spaces, still headings) is found
 printf '# メモ\n\n## コンポーネント\n\n下を参照\n' > "$J/README.md"
 row "japanese headings: a file with only the components heading is not a map" "$(cd "$J" && rm docs/設計/architecture.md && rm .claude/architecture.json && python3 "$GEN" --root . --dry-run | grep -c '"map"')" 0
 
+# Past design (source in place), adopted without a declaration: the doctor looks with --dry-run, then proposes the command
+A="$TMP/adopted"; mkdir -p "$A/src"; git -C "$A" init -q; echo '{"name": "x"}' > "$A/package.json"; echo 'export const x = 1;' > "$A/src/index.js"
+map "$A/docs/architecture.md" notes auth; ledger "$A/capabilities.yaml" notes create
+dry=$(python3 "$GEN" --root "$A" --dry-run)
+row "past design: --dry-run shows the map and the ledger" "$(grep -cE '"map": "docs/architecture.md"|^    "capabilities.yaml"$' <<<"$dry")" 2
+row "past design: --dry-run leaves the file missing" "$([ -e "$A/.claude/architecture.json" ] && echo written || echo none)" none
+gen "$A" >/dev/null
+row "past design: the same command without --dry-run writes what it showed" "$(cat "$A/.claude/architecture.json")" "$(tail -n +2 <<<"$dry")"
+sed -i.orig 's/^## Components/## Modules/' "$A/docs/architecture.md"; rm "$A/docs/architecture.md.orig" "$A/.claude/architecture.json"
+row "past design: a map without the headings is not shown, the ledger is" "$(python3 "$GEN" --root "$A" --dry-run | grep -oE '"(map|ledgers)"')" '"ledgers"'
+
 # Nothing yet
 E="$TMP/empty"; mkdir -p "$E"; git -C "$E" init -q; echo '{"name": "x"}' > "$E/package.json"
 gen "$E" >/dev/null
