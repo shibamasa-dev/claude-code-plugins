@@ -34,7 +34,9 @@ KNOWN_TLDS = frozenset((
 ).split())
 
 PATH = r"(?:/(?:[\w!*';:=+,.$%#\[\]\-~@|&/]*[\w=#/+\-])?)?(?:\?[\w!?*'@;:&=+$/%#\[\]\-.,~|]*[\w\-&=#/])?"
-DOMAIN = r"(?:[a-z0-9](?:[a-z0-9_-]{0,61}[a-z0-9])?\.)+(?P<tld>[a-z]{2,63})(?![a-z0-9@-])(?::\d+)?"
+# X allows "_" in a subdomain, not in the name right before the top-level domain
+DOMAIN = (r"(?:[a-z0-9](?:[a-z0-9_-]{0,61}[a-z0-9])?\.)*[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\."
+          r"(?P<tld>[a-z]{2,63})(?![a-z0-9@-])(?::\d+)?")
 FLAGS = re.ASCII | re.IGNORECASE
 URL = re.compile(r"https?://" + DOMAIN + PATH, FLAGS)
 SCHEME = re.compile(r"https?://", FLAGS)

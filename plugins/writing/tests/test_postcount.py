@@ -63,6 +63,11 @@ class PostCount(unittest.TestCase):
         self.assertIn("example.invalid", r.stdout.splitlines()[1])
         self.assertEqual(self.length("https://example.CO.jp/" + "b" * 300), 23)
 
+    def test_underscore_is_allowed_in_a_subdomain_only(self):
+        r = run("a" * 250 + " https://ex_ample.com/" + "b" * 30)
+        self.assertEqual(r.returncode, 1, r.stdout)
+        self.assertEqual(self.length("https://my_site.example.com/" + "b" * 300), 23)
+
     def test_mail_address_and_version_are_not_links(self):
         self.assertEqual(self.length("me" + "@a.com v1.2.3"), 15)
 
