@@ -335,7 +335,7 @@ def parse_api_args(args):
 def named_repo(call, opts=None):
     """The repo a gh call names itself: -R / --repo in opts (see parse_args), else GH_REPO set for it, else the inherited
     one. None when it names none (gh then takes origin). A variable set elsewhere stays as written, so it matches no repo."""
-    return (expand(opt(opts or {}, "-R", "--repo") or "", call["vars"]) or call["env"].get("GH_REPO")
+    return (expand(opt(opts or {}, "-R", "--repo") or "", call["sure"]) or call["env"].get("GH_REPO")
             or os.environ.get("GH_REPO") or None)
 
 
@@ -441,9 +441,9 @@ def gh_calls(command, cwd):
         here = call["cwd"]
         named = named_repo(call, opts)
         repo = named or (repo_from_cwd(here) if here else None)
-        sel = expand(pos[2], call["vars"]) if len(pos) > 2 else None  # the PR or issue: a number, a URL or a branch
+        sel = expand(pos[2], call["sure"]) if len(pos) > 2 else None  # the PR or issue: a number, a URL or a branch
         if pos[0] == "pr" and pos[1] == "create":
-            head = expand(opt(opts, "-H", "--head") or "", call["vars"]) or None
+            head = expand(opt(opts, "-H", "--head") or "", call["sure"]) or None
             out.append(("pr_create", {"repo": repo, "body": gh_body(opts, here or cwd, call),
                                       "head": head or (branch_from_cwd(here) if here else None),
                                       # What the call itself names (None: gh takes origin / the checked-out branch)

@@ -10,7 +10,7 @@ Changes to the workflow plugin. The format follows [Keep a Changelog](https://ke
 - context-diet: a table of when to question a rule (a new model generation, a mistake that recurred, rules that contradict each other or describe something gone) and what to run (#220).
 
 ### Fixed
-- dev-flow-gate: the repo (`-R`, `--repo`, `GH_REPO`), the PR or issue, and the head branch of a `gh` call are read when they are variables set in the same command. A variable copied from another keeps the value it had when it was assigned (`A=$N; N=6` leaves `A` alone), for the body file too. Before, `R=<owner/repo>; gh pr merge 12 --repo $R` passed without `## Result`, and `gh pr create --repo $R` skipped the local-checks gate (#291). A variable whose value cannot be told (set by `read` or `for`, in a pipeline or in arithmetic, or changed by the loop around the call) stays as written, a subshell's assignments end with it, and `bash -c '...'` gets only exported variables. orchestrator-report and issue-goals read the repo the same way and are fixed with it.
+- dev-flow-gate: the repo (`-R`, `--repo`, `GH_REPO`), the PR or issue, and the head branch of a `gh` call are read when they are variables set in the same command. This is done only when the command names the variable once outside `$N`, in its assignment; one that is assigned twice, read, counted up or used by `for` stays as written. Before, `R=<owner/repo>; gh pr merge 12 --repo $R` passed without `## Result`, and `gh pr create --repo $R` skipped the local-checks gate (#291). orchestrator-report and issue-goals read the repo the same way and are fixed with it.
 
 ## [0.23.5] - 2027-01-02
 
