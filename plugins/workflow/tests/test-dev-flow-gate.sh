@@ -165,6 +165,9 @@ row 'not recorded if the gh issue edit body-file is unreadable' "$(pre c3 $MERGE
 printf 'x\n\n## Result\n- done\n' > r.md
 post c3 Bash "$(bash_in 'gh issue edit 5 -R O/R --body-file r.md')" "$(bash_out 'https://github.com/O/R/issues/5')" >/dev/null
 row 'after writing `## Result` with gh issue edit (gh pr merge)' "$(pre c3 Bash "$(bash_in 'gh pr merge 22 -R O/R')")" allow
+mk c3b "$OK_BODY" 22
+post c3b Bash "$(bash_in "S=$T; gh issue edit 5 -R O/R --body-file \$S/r.md")" "$(bash_out 'https://github.com/O/R/issues/5')" >/dev/null
+row 'the same, with a variable set in the command in the path' "$(pre c3b $MERGE "$(mi 22)")" allow
 mk c4 "$OK_BODY" 23
 post c4 Bash "$(bash_in 'gh issue view 5 -R O/R')" "$(bash_out $'title: x\n--\nbody\n\n## Result\nok')" >/dev/null
 row 'after confirming with gh issue view (gh pr merge by branch name)' "$(pre c4 Bash "$(bash_in 'gh pr merge feat -R O/R')")" allow
