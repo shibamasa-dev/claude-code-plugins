@@ -256,7 +256,7 @@ The human looks at the version N cut sheet and writes `feedback/v<N>.json` (the 
 
 - Keys are cut IDs (the scene `id`). Values are a string (FB only) or `{ fb, response }`, or an array for several. `overall` is FB on the whole
 - **The agent writes its responses in the same file**: turn each string FB into `{ "fb": "…", "response": "…" }` and write a summary of the version in `summary`
-- The version number is "the latest version that has an FB file + 1" (v1 if there is no FB). Re-running without FB does not advance the version; it rebuilds the same version
+- The version number is "the latest version that has an FB file + 1" (v1 if there is no FB). Re-running without FB does not advance the version; it rebuilds the same version. If a feedback file was deleted or renamed and the number would fall below the latest `v<N>/`, `storyboard` stops, names the missing file and changes nothing: put the file back
 - `storyboard` builds the latest version directly under `out/storyboard/` and keeps a copy in `out/storyboard/v<N>/`. The previous version's `v<N-1>/` is not deleted (so v1 and v9 can be compared side by side)
 - From version 2 onward, for cuts with FB, it writes a comparison image putting the previous and current versions' first frame / last frame side by side (top row = previous version, bottom row = current version) to `out/storyboard/compare/<cut ID>-v<N-1>-v<N>.png`
 - Warnings: FB with no response (`response`) written / FB on a cut ID not in the current scene table / no frames from the previous version, so no comparison can be made

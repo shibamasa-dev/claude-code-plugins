@@ -2,6 +2,11 @@
 
 Changelog of the creative plugin (named docs up to 0.1.4). Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow `version` in plugin.json.
 
+## [0.11.2] - 2027-01-02
+
+### Fixed
+- motion-video: `storyboard` no longer builds over an earlier version when a file in `feedback/` was deleted or renamed. The version number would go back, so it stops before changing anything and names the missing file (#281).
+
 ## [0.11.1] - 2027-01-02
 
 ### Fixed

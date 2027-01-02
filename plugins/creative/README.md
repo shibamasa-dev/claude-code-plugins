@@ -100,6 +100,6 @@ A file at a `sqlite_path` outside that directory and a database behind `database
 ## Tests
 
 ```bash
-bash plugins/creative/tests/run-all.sh        # SQLite; needs uv for the proxy tests and Node.js for the screen helpers
+bash plugins/creative/tests/run-all.sh        # SQLite; needs uv for the proxy tests and Node.js for the motion-video tests
 bash plugins/creative/tests/run-postgres.sh   # the same against a throwaway postgres:16 container; needs docker, psql and uv
 ```

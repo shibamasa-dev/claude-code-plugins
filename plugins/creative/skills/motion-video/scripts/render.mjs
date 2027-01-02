@@ -333,16 +333,16 @@ async function determinismCheck(S, asp, frameNo) {
 
 // ── storyboard ─────────────────────────────────────────────────
 async function cmdStoryboard(P, f) {
+  const dir = path.join(P.out, 'storyboard');
+  const fb = loadFeedback(P.proj);
+  const version = nextVersion(fb, dir);
   const S = await openSession(P, f);
   try {
     const { meta } = S;
     const aspects = f.aspect === 'all' ? meta.aspects : f.aspect ? f.aspect.split(',') : [meta.aspects[0]];
-    const dir = path.join(P.out, 'storyboard');
     // Rebuild the latest version at the top level. Keep earlier versions (v<N>/)
     fs.mkdirSync(dir, { recursive: true });
     for (const e of fs.readdirSync(dir)) if (!VERSION_DIR.test(e)) fs.rmSync(path.join(dir, e), { recursive: true, force: true });
-    const fb = loadFeedback(P.proj);
-    const version = 1 + Math.max(0, ...Object.keys(fb).map(Number));
     const warnings = [...sceneWarnings(meta), ...audioWarnings(meta.audio, meta.duration, meta.fps), ...feedbackWarnings(fb[version - 1], version - 1, meta.scenes)];
     const beats = beatsInfo(meta.audio, meta.duration);
     fs.writeFileSync(path.join(dir, 'beats.json'), JSON.stringify(beats, null, 2));
@@ -566,6 +566,15 @@ function feedbackWarnings(fb, v, scenes) {
   const open = [...fb.overall.map((x) => ['overall', x]), ...Object.entries(fb.cuts).flatMap(([id, xs]) => xs.map((x) => [id, x]))].filter(([, x]) => !x.response.trim());
   for (const [id, x] of open) w.push(`v${v} feedback has no response (response in ${fb.file}): ${id} "${x.fb.slice(0, 40)}"`);
   return w;
+}
+
+// The version storyboard builds. A deleted or renamed feedback file makes the number go back; stop then, or v<N>/ of an earlier version is overwritten
+function nextVersion(fb, dir) {
+  const version = 1 + Math.max(0, ...Object.keys(fb).map(Number));
+  const built = fs.existsSync(dir) ? fs.readdirSync(dir).filter((e) => VERSION_DIR.test(e)).map((e) => +e.slice(1)) : [];
+  const latest = Math.max(0, ...built);
+  if (version < latest) die(`feedback/v${latest - 1}.json is missing (deleted or renamed?). v${latest} is already built, but the files in feedback/ give v${version}, which would overwrite an earlier version. Nothing was changed. Put feedback/v${latest - 1}.json back; to start again from v${version} on purpose, first move the folders v${version} through v${latest} somewhere outside ${dir}`);
+  return version;
 }
 
 // For cuts with FB, line up the "first / last" frames of the previous and current versions (top row = previous, bottom row = current)
