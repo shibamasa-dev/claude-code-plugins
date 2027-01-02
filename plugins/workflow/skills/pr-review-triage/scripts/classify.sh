@@ -16,8 +16,11 @@ function list(arr, n,  s, i) {
 }
 NF >= 3 {
   path = $3
+  # git quotes a path with non-ASCII characters ("docs/\346\227\245.md"; a rename: old => "new", never with braces).
+  # Take the last quoted string: a " => " inside it belongs to the name. The ASCII part, all we look at, is not escaped
+  if (match(path, /"([^"\\]|\\.)*"$/)) path = substr(path, RSTART + 1, RLENGTH - 2)
   # Read git rename notation (dir/{a => b}.md, a => b) by the new name
-  if (path ~ / => /) { gsub(/[{][^}]* => /, "", path); gsub(/[}]/, "", path); sub(/.* => /, "", path) }
+  else if (path ~ / => /) { gsub(/[{][^}]* => /, "", path); gsub(/[}]/, "", path); sub(/.* => /, "", path) }
   files++
   if ($1 == "-" || $2 == "-") bin[++nbin] = path   # binaries have no line counts
   else total += $1 + $2
