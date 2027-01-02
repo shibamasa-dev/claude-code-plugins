@@ -2024,7 +2024,7 @@ def main() -> None:
         try:
             result = rule(command)
         except Exception as e:  # noqa: BLE001
-            # an abnormal hook exit counts as "allow", so on our own bug err on the safe side (ask)
+            # a crash here would block every Bash call (onFailure in hooks.json), so on one rule's bug ask instead
             msg = (f"⚠️ bash-guard: exception while evaluating rule {rule.__name__} "
                    f"({type(e).__name__}: {e}). Erring on the safe side (ask or deny).")
             result = deny(msg) if _PERMISSION_MODE == "bypassPermissions" else ask(msg)
