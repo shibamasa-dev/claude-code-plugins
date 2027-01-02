@@ -57,6 +57,12 @@ class PostCount(unittest.TestCase):
         self.assertEqual(r.stdout.splitlines()[0], "post 1: 27 / 280 fits")
         self.assertIn("README.md", r.stdout.splitlines()[1])
 
+    def test_url_under_an_unknown_ending_is_counted_in_full(self):
+        r = run("a" * 250 + " https://example.invalid/" + "b" * 30)
+        self.assertEqual((r.returncode, r.stdout.splitlines()[0]), (1, "post 1: 305 / 280 OVER by 25"))
+        self.assertIn("example.invalid", r.stdout.splitlines()[1])
+        self.assertEqual(self.length("https://example.CO.jp/" + "b" * 300), 23)
+
     def test_mail_address_and_version_are_not_links(self):
         self.assertEqual(self.length("me" + "@a.com v1.2.3"), 15)
 

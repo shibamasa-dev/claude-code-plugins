@@ -5,8 +5,8 @@ Usage: postcount.py <draft file> [--limit N]     (posts of a thread are separate
 
 The rules are X's own: https://docs.x.com/fundamentals/counting-characters and the ranges in twitter-text's
 config/v3.json. After NFC normalization a character in WEIGHT_1 counts 1, every other one 2, an emoji sequence 2 and
-a URL 23. Where this is simpler than twitter-text (no list of top-level domains, ASCII URLs only) it counts more than
-X does, not less, so a post it passes is not over the limit on X.
+a URL 23. This is simpler than twitter-text (KNOWN_TLDS is part of its list, ASCII URLs only), and where it cannot tell
+whether X makes a link of something, it takes the larger count.
 
 Exit status: 0 every post fits, 1 at least one is over, 2 the command or the file is unusable.
 """
@@ -18,9 +18,23 @@ import unicodedata
 DEFAULT_LIMIT = 280
 URL_LENGTH = 23
 WEIGHT_1 = ((0, 4351), (8192, 8205), (8208, 8223), (8242, 8247))
+# Under these X makes a link, 23 long: every two-letter one it lists, and the common longer ones. Text under any other
+# ending is counted in full when that is more than 23, since X may leave it as text.
+KNOWN_TLDS = frozenset((
+    "com net org edu gov mil int info biz name pro dev app page blog cloud tech online site store shop news "
+    "xyz wiki live design agency studio media tokyo club world life work works art eco games tools systems "
+    "solutions network digital academy school ac ad ae af ag ai al am an ao aq ar as at au aw ax az ba bb bd "
+    "be bf bg bh bi bj bl bm bn bo bq br bs bt bv bw by bz ca cc cd cf cg ch ci ck cl cm cn co cr cu cv cw cx "
+    "cy cz de dj dk dm do dz ec ee eg eh er es et eu fi fj fk fm fo fr ga gb gd ge gf gg gh gi gl gm gn gp gq "
+    "gr gs gt gu gw gy hk hm hn hr ht hu id ie il im in io iq ir is it je jm jo jp ke kg kh ki km kn kp kr kw "
+    "ky kz la lb lc li lk lr ls lt lu lv ly ma mc md me mf mg mh mk ml mm mn mo mp mq mr ms mt mu mv mw mx my "
+    "mz na nc ne nf ng ni nl no np nr nu nz om pa pe pf pg ph pk pl pm pn pr ps pt pw py qa re ro rs ru rw sa "
+    "sb sc sd se sg sh si sj sk sl sm sn so sr ss st su sv sx sy sz tc td tf tg th tj tk tl tm tn to tp tr tt "
+    "tv tw tz ua ug uk um us uy uz va vc ve vg vi vn vu wf ws ye yt za zm zw "
+).split())
 
 PATH = r"(?:/(?:[\w!*';:=+,.$%#\[\]\-~@|&/]*[\w=#/+\-])?)?(?:\?[\w!?*'@;:&=+$/%#\[\]\-.,~|]*[\w\-&=#/])?"
-DOMAIN = r"(?:[a-z0-9](?:[a-z0-9_-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}(?![a-z0-9@-])(?::\d+)?"
+DOMAIN = r"(?:[a-z0-9](?:[a-z0-9_-]{0,61}[a-z0-9])?\.)+(?P<tld>[a-z]{2,63})(?![a-z0-9@-])(?::\d+)?"
 FLAGS = re.ASCII | re.IGNORECASE
 URL = re.compile(r"https?://" + DOMAIN + PATH, FLAGS)
 SCHEME = re.compile(r"https?://", FLAGS)
@@ -34,27 +48,30 @@ EMOJI = re.compile("[\U0001f1e6-\U0001f1ff]{2}|[0-9#*]\ufe0f?\u20e3|" + EMOJI_ON
 
 
 def count(post):
-    """Returns (weighted length, names without https:// that were counted as links)."""
+    """Returns (weighted length, what X may or may not turn into a link)."""
     text = unicodedata.normalize("NFC", post)
-    total, bare, i = 0, [], 0
+    total, unsure, i = 0, [], 0
     while i < len(text):
         m = URL.match(text, i)
-        if m:
+        if m and m.group("tld").lower() in KNOWN_TLDS:
             total += URL_LENGTH
+        elif m:
+            total += max(URL_LENGTH, len(m.group()))
+            unsure.append(m.group())
         elif SCHEME.match(text, i):  # a URL this script cannot read to its end: 23 for it, and the rest as text
             m = SCHEME.match(text, i)
             total += URL_LENGTH
         elif BARE.match(text, i):
             m = BARE.match(text, i)
             total += max(URL_LENGTH, len(m.group()))
-            bare.append(m.group())
+            unsure.append(m.group())
         elif EMOJI.match(text, i):
             m = EMOJI.match(text, i)
             total += 2
         else:
             total += 1 if any(a <= ord(text[i]) <= b for a, b in WEIGHT_1) else 2
         i = m.end() if m else i + 1
-    return total, bare
+    return total, unsure
 
 
 def split_posts(text):
@@ -88,12 +105,12 @@ def main():
         p.error("no post in %s" % args.draft)
     over = False
     for n, post in enumerate(posts, 1):
-        length, bare = count(post)
+        length, unsure = count(post)
         over = over or length > args.limit
         verdict = "OVER by %d" % (length - args.limit) if length > args.limit else "fits"
         print("post %d: %d / %d %s" % (n, length, args.limit, verdict))
-        if bare:
-            print("  counted as links (X links names that look like a domain): " + ", ".join(bare))
+        if unsure:
+            print("  X may or may not make a link of these, the larger count was taken: " + ", ".join(unsure))
     return 1 if over else 0
 
 

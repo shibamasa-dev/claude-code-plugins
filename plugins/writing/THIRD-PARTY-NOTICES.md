@@ -21,7 +21,7 @@ Copyright 2026 Minoru Onda
 - Source: https://github.com/twitter/twitter-text (commit 30e2430d90cff3b46393ea54caf511441983c260)
 - Copyright: Twitter, Inc. and other contributors
 - License: Apache License 2.0 (full text below)
-- Used in: `skills/social-post/scripts/postcount.py` (the character ranges and weights of `config/v3.json`) and `tests/test_postcount.py` (ten texts and their expected lengths from `conformance/validate.yml`).
+- Used in: `skills/social-post/scripts/postcount.py` (the character ranges and weights of `config/v3.json`, and part of the list of top-level domains) and `tests/test_postcount.py` (ten texts and their expected lengths from `conformance/validate.yml`).
 - Changes: none to the values. The code that counts is written for this plugin and is simpler than the library.
 
 ### Apache License 2.0
