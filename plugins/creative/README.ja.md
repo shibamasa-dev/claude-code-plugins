@@ -100,6 +100,6 @@ claude plugin uninstall creative@shibamasa-plugins --keep-data
 ## テスト
 
 ```bash
-bash plugins/creative/tests/run-all.sh        # SQLite。プロキシのテストに uv、画面録画の部品のテストに Node.js が要る
+bash plugins/creative/tests/run-all.sh        # SQLite。プロキシのテストに uv、motion-video のテストに Node.js が要る
 bash plugins/creative/tests/run-postgres.sh   # 同じテストを使い捨ての postgres:16 コンテナで。docker・psql・uv が要る
 ```
