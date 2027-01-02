@@ -2,6 +2,11 @@
 
 Change history of the repo-setup plugin (named devtools up to 0.2.2). Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the `version` in plugin.json.
 
+## [0.19.0] - 2027-01-02
+
+### Added
+- codebase-doctor (Check 18): an app past `design` with a design map but no `.claude/architecture.json` gets the exact command that writes the file as a proposed fix. The doctor looks with `--dry-run` and still writes nothing there on its own; when the generator finds no map, the finding is design step `structure` instead (#186).
+
 ## [0.18.2] - 2027-01-02
 
 ### Fixed
