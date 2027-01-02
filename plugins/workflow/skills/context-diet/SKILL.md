@@ -173,6 +173,16 @@ Next: restart → confirm with /context
 
 Don't present estimates and measurements in the same voice. Write "estimate" for anything that was only counted.
 
+## When to question a rule
+
+Size does not show whether a rule still helps. Ask when one of these happens, not on a calendar. The user types the slash commands (B-5).
+
+| When | What to do |
+|---|---|
+| A new model generation is in use | `/doctor prompt-audit` (Claude Code v2.1.283 or later). It reports instructions written for older models and proposes edits |
+| A mistake recurred although a rule covers it | Check that the rule was loaded (`/context all`, under "Memory files"; for a rule in a skill, whether the skill ran). If it was not, fix where it lives. If it was, rewrite it, enforce it with a hook or a test, or remove it. Don't add a second rule |
+| Rules contradict each other, or one describes something gone | `/doctor prompt-audit` (add a path to check one file), then fix or delete the text |
+
 ## Scheduled runs
 
 Run **Phase A only** monthly (bloat is slow). Register a thin task with the scheduler: "run measure → if ok, close with one line → groom only when over". **Don't schedule Phase B** — once per project is enough; redo it only when new connectors or skills are added.

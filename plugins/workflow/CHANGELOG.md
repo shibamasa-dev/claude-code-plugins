@@ -2,6 +2,13 @@
 
 Changes to the workflow plugin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are plugin.json's `version`.
 
+## [0.24.0] - 2027-01-02
+
+### Added
+- pr-review-triage: step 4.5 looks for the example the agent copied, and for other copies, after a finding is accepted. The example is fixed first; the response table's action column says what was found (#221).
+- dev-flow: step 3 does the same when the user corrects something Claude wrote (#221).
+- context-diet: a table of when to question a rule (a new model generation, a mistake that recurred, rules that contradict each other or describe something gone) and what to run (#220).
+
 ## [0.23.5] - 2027-01-02
 
 ### Fixed

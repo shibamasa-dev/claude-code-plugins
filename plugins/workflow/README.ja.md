@@ -21,7 +21,7 @@
 | `pr-review-triage` | PR を出した直後や push の後に、差分の重さでレビューの頼み先を振り分ける。軽い PR（文書だけ・200 行以内）は `review_light` に従う。既定の `claude` なら Claude がレビューして PR 本文に書き、CI だけ待つ。ツールの id を書けば（`claude` と並べたときも）そのツールの結果も待つ。重い PR はレビューツール（CodeRabbit・Codex など）にコネクタで頼み（ツールの自動レビューを ON にしたリポでは頼まずに、軽い PR だけ `review:light` ラベルで自動レビューから外す）、結果を待って評価・対応する。対応表には重大度の列（Important / Nit / Pre-existing）を持つ。再レビューを頼むかの判断と依頼もここで、頼まないときは修正コミットの差分を読み直し、確認したコミットを PR 本文に残す |
 | `issue-ops` | issue の起票から close までの規約（本文の書き方、close 前の結果の書き戻し）。本文が古くなっていそうな open issue を挙げる読み取り専用の検査 `scripts/stale_body_check.py` を同梱する（1 行目の年度・回次がタイトルと違う、または「時点」の日付が 60 日より古い） |
 | `session-wrap` | セッションを閉じる前の残件確認と、次回への引き継ぎ |
-| `context-diet` | セッション開始時に毎回積まれるコンテキストを実測して減らす |
+| `context-diet` | セッション開始時に毎回積まれるコンテキストを実測して減らす。ルールを見直すきっかけ（モデルの世代交代・ミスの再発・矛盾）と、そのとき使うコマンドも示す |
 | `weekly-orchestrator-base` | リポジトリごとに 1 つ置く長寿命のオーケストレータセッション（タイトルが `🎯 <リポ名>` で始まり、ピン留めして毎日使う）の土台。週単位で「計画 → 委譲 → 確認 → 締め」を回し、PR になる作業は子セッションへ、読むだけの調査・検証は subagent へ出す。状態はサイクル issue に置くので、手動の `/clear` で何も失わない。専用のオーケストレータスキルが無いリポ向けの既定（週単位のサイクル・issue のタイトル）も持つ。状況を集めるスクリプト（`survey.py`）と、サイクル issue のタイトル・週・本文を計算するスクリプト（`cycle.py`）を同梱し、値はリポの `.claude/weekly-orchestrator.json` から読む |
 | `weekly-orchestrator-setup` | リポにオーケストレータを 1 回だけ用意する。サイクルの設定を聞いて `.claude/weekly-orchestrator.json` を書き、プロジェクト用オーケストレータスキルの雛形・週次のサイクル issue を起票する GitHub Actions workflow・`AGENTS.md` か `CLAUDE.md` の 3 行の「Weekly plan」節を置く |
 | `choice-board` | 10 個以上の項目それぞれについて決める必要があるとき、チャットではなくボードのページに出す。1 項目 1 行で、選択肢（推奨に印）とメモを並べ、Artifact のデータベースに保存して Claude が読み戻す。ボードは 1 プロジェクト 1 つを使い回す。Artifact のツール（claude.ai に接続した Claude Code）が必要 |

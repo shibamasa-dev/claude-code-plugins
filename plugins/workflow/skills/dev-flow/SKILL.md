@@ -78,6 +78,7 @@ Things the user decides (whether to make an issue, the GO from architecture revi
   - Missing updates to version, CHANGELOG, README
   - Behavior changed without tests
 - Fix what you find before opening the PR. If that changes the diff, rerun the checks and the `verify-*` skills on the final diff and keep that result as the evidence.
+- **When the user corrects something you wrote**, the example you copied may still be in the codebase. Look for it and for other copies as in pr-review-triage 4.5, and say in the PR body what you found.
 
 **Bug fixes**:
 
