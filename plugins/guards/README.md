@@ -21,6 +21,19 @@ Hooks that stop Claude Code before it does something you can't undo.
 | git-freshness | After Bash, and after a merge through the GitHub connector | After a merge, fast-forwards (`--ff-only`) the PR's base branch if you have it checked out (the default branch if the base is unknown). Merges with `gh pr merge`, `git merge` and `gh api -X PUT …/pulls/<n>/merge` all count. If it can't, it only tells you; it never blocks. For connector merges, only when the local clone is the same repo |
 | link-check | Stop (desktop app only) | When Claude's last reply links a file that the desktop app's file pane cannot open, stops it once and asks for a fix: a file that doesn't exist (for example one that is only on another branch, or a path relative to the wrong folder) or one outside the working directory, the added directories and the scratchpad. Only Markdown links `[label](path)` outside code count; URLs, `#…` anchors, a `#fragment` and a `:line` suffix are handled. With `link_check=observe` it only records the fire |
 
+### When bash-guard cannot run
+
+If bash-guard itself fails (it crashes, `python3` is missing, or it times out), every Bash command is blocked instead of running unchecked, in always-on sessions too. Claude sees `failed; blocking because onFailure is "block"` (`timed out; …` after a timeout), followed by the error. This needs Claude Code 2.1.295 or later. Edit and Write keep working, and so do the GitHub connector's tools.
+
+To recover, fix what the error names (for example, install `python3`), or update the plugin from a terminal outside the session and restart the session:
+
+```bash
+claude plugin marketplace update shibamasa-plugins
+claude plugin update guards@shibamasa-plugins
+```
+
+If no fixed version is out yet, turn the plugin off with `claude plugin disable guards@shibamasa-plugins` and restart the session. That turns off all of its hooks.
+
 ## Configuration
 
 Change settings with `/plugin configure guards@shibamasa-plugins` (or `/config`).
@@ -85,7 +98,7 @@ Also worth knowing:
 - When an `echo` / `printf` command has quotes, all of its words count as the text it writes, the target file's name included
 - Any other way of writing the body file in the same command (a script or program that takes the path, `python -c`, `ln`, `rsync`, `curl -o`, a redirect inside a function or `eval`) is not seen: the copy on disk from before the command is judged
 - A repo whose own `owner/name` matches a pattern has that name in the deny or note text (the name is on the command line already)
-- Your patterns run as written, with no time limit. A pattern that backtracks badly can stall the hook, and a hook that times out drops the other bash-guard rules' decisions for that call too. Keep patterns simple (plain names, short alternations)
+- Your patterns run as written, with no time limit. A pattern that backtracks badly can stall the hook until it times out (10 minutes by default); a Bash command is then blocked, and a connector call goes through unchecked. Keep patterns simple (plain names, short alternations)
 - A failed visibility lookup is remembered for an hour; during that hour matches headed for that repo pass with a note
 - The visibility cache (`repo-visibility.json` in the plugin's data directory) holds the names of the repos that had a match, private ones included, in plain text
 - A `publish_patterns` value that is not valid JSON is reported only when a publishing command runs
@@ -100,7 +113,7 @@ link-check:
 
 ## Requirements
 
-macOS or Linux, `python3`, `git`, `gh`
+macOS or Linux, `python3`, `git`, `gh`. Claude Code 2.1.295 or later for blocking Bash when bash-guard cannot run
 
 ## Tests
 

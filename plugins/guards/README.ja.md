@@ -21,6 +21,19 @@ Claude Code の作業を、取り返しがつかなくなる前に止めるフ�
 | git-freshness | Bash の後・GitHub コネクタでマージした後 | マージの後、PR のマージ先ブランチをいま開いていれば `--ff-only` で最新にする（マージ先が分からなければ既定ブランチ）。`gh pr merge`・`git merge`・`gh api -X PUT …/pulls/<n>/merge` のどれで行ったマージも対象。できないときは知らせるだけ（止めはしない）。コネクタのマージは、手元の clone が同じリポのときだけ |
 | link-check | Stop（デスクトップアプリのみ） | Claude の最後の返答に、デスクトップアプリのファイルペインで開けないファイルへのリンクがあれば、1 回だけ止めて直させる。存在しないファイル（別ブランチにしか無い、基準のフォルダを取り違えた相対パスなど）と、作業ディレクトリ・追加したディレクトリ・scratchpad の外のファイルが対象。数えるのはコードの外の Markdown リンク `[label](path)` だけで、URL・`#…` のアンカー・`#fragment`・`:行番号` は扱える。`link_check=observe` なら記録するだけ |
 
+### bash-guard が動けないとき
+
+bash-guard 自体が失敗すると（途中で落ちる、`python3` が無い、タイムアウトする）、Bash のコマンドはチェックなしで実行されず、すべて止まる。常駐のセッションでも同じ。Claude には `failed; blocking because onFailure is "block"`（タイムアウトのときは `timed out; …`）とエラーの内容が出る。Claude Code 2.1.295 以降が必要。Edit と Write、GitHub コネクタのツールは使える。
+
+直すには、エラーが示す原因を取り除く（`python3` を入れるなど）か、セッションの外のターミナルでプラグインを更新し、セッションを起動し直す。
+
+```bash
+claude plugin marketplace update shibamasa-plugins
+claude plugin update guards@shibamasa-plugins
+```
+
+直った版がまだ出ていなければ、`claude plugin disable guards@shibamasa-plugins` でプラグインを無効にし、セッションを起動し直す。このプラグインのフックはすべて止まる。
+
 ## 設定
 
 `/plugin configure guards@shibamasa-plugins`（または `/config`）で変えられる。
@@ -85,7 +98,7 @@ publish-guard が捕まえるのは、コマンドの文面に書かれた非公
 - 引用符を含む `echo` / `printf` は、書き込み先のファイル名を含むすべての語を、書く文面として扱う
 - 同じコマンドの中でそれ以外の方法で本文ファイルを書いた場合（パスを受け取るスクリプトやプログラム、`python -c`、`ln`、`rsync`、`curl -o`、関数や `eval` の中のリダイレクト）は分からない。コマンド実行前のディスク上の中身で判定する
 - リポの `owner/name` 自体がパターンに一致する場合、deny や注記の文面にその名前が出る（コマンドラインにすでに書かれている名前）
-- パターンは書いたとおりに、時間の上限なしで動く。バックトラックが爆発するパターンはフックを止め、フックがタイムアウトすると、その呼び出しでは bash-guard のほかのルールの判定も失われる。パターンは単純に保つ（名前そのもの、短い選択肢）
+- パターンは書いたとおりに、時間の上限なしで動く。バックトラックが爆発するパターンは、タイムアウト（既定で 10 分）までフックを止める。そのあと、Bash のコマンドは止まり、コネクタの呼び出しはチェックされずに通る。パターンは単純に保つ（名前そのもの、短い選択肢）
 - 公開範囲の問い合わせに失敗したことは 1 時間覚えておく。その間、そのリポ宛ての一致は注記を付けて通る
 - 公開範囲のキャッシュ（プラグインのデータフォルダの `repo-visibility.json`）には、一致があったリポの名前が、非公開のものも含めて平文で入る
 - `publish_patterns` が JSON として読めないことは、公開するコマンドを実行したときにだけ伝える
@@ -100,7 +113,7 @@ link-check:
 
 ## 前提
 
-macOS / Linux、`python3`、`git`、`gh`
+macOS / Linux、`python3`、`git`、`gh`。bash-guard が動けないときに Bash を止めるには Claude Code 2.1.295 以降
 
 ## テスト
 
